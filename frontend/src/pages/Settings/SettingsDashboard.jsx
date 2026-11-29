@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
+import { useAuth } from '../../context/AuthContext';
+import { authApi } from '../../api/endpoints';
+import { PORTAL_PAGES, ALL_PAGE_KEYS, DEFAULT_SUB_ADMIN_PAGES } from '../../utils/permissions';
 import {
   Settings as SettingsIcon,
   User,
@@ -24,6 +27,7 @@ import {
 
 export const SettingsDashboard = () => {
   const { t, language, changeLanguage, isRTL } = useLanguage();
+  const { isAdmin, syncUserFromServer } = useAuth();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'audit' ? 'audit' : 'profile';
 
@@ -40,6 +44,49 @@ export const SettingsDashboard = () => {
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [subAdminPages, setSubAdminPages] = useState(DEFAULT_SUB_ADMIN_PAGES);
+  const [permLoading, setPermLoading] = useState(false);
+  const [permSaving, setPermSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let mounted = true;
+    const loadPermissions = async () => {
+      try {
+        setPermLoading(true);
+        const res = await authApi.getRolePermissions();
+        const pages = res?.data?.roles?.SUB_ADMIN;
+        if (mounted && Array.isArray(pages)) {
+          setSubAdminPages(pages);
+        }
+      } catch (err) {
+        console.warn('Could not load role permissions:', err?.message || err);
+      } finally {
+        if (mounted) setPermLoading(false);
+      }
+    };
+    loadPermissions();
+    return () => { mounted = false; };
+  }, [isAdmin]);
+
+  const toggleSubAdminPage = (pageKey) => {
+    setSubAdminPages((prev) =>
+      prev.includes(pageKey) ? prev.filter((k) => k !== pageKey) : [...prev, pageKey]
+    );
+  };
+
+  const handleSaveRolePermissions = async () => {
+    try {
+      setPermSaving(true);
+      await authApi.updateRolePermissions({ allowed_pages: subAdminPages });
+      await syncUserFromServer();
+      triggerSaveFeedback();
+    } catch (err) {
+      console.error('Failed to save permissions:', err);
+    } finally {
+      setPermSaving(false);
+    }
+  };
 
   // Form states
   const [profileForm, setProfileForm] = useState(settings.profile);
@@ -90,7 +137,7 @@ export const SettingsDashboard = () => {
 
   const settingsTabs = [
     { id: 'profile', label: 'My Profile', icon: User },
-    { id: 'roles', label: 'Roles & Permissions', icon: Shield },
+    ...(isAdmin ? [{ id: 'roles', label: 'Roles & Permissions', icon: Shield }] : []),
     { id: 'stages', label: 'Construction Stages', icon: Layers },
     { id: 'labour', label: 'Labour Training Rules', icon: BookOpen },
     { id: 'safety', label: 'Safety Rules & PPE', icon: ShieldAlert },
@@ -239,44 +286,106 @@ export const SettingsDashboard = () => {
           {/* =========================================================================
               TAB 2: ROLES & PERMISSIONS
              ========================================================================= */}
-          {activeTab === 'roles' && (
-            <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-2xs space-y-4">
-              <div>
-                <h2 className="text-sm font-black text-slate-900">Role-Based Access Control Matrix (RBAC)</h2>
-                <p className="text-xs text-slate-500">Configure administrative permission privileges per system persona</p>
+          {activeTab === 'roles' && isAdmin && (
+            <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-2xs space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <h2 className="text-sm font-black text-slate-900">
+                    {isRTL ? '????? ??? ????? ?? ??????? (Admin / Sub-Admin)' : 'Roles & Page Permissions (Admin / Sub-Admin)'}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isRTL
+                      ? '?? ????? ??? ??? ????? ???? ??? ?? ?? ?? ????? ???? ?? ???? ???'
+                      : 'Select which pages Sub-Admin users can see and access. Admin always has full access.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="px-2.5 py-1 rounded-lg text-[11px] font-black bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    {subAdminPages.length} / {PORTAL_PAGES.length} {isRTL ? '????? ????' : 'Pages Allowed'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSubAdminPages(ALL_PAGE_KEYS)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                  >
+                    {isRTL ? '?? ????? ????' : 'Select All'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSubAdminPages([])}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                  >
+                    {isRTL ? '?? ??????' : 'Clear All'}
+                  </button>
+                </div>
               </div>
 
-              <div className="overflow-x-auto w-full min-w-0">
-                <table className="w-full text-xs min-w-[600px]">
-                  <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 font-extrabold uppercase">
-                      <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>System Module</th>
-                      <th className="py-3 px-3 text-center">Super Admin</th>
-                      <th className="py-3 px-3 text-center">Review Engineer</th>
-                      <th className="py-3 px-3 text-center">Field Engineer</th>
-                      <th className="py-3 px-3 text-center">House Owner</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {[
-                      { module: 'House Application Approval', admin: true, reviewer: true, field: false, owner: false },
-                      { module: 'Loan Tranche Authorization', admin: true, reviewer: false, field: false, owner: false },
-                      { module: 'Engineer Visit Scheduling', admin: true, reviewer: true, field: true, owner: false },
-                      { module: 'Labour Training Logging', admin: true, reviewer: true, field: true, owner: false },
-                      { module: 'Safety Violation Mitigation', admin: true, reviewer: true, field: true, owner: false },
-                      { module: 'AI Hazard Review', admin: true, reviewer: true, field: false, owner: false },
-                      { module: 'System Settings Configuration', admin: true, reviewer: false, field: false, owner: false },
-                    ].map((row, i) => (
-                      <tr key={i} className="hover:bg-slate-50/80">
-                        <td className="py-3 px-4 font-bold text-slate-900">{row.module}</td>
-                        <td className="py-3 px-3 text-center">{row.admin ? <Check className="h-4 w-4 text-emerald-600 mx-auto" /> : <X className="h-4 w-4 text-slate-300 mx-auto" />}</td>
-                        <td className="py-3 px-3 text-center">{row.reviewer ? <Check className="h-4 w-4 text-emerald-600 mx-auto" /> : <X className="h-4 w-4 text-slate-300 mx-auto" />}</td>
-                        <td className="py-3 px-3 text-center">{row.field ? <Check className="h-4 w-4 text-emerald-600 mx-auto" /> : <X className="h-4 w-4 text-slate-300 mx-auto" />}</td>
-                        <td className="py-3 px-3 text-center">{row.owner ? <Check className="h-4 w-4 text-emerald-600 mx-auto" /> : <X className="h-4 w-4 text-slate-300 mx-auto" />}</td>
+              {permLoading ? (
+                <div className="py-8 text-center text-xs font-bold text-slate-400">
+                  Loading permissions...
+                </div>
+              ) : (
+                <div className="overflow-x-auto w-full min-w-0">
+                  <table className="w-full text-xs min-w-[560px]">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-extrabold uppercase">
+                        <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>
+                          {isRTL ? '????? ???? / ??????' : 'Portal Page / Module'}
+                        </th>
+                        <th className="py-3 px-4 text-center">Admin</th>
+                        <th className="py-3 px-4 text-center">Sub-Admin</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {PORTAL_PAGES.map((page) => {
+                        const checked = subAdminPages.includes(page.key);
+                        return (
+                          <tr key={page.key} className="hover:bg-slate-50/80 transition">
+                            <td className="py-3 px-4">
+                              <div className="font-black text-slate-900">
+                                {isRTL ? page.labelUrdu : page.label}
+                              </div>
+                              <div className="text-[11px] text-slate-500">{page.description}</div>
+                            </td>
+                            <td className="py-3 px-4 text-center">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-purple-100 text-purple-800">
+                                <Check className="h-3.5 w-3.5" /> Full
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-center">
+                              <button
+                                type="button"
+                                onClick={() => toggleSubAdminPage(page.key)}
+                                aria-pressed={checked}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition cursor-pointer ${
+                                  checked
+                                    ? 'bg-[#0D5C3A] text-white shadow-xs'
+                                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                                }`}
+                              >
+                                <Check className={`h-3.5 w-3.5 ${checked ? 'opacity-100' : 'opacity-30'}`} />
+                                <span>{checked ? (isRTL ? '????? ??' : 'Allowed') : (isRTL ? '??? ??' : 'Hidden')}</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-slate-100 flex justify-end">
+                <button
+                  type="button"
+                  disabled={permSaving}
+                  onClick={handleSaveRolePermissions}
+                  className="px-5 py-2.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-extrabold shadow-xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>{permSaving ? 'Saving...' : (isRTL ? '??????? ????? ????' : 'Save Sub-Admin Permissions')}</span>
+                </button>
               </div>
             </div>
           )}

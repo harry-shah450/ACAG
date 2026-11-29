@@ -1,4 +1,11 @@
+import secrets
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth.hashers import check_password, make_password
+from django.core.mail import send_mail
 from django.db.models import Q
+from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -7,17 +14,21 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.accounts.models import JuniorEngineer, User
+from apps.accounts.models import JuniorEngineer, PasswordResetOTP, RolePermission, User, get_allowed_pages_for_user
 from apps.accounts.serializers import (
+    ForgotPasswordRequestSerializer,
     JuniorEngineerSerializer,
     LoginSerializer,
     RegisterUserSerializer,
+    ResetPasswordSerializer,
+    RolePermissionSerializer,
     UserSerializer,
     UserUpdateSerializer,
+    VerifyPasswordOTPSerializer,
 )
-from apps.common.enums import AuditAction
+from apps.common.enums import AuditAction, DEFAULT_SUB_ADMIN_PAGES, PORTAL_PAGE_KEYS, UserRole
 from apps.common.pagination import StandardResultsSetPagination
-from apps.common.permissions import IsAdmin
+from apps.common.permissions import CanManageUsers, IsAdmin
 from apps.common.responses import error_response, success_response
 from apps.common.utils import log_audit
 
@@ -122,7 +133,7 @@ class MeView(APIView):
 
 
 class RegisterUserView(APIView):
-    permission_classes = [IsAdmin]
+    permission_classes = [CanManageUsers]
 
     @swagger_auto_schema(
         operation_summary='Register User',
@@ -152,7 +163,7 @@ class RegisterUserView(APIView):
 
 
 class UserListView(APIView):
-    permission_classes = [IsAdmin]
+    permission_classes = [CanManageUsers]
     pagination_class = StandardResultsSetPagination
 
     def get(self, request):
@@ -186,7 +197,7 @@ class UserListView(APIView):
 
 
 class UserDetailView(APIView):
-    permission_classes = [IsAdmin]
+    permission_classes = [CanManageUsers]
 
     def get_object(self, user_id):
         return get_object_or_404(User, pk=user_id)
@@ -252,7 +263,7 @@ class UserDetailView(APIView):
 
 
 class UserActivateView(APIView):
-    permission_classes = [IsAdmin]
+    permission_classes = [CanManageUsers]
 
     def post(self, request, id):
         user = get_object_or_404(User, pk=id)
@@ -279,7 +290,10 @@ class UserActivateView(APIView):
 class JuniorEngineerListView(APIView):
     """List and create junior engineers in the directory (dashboard data)."""
 
-    permission_classes = [AllowAny]
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [AllowAny()]
+        return [IsAdmin()]
     pagination_class = StandardResultsSetPagination
 
     def get(self, request):
@@ -330,4 +344,304 @@ class JuniorEngineerListView(APIView):
             data=JuniorEngineerSerializer(engineer).data,
             message='Junior engineer registered successfully.',
             status_code=status.HTTP_201_CREATED,
+        )
+
+
+
+def _find_active_user(identifier):
+    """Find an active user matching either email or username (case-insensitive)."""
+    return User.objects.filter(
+        Q(email__iexact=identifier) | Q(username__iexact=identifier),
+        is_active=True,
+    ).first()
+
+
+def _mask_email(email):
+    """Mask local part of an email address for UI feedback."""
+    if not email or '@' not in email:
+        return ''
+    local, domain = email.split('@', 1)
+    if len(local) <= 2:
+        masked = local[0] + '*' * max(1, len(local) - 1)
+    else:
+        masked = local[:2] + '*' * (len(local) - 2)
+    return f'{masked}@{domain}'
+
+
+class ForgotPasswordRequestView(APIView):
+    """Generate and email a 6-digit OTP for password reset."""
+
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_summary='Request Password Reset OTP',
+        request_body=ForgotPasswordRequestSerializer,
+        tags=['Authentication'],
+    )
+    def post(self, request):
+        serializer = ForgotPasswordRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Please provide a valid email or username.',
+                details=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        identifier = serializer.validated_data['identifier']
+        user = _find_active_user(identifier)
+        if not user:
+            return error_response(
+                code='USER_NOT_FOUND',
+                message='No active account found with that email or username.',
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+        if not user.email:
+            return error_response(
+                code='EMAIL_NOT_CONFIGURED',
+                message='This account does not have an email address configured.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+
+        otp = f'{secrets.randbelow(900000) + 100000}'
+        PasswordResetOTP.objects.create(
+            user=user,
+            otp_hash=make_password(otp),
+            expires_at=timezone.now() + timedelta(minutes=10),
+        )
+
+        send_mail(
+            subject='Vigilant Site - Password Reset OTP',
+            message=(
+                f'Hello {user.username},\n\n'
+                f'Your password reset OTP code is: {otp}\n'
+                f'This code will expire in 10 minutes.\n\n'
+                f'If you did not request a password reset, please ignore this email.'
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+
+        response_data = {
+            'email_masked': _mask_email(user.email),
+            'expires_in_minutes': 10,
+        }
+        if settings.DEBUG and settings.EMAIL_BACKEND.endswith('console.EmailBackend'):
+            response_data['dev_otp'] = otp
+
+        return success_response(
+            data=response_data,
+            message=f'OTP sent to {_mask_email(user.email)}.',
+        )
+
+
+class VerifyPasswordOTPView(APIView):
+    """Verify the 6-digit password reset OTP and issue a short-lived reset token."""
+
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_summary='Verify Password Reset OTP',
+        request_body=VerifyPasswordOTPSerializer,
+        tags=['Authentication'],
+    )
+    def post(self, request):
+        serializer = VerifyPasswordOTPSerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Invalid OTP input.',
+                details=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        identifier = serializer.validated_data['identifier']
+        otp = serializer.validated_data['otp']
+        user = _find_active_user(identifier)
+        if not user:
+            return error_response(
+                code='INVALID_OTP',
+                message='Invalid or expired OTP.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record = (
+            PasswordResetOTP.objects.filter(
+                user=user,
+                is_used=False,
+                expires_at__gt=timezone.now(),
+            )
+            .order_by('-created_at')
+            .first()
+        )
+        if not record:
+            return error_response(
+                code='OTP_EXPIRED',
+                message='OTP is invalid or has expired. Please request a new OTP.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if record.attempts >= 5:
+            record.is_used = True
+            record.save(update_fields=['is_used'])
+            return error_response(
+                code='OTP_LOCKED',
+                message='Too many invalid attempts. Please request a new OTP.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not check_password(otp, record.otp_hash):
+            record.attempts += 1
+            record.save(update_fields=['attempts'])
+            return error_response(
+                code='INVALID_OTP',
+                message='Incorrect OTP code. Please check your email and try again.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        reset_token = secrets.token_urlsafe(32)
+        record.is_verified = True
+        record.reset_token = reset_token
+        record.save(update_fields=['is_verified', 'reset_token'])
+
+        return success_response(
+            data={'reset_token': reset_token},
+            message='OTP verified. Please enter your new password.',
+        )
+
+
+class ResetPasswordView(APIView):
+    """Save a new password using a verified reset token."""
+
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_summary='Reset Password with Verified OTP Token',
+        request_body=ResetPasswordSerializer,
+        tags=['Authentication'],
+    )
+    def post(self, request):
+        serializer = ResetPasswordSerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Please check your password inputs.',
+                details=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        identifier = serializer.validated_data['identifier']
+        reset_token = serializer.validated_data['reset_token']
+        new_password = serializer.validated_data['new_password']
+
+        user = _find_active_user(identifier)
+        if not user:
+            return error_response(
+                code='INVALID_TOKEN',
+                message='Invalid or expired password reset session.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record = (
+            PasswordResetOTP.objects.filter(
+                user=user,
+                is_verified=True,
+                is_used=False,
+                expires_at__gt=timezone.now(),
+            )
+            .order_by('-created_at')
+            .first()
+        )
+        if not record or not record.reset_token or not secrets.compare_digest(record.reset_token, reset_token):
+            return error_response(
+                code='INVALID_TOKEN',
+                message='Password reset session expired. Please verify your OTP again.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(new_password)
+        user.save(update_fields=['password'])
+
+        PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+
+        log_audit(
+            user=user,
+            action=AuditAction.UPDATE,
+            entity_type='user',
+            entity_id=user.id,
+            after={'password_reset': True},
+            request=request,
+        )
+
+        return success_response(
+            message='Password updated successfully. You can now log in.',
+        )
+
+
+class RolePermissionView(APIView):
+    """Get current portal role permissions or update Sub-Admin allowed pages (Admin only)."""
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsAuthenticated()]
+        return [IsAdmin()]
+
+    def _build_payload(self):
+        config = RolePermission.objects.filter(role=UserRole.SUB_ADMIN).first()
+        valid_set = set(PORTAL_PAGE_KEYS)
+        sub_admin_pages = (
+            [p for p in (config.allowed_pages or []) if p in valid_set]
+            if config is not None
+            else list(DEFAULT_SUB_ADMIN_PAGES)
+        )
+        return {
+            'available_pages': list(PORTAL_PAGE_KEYS),
+            'roles': {
+                UserRole.ADMIN: list(PORTAL_PAGE_KEYS),
+                UserRole.SUB_ADMIN: sub_admin_pages,
+            },
+        }
+
+    def get(self, request):
+        return success_response(data=self._build_payload())
+
+    def put(self, request):
+        return self._update_permissions(request)
+
+    def patch(self, request):
+        return self._update_permissions(request)
+
+    def _update_permissions(self, request):
+        serializer = RolePermissionSerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Invalid role permissions payload.',
+                details=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        allowed_pages = serializer.validated_data['allowed_pages']
+        config, _ = RolePermission.objects.get_or_create(role=UserRole.SUB_ADMIN)
+        before = list(config.allowed_pages or [])
+        config.allowed_pages = allowed_pages
+        config.updated_by = request.user
+        config.save()
+
+        log_audit(
+            user=request.user,
+            action=AuditAction.UPDATE,
+            entity_type='role_permission',
+            entity_id=config.id,
+            before={'role': UserRole.SUB_ADMIN, 'allowed_pages': before},
+            after={'role': UserRole.SUB_ADMIN, 'allowed_pages': allowed_pages},
+            request=request,
+        )
+
+        return success_response(
+            data=self._build_payload(),
+            message='Sub-Admin page permissions updated successfully.',
         )

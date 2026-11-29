@@ -2,10 +2,14 @@
 Django settings for Vigilant Site Backend (ACAG Construction Monitoring).
 """
 
+import importlib.util
 from datetime import timedelta
 from pathlib import Path
 
-import dj_database_url
+try:
+    import dj_database_url
+except ImportError:
+    dj_database_url = None
 import environ
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -47,7 +51,11 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
+    *(
+        ['whitenoise.middleware.WhiteNoiseMiddleware']
+        if importlib.util.find_spec('whitenoise')
+        else []
+    ),
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -79,7 +87,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASE_URL = env('DATABASE_URL', default=None)
 DB_ENGINE = env('DB_ENGINE', default='sqlite3')
 
-if DATABASE_URL:
+if DATABASE_URL and dj_database_url is not None:
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL,
@@ -201,3 +209,15 @@ SWAGGER_SETTINGS = {
     'PERSIST_AUTH': True,
     'REFETCH_SCHEMA_WITH_AUTH': True,
 }
+
+# Email Configuration (uses console backend locally when EMAIL_HOST is not set)
+EMAIL_HOST = env('EMAIL_HOST', default='')
+if EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_PORT = env.int('EMAIL_PORT', default=587)
+    EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
+    EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
+    EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=True)
+else:
+    EMAIL_BACKEND = env('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='noreply@vigilantsite.local')

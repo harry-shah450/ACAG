@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
-  const { user, logout, quickLogin, role } = useAuth();
+  const { user, logout, quickLogin, role, hasPageAccess, isAdmin } = useAuth();
   const { t, isRTL } = useLanguage();
   const {
     notifications,
@@ -76,16 +76,16 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
     if (searchQuery.trim().length > 1) {
       const q = searchQuery.toLowerCase();
 
-      const matchedHouses = (houses || []).filter(
+      const matchedHouses = hasPageAccess('houses') ? (houses || []).filter(
         (h) =>
           h.id.toLowerCase().includes(q) ||
           h.ownerName.toLowerCase().includes(q) ||
           h.ownerCnic.toLowerCase().includes(q) ||
           h.district.toLowerCase().includes(q) ||
           h.division.toLowerCase().includes(q)
-      ).slice(0, 3);
+      ).slice(0, 3) : [];
 
-      const matchedEngineers = (engineers || []).filter(
+      const matchedEngineers = hasPageAccess('engineers') ? (engineers || []).filter(
         (e) =>
           (e.name || '').toLowerCase().includes(q) ||
           (e.pecNo || '').toLowerCase().includes(q) ||
@@ -97,38 +97,38 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           (e.degree16 || '').toLowerCase().includes(q) ||
           (e.degree18 || '').toLowerCase().includes(q) ||
           (e.cnic || '').toLowerCase().includes(q)
-      ).slice(0, 5);
+      ).slice(0, 5) : [];
 
-      const matchedWorkers = (workers || []).filter(
+      const matchedWorkers = hasPageAccess('labour') ? (workers || []).filter(
         (w) =>
           w.id.toLowerCase().includes(q) ||
           w.name.toLowerCase().includes(q) ||
           w.skill.toLowerCase().includes(q) ||
           w.assignedHouseId.toLowerCase().includes(q)
-      ).slice(0, 3);
+      ).slice(0, 3) : [];
 
-      const matchedVisits = (visits || []).filter(
+      const matchedVisits = hasPageAccess('engineer-visits') ? (visits || []).filter(
         (v) =>
           v.id.toLowerCase().includes(q) ||
           v.engineerName.toLowerCase().includes(q) ||
           v.houseId.toLowerCase().includes(q) ||
           v.stage.toLowerCase().includes(q)
-      ).slice(0, 3);
+      ).slice(0, 3) : [];
 
-      const matchedSafety = (safetyIssues || []).filter(
+      const matchedSafety = hasPageAccess('safety') ? (safetyIssues || []).filter(
         (s) =>
           s.id.toLowerCase().includes(q) ||
           s.houseId.toLowerCase().includes(q) ||
           s.issueType.toLowerCase().includes(q) ||
           s.severity.toLowerCase().includes(q)
-      ).slice(0, 2);
+      ).slice(0, 2) : [];
 
-      const matchedLoans = (loans || []).filter(
+      const matchedLoans = hasPageAccess('loans') ? (loans || []).filter(
         (l) =>
           l.id.toLowerCase().includes(q) ||
           l.applicant.toLowerCase().includes(q) ||
           l.houseId.toLowerCase().includes(q)
-      ).slice(0, 2);
+      ).slice(0, 2) : [];
 
       const total = matchedHouses.length + matchedEngineers.length + matchedWorkers.length + matchedVisits.length + matchedSafety.length + matchedLoans.length;
 
@@ -241,7 +241,9 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && searchQuery.trim()) {
                 setSearchOpen(false);
-                navigate(`/engineers?search=${encodeURIComponent(searchQuery.trim())}`);
+                if (hasPageAccess('engineers')) {
+                  navigate(`/engineers?search=${encodeURIComponent(searchQuery.trim())}`);
+                }
               }
             }}
             placeholder={isRTL ? 'مکانات، انجینئرز، ورکرز، دورے تلاش کریں...' : 'Search houses, engineers, workers, visits, loans...'}
@@ -482,19 +484,21 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                 ))}
               </div>
 
-              <div className="pt-2 mt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifDropdownOpen(false);
-                    navigate('/notifications');
-                  }}
-                  className="w-full py-2 text-center text-xs font-extrabold text-orange-700 hover:text-orange-900 bg-orange-50/70 hover:bg-orange-100/70 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <span>View All Notifications ({notifications.length})</span>
-                  <ArrowRight className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
-                </button>
-              </div>
+              {hasPageAccess('notifications') && (
+                <div className="pt-2 mt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifDropdownOpen(false);
+                      navigate('/notifications');
+                    }}
+                    className="w-full py-2 text-center text-xs font-extrabold text-orange-700 hover:text-orange-900 bg-orange-50/70 hover:bg-orange-100/70 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span>View All Notifications ({notifications.length})</span>
+                    <ArrowRight className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -546,14 +550,16 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
         </div>
 
         {/* Settings Shortcut */}
-        <button
-          type="button"
-          onClick={() => navigate('/settings')}
-          className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
-          title="System Settings"
-        >
-          <Settings className="h-4 w-4" />
-        </button>
+        {hasPageAccess('settings') && (
+          <button
+            type="button"
+            onClick={() => navigate('/settings')}
+            className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition cursor-pointer"
+            title="System Settings"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+        )}
 
         {/* Prominent Direct Logout Button */}
         <button

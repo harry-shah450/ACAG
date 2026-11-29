@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LanguageToggle } from '../components/common/LanguageToggle';
@@ -115,6 +115,14 @@ export const Login = () => {
                   className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
                   placeholder="••••••••"
                 />
+              </div>
+              <div className={`mt-2 flex ${isRTL ? 'justify-start' : 'justify-end'}`}>
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-bold text-[#0D5C3A] hover:text-emerald-700 hover:underline transition"
+                >
+                  {t('forgotPassword')}
+                </Link>
               </div>
             </div>
 

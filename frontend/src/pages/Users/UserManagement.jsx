@@ -5,24 +5,18 @@ import { usersApi } from '../../api/endpoints';
 import {
   UserCog,
   Users,
-  HardHat,
-  Home,
   ShieldCheck,
   Plus,
   Search,
-  Check,
   X,
   Eye,
   Lock,
   Mail,
   Phone,
-  UserCheck,
   LayoutGrid,
   List,
   MapPin,
   Shield,
-  Clock,
-  Sparkles,
   RefreshCw
 } from 'lucide-react';
 
@@ -31,11 +25,12 @@ const formatUser = (u) => {
     ? 'Muhammad Harram Admin'
     : (u.name || (u.first_name || u.last_name ? `${u.first_name || ''} ${u.last_name || ''}`.trim() : u.username));
   const initials = encodeURIComponent(name);
+  const role = u.role === 'ADMIN' ? 'ADMIN' : 'SUB_ADMIN';
   return {
     id: u.id,
-    name: name,
+    name,
     username: u.username,
-    role: u.role || 'ADMIN',
+    role,
     email: u.email || 'admin@acag.punjab.gov.pk',
     phone: u.phone || '+92 42 99001234',
     division: u.division || 'All Punjab (Apex HQ)',
@@ -47,23 +42,22 @@ const formatUser = (u) => {
 };
 
 export const UserManagement = () => {
-  const { t, isRTL } = useLanguage();
+  const { isRTL } = useLanguage();
   const { showToast } = useDashboardData();
   const [usersList, setUsersList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeRoleFilter, setActiveRoleFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState('GRID'); // 'GRID' | 'TABLE'
+  const [viewMode, setViewMode] = useState('GRID');
+  const [formError, setFormError] = useState('');
 
-  // Modals
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
   const [selectedUserDetail, setSelectedUserDetail] = useState(null);
 
-  // Add User Form State
   const [newUserForm, setNewUserForm] = useState({
     name: '',
     username: '',
-    role: 'FIELD_ENGINEER',
+    role: 'SUB_ADMIN',
     email: '',
     phone: '',
     division: 'Lahore',
@@ -78,31 +72,11 @@ export const UserManagement = () => {
       if (Array.isArray(list) && list.length > 0) {
         setUsersList(list.map(formatUser));
       } else {
-        setUsersList([
-          formatUser({
-            id: 2,
-            username: 'admin',
-            role: 'ADMIN',
-            email: 'admin@acag.punjab.gov.pk',
-            phone: '+92 42 99001234',
-            division: 'All Punjab (Apex HQ)',
-            is_active: true,
-          })
-        ]);
+        setUsersList([]);
       }
     } catch (err) {
-      console.warn('Failed to load users from backend, fallback to live admin user:', err);
-      setUsersList([
-        formatUser({
-          id: 2,
-          username: 'admin',
-          role: 'ADMIN',
-          email: 'admin@acag.punjab.gov.pk',
-          phone: '+92 42 99001234',
-          division: 'All Punjab (Apex HQ)',
-          is_active: true,
-        })
-      ]);
+      console.warn('Failed to load users from backend:', err);
+      setUsersList([]);
     } finally {
       setLoading(false);
     }
@@ -113,9 +87,9 @@ export const UserManagement = () => {
   }, []);
 
   const totalUsers = usersList.length;
-  const activeStaff = usersList.filter((u) => u.status === 'Active' && u.role !== 'HOUSE_OWNER').length;
-  const beneficiariesCount = usersList.filter((u) => u.role === 'HOUSE_OWNER').length;
-  const totalEngineers = usersList.filter((u) => u.role === 'FIELD_ENGINEER' || u.role === 'BACKEND_REVIEW_ENGINEER').length;
+  const activeUsers = usersList.filter((u) => u.status === 'Active').length;
+  const adminsCount = usersList.filter((u) => u.role === 'ADMIN').length;
+  const subAdminsCount = usersList.filter((u) => u.role === 'SUB_ADMIN').length;
 
   const filteredUsers = usersList.filter((u) => {
     if (activeRoleFilter !== 'ALL' && u.role !== activeRoleFilter) return false;
@@ -134,62 +108,61 @@ export const UserManagement = () => {
 
   const handleAddUserSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
     try {
       const payload = {
-        name: newUserForm.name,
-        username: newUserForm.username,
+        username: newUserForm.username.trim(),
         role: newUserForm.role,
-        email: newUserForm.email,
-        phone: newUserForm.phone,
+        email: newUserForm.email.trim(),
+        phone: newUserForm.phone.trim(),
         division: newUserForm.division,
         password: newUserForm.password || 'Vigilant@123',
       };
       await usersApi.registerUser(payload);
-      showToast(`User account created successfully for @${newUserForm.username}`);
+      showToast(`Account created for @${payload.username} (${payload.role === 'ADMIN' ? 'Admin' : 'Sub-Admin'})`);
       await fetchUsers();
       setIsAddUserModalOpen(false);
-    } catch (err) {
-      console.warn('User registration fallback:', err);
-      const localNew = formatUser({
-        id: usersList.length + 10,
-        ...newUserForm,
-        is_active: true,
+      setNewUserForm({
+        name: '',
+        username: '',
+        role: 'SUB_ADMIN',
+        email: '',
+        phone: '',
+        division: 'Lahore',
+        password: '',
       });
-      setUsersList((prev) => [...prev, localNew]);
-      showToast(`User @${newUserForm.username} added successfully!`);
-      setIsAddUserModalOpen(false);
+    } catch (err) {
+      const details = err?.response?.data?.details;
+      const firstErr =
+        details && typeof details === 'object'
+          ? Object.values(details).flat()[0]
+          : null;
+      setFormError(firstErr || err?.response?.data?.message || 'Failed to create user account.');
     }
-    setNewUserForm({
-      name: '',
-      username: '',
-      role: 'FIELD_ENGINEER',
-      email: '',
-      phone: '',
-      division: 'Lahore',
-      password: '',
-    });
   };
 
-  const toggleUserStatus = (userId) => {
-    setUsersList(
-      usersList.map((u) =>
-        u.id === userId ? { ...u, status: u.status === 'Active' ? 'Inactive' : 'Active' } : u
-      )
-    );
+  const toggleUserStatus = async (userObj) => {
+    try {
+      if (userObj.status === 'Active') {
+        await usersApi.deactivateUser(userObj.id);
+        showToast(`Deactivated @${userObj.username}`);
+      } else {
+        await usersApi.activateUser(userObj.id);
+        showToast(`Activated @${userObj.username}`);
+      }
+      await fetchUsers();
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Could not update user status', 'error');
+    }
   };
 
   const getRoleBadge = (role) => {
-    switch (role) {
-      case 'ADMIN':
-        return 'bg-purple-50 text-purple-800 border-purple-200';
-      case 'BACKEND_REVIEW_ENGINEER':
-        return 'bg-blue-50 text-blue-800 border-blue-200';
-      case 'FIELD_ENGINEER':
-        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
-      default:
-        return 'bg-amber-50 text-amber-800 border-amber-200';
-    }
+    return role === 'ADMIN'
+      ? 'bg-purple-50 text-purple-800 border-purple-200'
+      : 'bg-emerald-50 text-emerald-800 border-emerald-200';
   };
+
+  const formatRoleLabel = (role) => (role === 'ADMIN' ? 'Admin' : 'Sub-Admin');
 
   return (
     <div className="space-y-6">
@@ -201,16 +174,17 @@ export const UserManagement = () => {
               User & Access Control
             </h1>
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-orange-100 text-orange-800">
-              Role-Based Access (RBAC)
+              Admin & Sub-Admin RBAC
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage portal accounts, permissions, and regional assignments for field engineers, reviewers, and beneficiaries
+            Create and manage Admin and Sub-Admin accounts. Sub-Admin page visibility is controlled in Settings.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={fetchUsers}
             title="Refresh Live Users"
             className="p-2.5 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition shadow-2xs cursor-pointer"
@@ -218,8 +192,12 @@ export const UserManagement = () => {
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button
-            onClick={() => setIsAddUserModalOpen(true)}
-            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 text-white text-xs font-extrabold shadow-md shadow-orange-500/25 flex items-center gap-2 transition cursor-pointer"
+            type="button"
+            onClick={() => {
+              setFormError('');
+              setIsAddUserModalOpen(true);
+            }}
+            className="px-4 py-2.5 rounded-2xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-extrabold shadow-xs flex items-center gap-2 transition cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Add New User Account</span>
@@ -236,29 +214,29 @@ export const UserManagement = () => {
           <div>
             <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Total Accounts</span>
             <span className="text-2xl font-black text-slate-900 block font-mono">{totalUsers} Users</span>
-            <span className="text-[10px] text-emerald-600 font-bold">{activeStaff} Active Staff Members</span>
+            <span className="text-[10px] text-emerald-600 font-bold">{activeUsers} Active Accounts</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
+          <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center font-black shrink-0 shadow-xs">
+            <ShieldCheck className="h-6 w-6" />
+          </div>
+          <div>
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Admins</span>
+            <span className="text-2xl font-black text-indigo-900 block font-mono">{adminsCount}</span>
+            <span className="text-[10px] text-slate-400 font-medium">Full System Access</span>
           </div>
         </div>
 
         <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
           <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <HardHat className="h-6 w-6" />
+            <UserCog className="h-6 w-6" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Engineering Officers</span>
-            <span className="text-2xl font-black text-emerald-800 block font-mono">{totalEngineers} Officers</span>
-            <span className="text-[10px] text-slate-400 font-medium">Field & Backend reviewers</span>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-700 border border-amber-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <Home className="h-6 w-6" />
-          </div>
-          <div>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Beneficiaries</span>
-            <span className="text-2xl font-black text-amber-900 block font-mono">{beneficiariesCount} Owners</span>
-            <span className="text-[10px] text-amber-700 font-bold">House Portal Access Active</span>
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Sub-Admins</span>
+            <span className="text-2xl font-black text-emerald-800 block font-mono">{subAdminsCount}</span>
+            <span className="text-[10px] text-emerald-700 font-bold">Page-Restricted Access</span>
           </div>
         </div>
 
@@ -267,9 +245,9 @@ export const UserManagement = () => {
             <Shield className="h-6 w-6" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Security Protocol</span>
-            <span className="text-2xl font-black text-blue-900 block font-mono">2FA Active</span>
-            <span className="text-[10px] text-blue-700 font-bold">Govt PKI Encryption</span>
+            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Access Policy</span>
+            <span className="text-2xl font-black text-blue-900 block font-mono">2 Roles</span>
+            <span className="text-[10px] text-blue-700 font-bold">Admin & Sub-Admin Only</span>
           </div>
         </div>
       </div>
@@ -291,13 +269,12 @@ export const UserManagement = () => {
           <div className="flex items-center gap-1.5">
             {[
               { id: 'ALL', label: 'All Roles', count: usersList.length },
-              { id: 'ADMIN', label: 'Admins', count: usersList.filter((u) => u.role === 'ADMIN').length },
-              { id: 'FIELD_ENGINEER', label: 'Field Staff', count: usersList.filter((u) => u.role === 'FIELD_ENGINEER').length },
-              { id: 'BACKEND_REVIEW_ENGINEER', label: 'Reviewers', count: usersList.filter((u) => u.role === 'BACKEND_REVIEW_ENGINEER').length },
-              { id: 'HOUSE_OWNER', label: 'Owners', count: usersList.filter((u) => u.role === 'HOUSE_OWNER').length },
+              { id: 'ADMIN', label: 'Admin', count: adminsCount },
+              { id: 'SUB_ADMIN', label: 'Sub-Admin', count: subAdminsCount },
             ].map((tab) => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveRoleFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   activeRoleFilter === tab.id
@@ -307,7 +284,7 @@ export const UserManagement = () => {
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
                     activeRoleFilter === tab.id ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
                   }`}
                 >
@@ -319,9 +296,9 @@ export const UserManagement = () => {
 
           <div className="h-5 w-[1px] bg-slate-200 mx-1 hidden sm:block" />
 
-          {/* Grid / Table Toggle */}
           <div className="flex items-center bg-slate-100 p-1 rounded-2xl">
             <button
+              type="button"
               onClick={() => setViewMode('GRID')}
               className={`p-1.5 rounded-xl transition cursor-pointer ${
                 viewMode === 'GRID' ? 'bg-white text-orange-700 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
@@ -330,6 +307,7 @@ export const UserManagement = () => {
               <LayoutGrid className="h-4 w-4" />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('TABLE')}
               className={`p-1.5 rounded-xl transition cursor-pointer ${
                 viewMode === 'TABLE' ? 'bg-white text-orange-700 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
@@ -368,7 +346,7 @@ export const UserManagement = () => {
                       u.role
                     )}`}
                   >
-                    {u.role.replace(/_/g, ' ')}
+                    {formatRoleLabel(u.role)}
                   </span>
                 </div>
 
@@ -389,13 +367,14 @@ export const UserManagement = () => {
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className={`inline-flex items-center gap-1.5 text-xs font-bold ${u.status === 'Active' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  <span className={`h-2 w-2 rounded-full ${u.status === 'Active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                   {u.status}
                 </span>
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => setSelectedUserDetail(u)}
                     className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
                     title="View Profile Details"
@@ -403,7 +382,8 @@ export const UserManagement = () => {
                     <Eye className="h-4 w-4" />
                   </button>
                   <button
-                    onClick={() => toggleUserStatus(u.id)}
+                    type="button"
+                    onClick={() => toggleUserStatus(u)}
                     className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer ${
                       u.status === 'Active'
                         ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
@@ -449,7 +429,7 @@ export const UserManagement = () => {
                           u.role
                         )}`}
                       >
-                        {u.role.replace(/_/g, ' ')}
+                        {formatRoleLabel(u.role)}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-600">
@@ -458,13 +438,18 @@ export const UserManagement = () => {
                     </td>
                     <td className="py-3.5 px-4 text-slate-700 font-medium">{u.division}</td>
                     <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                        u.status === 'Active'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                      }`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${u.status === 'Active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                         {u.status}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <button
+                        type="button"
                         onClick={() => setSelectedUserDetail(u)}
                         className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 mr-2 transition cursor-pointer"
                       >
@@ -482,37 +467,32 @@ export const UserManagement = () => {
       {/* Add User Modal */}
       {isAddUserModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200">
             <div className="flex justify-between items-center pb-4 border-b border-slate-100">
               <h3 className="text-base font-black text-slate-900">Add New User Account</h3>
               <button
+                type="button"
                 onClick={() => setIsAddUserModalOpen(false)}
-                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500"
+                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddUserSubmit} className="mt-4 space-y-3.5">
-              <div>
-                <label className="text-[11px] font-black text-slate-600 uppercase">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Engr. Ali Raza"
-                  value={newUserForm.name}
-                  onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                  className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
-                />
+            {formError && (
+              <div className="mt-3 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 font-bold">
+                {formError}
               </div>
+            )}
 
+            <form onSubmit={handleAddUserSubmit} className="mt-4 space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-black text-slate-600 uppercase">Username</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. eng_ali"
+                    placeholder="e.g. subadmin_ali"
                     value={newUserForm.username}
                     onChange={(e) => setNewUserForm({ ...newUserForm, username: e.target.value })}
                     className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
@@ -525,10 +505,8 @@ export const UserManagement = () => {
                     onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
                     className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
                   >
-                    <option value="ADMIN">Super Administrator (ADMIN)</option>
-                    <option value="FIELD_ENGINEER">Field Quality Engineer</option>
-                    <option value="BACKEND_REVIEW_ENGINEER">Backend Review Engineer</option>
-                    <option value="HOUSE_OWNER">Beneficiary (House Owner)</option>
+                    <option value="ADMIN">Admin (Super Administrator)</option>
+                    <option value="SUB_ADMIN">Sub-Admin</option>
                   </select>
                 </div>
               </div>
@@ -539,7 +517,7 @@ export const UserManagement = () => {
                   <input
                     type="email"
                     required
-                    placeholder="ali@acag.punjab.gov.pk"
+                    placeholder="subadmin@acag.punjab.gov.pk"
                     value={newUserForm.email}
                     onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
                     className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
@@ -557,37 +535,55 @@ export const UserManagement = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="text-[11px] font-black text-slate-600 uppercase">Territory / Division</label>
-                <select
-                  value={newUserForm.division}
-                  onChange={(e) => setNewUserForm({ ...newUserForm, division: e.target.value })}
-                  className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
-                >
-                  <option value="All Punjab (Apex HQ)">All Punjab (Apex HQ)</option>
-                  <option value="Lahore">Lahore Division</option>
-                  <option value="Rawalpindi">Rawalpindi Division</option>
-                  <option value="Faisalabad">Faisalabad Division</option>
-                  <option value="Multan">Multan Division</option>
-                  <option value="Gujranwala">Gujranwala Division</option>
-                  <option value="Bahawalpur">Bahawalpur Division</option>
-                  <option value="Sargodha">Sargodha Division</option>
-                  <option value="Sahiwal">Sahiwal Division</option>
-                  <option value="DG Khan">DG Khan Division</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-black text-slate-600 uppercase">Password</label>
+                  <div className="relative mt-1">
+                    <Lock className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      placeholder="Min 8 characters"
+                      value={newUserForm.password}
+                      onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
+                      className="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-black text-slate-600 uppercase">Territory / Division</label>
+                  <select
+                    value={newUserForm.division}
+                    onChange={(e) => setNewUserForm({ ...newUserForm, division: e.target.value })}
+                    className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                  >
+                    <option value="All Punjab (Apex HQ)">All Punjab (Apex HQ)</option>
+                    <option value="Lahore">Lahore Division</option>
+                    <option value="Rawalpindi">Rawalpindi Division</option>
+                    <option value="Faisalabad">Faisalabad Division</option>
+                    <option value="Multan">Multan Division</option>
+                    <option value="Gujranwala">Gujranwala Division</option>
+                    <option value="Bahawalpur">Bahawalpur Division</option>
+                    <option value="Sargodha">Sargodha Division</option>
+                    <option value="Sahiwal">Sahiwal Division</option>
+                    <option value="DG Khan">DG Khan Division</option>
+                  </select>
+                </div>
               </div>
 
               <div className="pt-4 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsAddUserModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl"
+                  className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-xl shadow-xs"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#C2410C] hover:bg-[#9A3412] rounded-xl shadow-xs cursor-pointer"
                 >
                   Create Account
                 </button>
@@ -600,7 +596,7 @@ export const UserManagement = () => {
       {/* User Detail Modal */}
       {selectedUserDetail && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200">
             <div className="flex justify-between items-start pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <img src={selectedUserDetail.avatar} alt={selectedUserDetail.name} className="h-12 w-12 rounded-2xl object-cover" />
@@ -610,8 +606,9 @@ export const UserManagement = () => {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedUserDetail(null)}
-                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500"
+                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -620,7 +617,7 @@ export const UserManagement = () => {
             <div className="py-4 space-y-3 text-xs">
               <div className="flex justify-between py-1.5 border-b border-slate-100">
                 <span className="text-slate-500 font-medium">Assigned Role</span>
-                <span className="font-bold text-slate-900">{selectedUserDetail.role}</span>
+                <span className="font-bold text-slate-900">{formatRoleLabel(selectedUserDetail.role)}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
                 <span className="text-slate-500 font-medium">Email Address</span>
@@ -642,8 +639,9 @@ export const UserManagement = () => {
 
             <div className="pt-2 flex justify-end">
               <button
+                type="button"
                 onClick={() => setSelectedUserDetail(null)}
-                className="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl"
+                className="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
               >
                 Close
               </button>

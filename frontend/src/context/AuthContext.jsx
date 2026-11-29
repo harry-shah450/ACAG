@@ -1,16 +1,44 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/endpoints';
+import { ALL_PAGE_KEYS, DEFAULT_SUB_ADMIN_PAGES } from '../utils/permissions';
 
 const AuthContext = createContext(null);
 
 export const TEST_USERS = [
-  { role: 'ADMIN', label: 'Admin (Harram / Supervisor)', username: 'admin', password: 'admin', badge: 'bg-purple-100 text-purple-800' },
+  { role: 'ADMIN', label: 'Admin (Super Administrator)', username: 'admin', password: 'admin', badge: 'bg-purple-100 text-purple-800' },
 ];
+
+const resolveAllowedPages = (userData) => {
+  if (!userData) return [];
+  if (userData.role === 'ADMIN' || userData.is_superuser) {
+    return ALL_PAGE_KEYS;
+  }
+  if (Array.isArray(userData.allowed_pages)) {
+    return userData.allowed_pages;
+  }
+  if (userData.role === 'SUB_ADMIN') {
+    return DEFAULT_SUB_ADMIN_PAGES;
+  }
+  return [];
+};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const syncUserFromServer = useCallback(async () => {
+    try {
+      const res = await authApi.getMe();
+      const userData = res?.data;
+      if (userData) {
+        localStorage.setItem('user_info', JSON.stringify(userData));
+        setUser(userData);
+      }
+    } catch (e) {
+      console.warn('Could not refresh user profile:', e?.message || e);
+    }
+  }, []);
 
   useEffect(() => {
     const savedToken = localStorage.getItem('access_token');
@@ -19,12 +47,13 @@ export const AuthProvider = ({ children }) => {
       try {
         setToken(savedToken);
         setUser(JSON.parse(savedUser));
+        syncUserFromServer();
       } catch (e) {
         console.error('Failed to parse saved user', e);
       }
     }
     setLoading(false);
-  }, []);
+  }, [syncUserFromServer]);
 
   const login = async (username, password) => {
     const res = await authApi.login({ username, password });
@@ -58,11 +87,24 @@ export const AuthProvider = ({ children }) => {
   };
 
   const quickLogin = async (roleName) => {
-    const target = TEST_USERS.find(u => u.role === roleName);
+    const target = TEST_USERS.find((u) => u.role === roleName);
     if (target) {
       return await login(target.username, target.password);
     }
   };
+
+  const isAdmin = user?.role === 'ADMIN' || !!user?.is_superuser;
+  const isSubAdmin = user?.role === 'SUB_ADMIN' && !isAdmin;
+  const allowedPages = resolveAllowedPages(user);
+
+  const hasPageAccess = useCallback(
+    (pageKey) => {
+      if (!pageKey) return true;
+      if (isAdmin) return true;
+      return allowedPages.includes(pageKey);
+    },
+    [isAdmin, allowedPages]
+  );
 
   const value = {
     user,
@@ -71,12 +113,13 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     quickLogin,
+    syncUserFromServer,
     isAuthenticated: !!token && !!user,
     role: user?.role,
-    isAdmin: user?.role === 'ADMIN' || user?.is_superuser,
-    isReviewer: user?.role === 'BACKEND_REVIEW_ENGINEER',
-    isEngineer: user?.role === 'FIELD_ENGINEER',
-    isOwner: user?.role === 'HOUSE_OWNER',
+    isAdmin,
+    isSubAdmin,
+    allowedPages,
+    hasPageAccess,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

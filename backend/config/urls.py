@@ -6,14 +6,18 @@ from rest_framework import permissions
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.accounts.views import (
+    ForgotPasswordRequestView,
     JuniorEngineerListView,
     LoginView,
     LogoutView,
     MeView,
     RegisterUserView,
+    ResetPasswordView,
+    RolePermissionView,
     UserActivateView,
     UserDetailView,
     UserListView,
+    VerifyPasswordOTPView,
 )
 
 schema_view = get_schema_view(
@@ -37,6 +41,10 @@ urlpatterns = [
     path('auth/logout/', LogoutView.as_view(), name='auth-logout'),
     path('auth/me/', MeView.as_view(), name='auth-me'),
     path('auth/refresh/', TokenRefreshView.as_view(), name='token-refresh'),
+    path('auth/forgot-password/', ForgotPasswordRequestView.as_view(), name='auth-forgot-password'),
+    path('auth/verify-otp/', VerifyPasswordOTPView.as_view(), name='auth-verify-otp'),
+    path('auth/reset-password/', ResetPasswordView.as_view(), name='auth-reset-password'),
+    path('auth/role-permissions/', RolePermissionView.as_view(), name='auth-role-permissions'),
 
     # User management
     path('users/register/', RegisterUserView.as_view(), name='user-register'),

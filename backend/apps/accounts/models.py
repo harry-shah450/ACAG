@@ -2,7 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models import Avg
 
-from apps.common.enums import UserRole
+from apps.common.enums import DEFAULT_SUB_ADMIN_PAGES, PORTAL_PAGE_KEYS, UserRole
 
 
 class User(AbstractUser):
@@ -79,3 +79,62 @@ class JuniorEngineer(models.Model):
 
     def __str__(self):
         return f'{self.sr_no}. {self.name} ({self.division})'
+
+
+class PasswordResetOTP(models.Model):
+    """Stores one-time passcodes for email-based password reset."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='password_reset_otps',
+    )
+    otp_hash = models.CharField(max_length=128)
+    reset_token = models.CharField(max_length=64, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_verified = models.BooleanField(default=False)
+    is_used = models.BooleanField(default=False)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'PasswordResetOTP(user={self.user.username}, verified={self.is_verified}, used={self.is_used})'
+
+
+class RolePermission(models.Model):
+    """Stores page-level visibility permissions assigned by Admin to Sub-Admin."""
+
+    role = models.CharField(max_length=30, unique=True)
+    allowed_pages = models.JSONField(default=list, blank=True)
+    updated_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='updated_role_permissions',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['role']
+
+    def __str__(self):
+        return f'RolePermission({self.role}: {len(self.allowed_pages or [])} pages)'
+
+
+def get_allowed_pages_for_user(user):
+    """Return list of allowed frontend/API page keys for the given user."""
+    if not user or not user.is_authenticated:
+        return []
+    if user.role == UserRole.ADMIN or user.is_superuser:
+        return list(PORTAL_PAGE_KEYS)
+    if user.role == UserRole.SUB_ADMIN:
+        config = RolePermission.objects.filter(role=UserRole.SUB_ADMIN).first()
+        if config is None:
+            return list(DEFAULT_SUB_ADMIN_PAGES)
+        valid_set = set(PORTAL_PAGE_KEYS)
+        return [p for p in (config.allowed_pages or []) if p in valid_set]
+    return []

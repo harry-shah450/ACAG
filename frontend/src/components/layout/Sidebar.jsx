@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
-  const { user, logout } = useAuth();
+  const { user, logout, hasPageAccess, isAdmin } = useAuth();
   const { t, isRTL } = useLanguage();
   const { notifications, safetyIssues, aiHazards, houses } = useDashboardData();
   const [collapsed, setCollapsed] = useState(false);
@@ -53,22 +53,24 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
   const criticalSafetyCount = safetyIssues?.filter((s) => s.severity === 'Critical' && s.status === 'Open')?.length || 0;
   const pendingAiCount = aiHazards?.filter((a) => a.status === 'Pending Review')?.length || 0;
 
-  const navItems = [
-    { label: t('navDashboard'), path: '/', icon: LayoutDashboard, exact: true },
-    { label: t('navHouses'), path: '/houses', icon: Home, badge: houses?.length ? `${houses.length}` : null, badgeColor: 'bg-emerald-100 text-emerald-800' },
-    { label: t('navEngineerVisits'), path: '/engineer-visits', icon: ClipboardCheck },
-    { label: t('navEngineers'), path: '/engineers', icon: HardHat },
-    { label: t('navLabourManagement'), path: '/labour', icon: Users },
-    { label: t('navSafetyManagement'), path: '/safety', icon: ShieldAlert, badge: criticalSafetyCount > 0 ? `${criticalSafetyCount}` : null, badgeColor: 'bg-rose-100 text-rose-700' },
-    { label: t('navEnvironmentalMonitoring'), path: '/environmental', icon: CloudSun },
-    { label: t('navAiHazards'), path: '/ai-hazards', icon: Cpu, badge: pendingAiCount > 0 ? `${pendingAiCount}` : null, badgeColor: 'bg-amber-100 text-amber-800' },
-    { label: t('navLoanManagement'), path: '/loans', icon: CreditCard },
-    { label: t('navGisMap'), path: '/gis-map', icon: MapPin },
-    { label: t('navReportsAnalytics'), path: '/reports', icon: BarChart3 },
-    { label: t('navUsers'), path: '/users', icon: UserCog },
-    { label: t('navNotifications'), path: '/notifications', icon: Bell, badge: unreadNotifsCount > 0 ? `${unreadNotifsCount}` : null, badgeColor: 'bg-rose-600 text-white' },
-    { label: t('navSettings'), path: '/settings', icon: Settings },
+  const allNavItems = [
+    { pageKey: 'dashboard', label: t('navDashboard'), path: '/', icon: LayoutDashboard, exact: true },
+    { pageKey: 'houses', label: t('navHouses'), path: '/houses', icon: Home, badge: houses?.length ? `${houses.length}` : null, badgeColor: 'bg-emerald-100 text-emerald-800' },
+    { pageKey: 'engineer-visits', label: t('navEngineerVisits'), path: '/engineer-visits', icon: ClipboardCheck },
+    { pageKey: 'engineers', label: t('navEngineers'), path: '/engineers', icon: HardHat },
+    { pageKey: 'labour', label: t('navLabourManagement'), path: '/labour', icon: Users },
+    { pageKey: 'safety', label: t('navSafetyManagement'), path: '/safety', icon: ShieldAlert, badge: criticalSafetyCount > 0 ? `${criticalSafetyCount}` : null, badgeColor: 'bg-rose-100 text-rose-700' },
+    { pageKey: 'environmental', label: t('navEnvironmentalMonitoring'), path: '/environmental', icon: CloudSun },
+    { pageKey: 'ai-hazards', label: t('navAiHazards'), path: '/ai-hazards', icon: Cpu, badge: pendingAiCount > 0 ? `${pendingAiCount}` : null, badgeColor: 'bg-amber-100 text-amber-800' },
+    { pageKey: 'loans', label: t('navLoanManagement'), path: '/loans', icon: CreditCard },
+    { pageKey: 'gis-map', label: t('navGisMap'), path: '/gis-map', icon: MapPin },
+    { pageKey: 'reports', label: t('navReportsAnalytics'), path: '/reports', icon: BarChart3 },
+    { pageKey: 'users', label: t('navUsers'), path: '/users', icon: UserCog },
+    { pageKey: 'notifications', label: t('navNotifications'), path: '/notifications', icon: Bell, badge: unreadNotifsCount > 0 ? `${unreadNotifsCount}` : null, badgeColor: 'bg-rose-600 text-white' },
+    { pageKey: 'settings', label: t('navSettings'), path: '/settings', icon: Settings },
   ];
+
+  const navItems = allNavItems.filter((item) => hasPageAccess(item.pageKey));
 
   const renderNavList = (isMobileDrawer = false) => (
     <nav className="space-y-1">
@@ -189,7 +191,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                       {isRTL ? 'محمد ایڈمن' : 'Muhammad Admin'}
                     </div>
                     <div className="text-[9px] text-orange-700 font-bold truncate">
-                      {t('superAdmin')}
+                      {isAdmin ? t('superAdmin') : (isRTL ? '?? ?????' : 'Sub-Admin')}
                     </div>
                   </div>
                 </div>
@@ -290,7 +292,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                       {isRTL ? 'محمد ایڈمن' : 'Muhammad Admin'}
                     </div>
                     <div className="text-[10px] text-orange-700 font-bold truncate">
-                      {t('superAdmin')}
+                      {isAdmin ? t('superAdmin') : (isRTL ? '?? ?????' : 'Sub-Admin')}
                     </div>
                   </div>
                 </div>

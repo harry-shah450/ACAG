@@ -6,6 +6,11 @@ export const authApi = {
   logout: (refreshToken) => apiClient.post('/auth/logout/', { refresh_token: refreshToken }),
   getMe: () => apiClient.get('/auth/me/'),
   refreshToken: (refreshToken) => apiClient.post('/auth/refresh/', { refresh: refreshToken }),
+  forgotPassword: (data) => apiClient.post('/auth/forgot-password/', data),
+  verifyOtp: (data) => apiClient.post('/auth/verify-otp/', data),
+  resetPassword: (data) => apiClient.post('/auth/reset-password/', data),
+  getRolePermissions: () => apiClient.get('/auth/role-permissions/'),
+  updateRolePermissions: (data) => apiClient.patch('/auth/role-permissions/', data),
 };
 
 export const usersApi = {
