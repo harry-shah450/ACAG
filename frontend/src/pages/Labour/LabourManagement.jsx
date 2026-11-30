@@ -36,6 +36,7 @@ export const LabourManagement = () => {
     trainingTopics,
     houses,
     engineers,
+    addWorker,
     recordTrainingSession,
     addTrainingTopic,
   } = useDashboardData();
@@ -48,6 +49,7 @@ export const LabourManagement = () => {
   // Modals
   const [isRecordSessionModalOpen, setIsRecordSessionModalOpen] = useState(false);
   const [isAddTopicModalOpen, setIsAddTopicModalOpen] = useState(false);
+  const [isAddWorkerModalOpen, setIsAddWorkerModalOpen] = useState(false);
   const [selectedWorkerHistory, setSelectedWorkerHistory] = useState(null);
 
   // Training Session Form State
@@ -57,9 +59,17 @@ export const LabourManagement = () => {
     topic: trainingTopics[0]?.name || 'PPE Safety',
     date: new Date().toISOString().split('T')[0],
     duration: 45,
-    selectedWorkers: [workers[0]?.name || 'Muhammad Khan'],
+    selectedWorkers: workers[0]?.name ? [workers[0].name] : [],
     evidenceUrl: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=600&auto=format&fit=crop&q=80',
     remarks: 'Workers instructed on mandatory hard hat and harness attachment.',
+  });
+
+  // Add Worker Form State
+  const [workerForm, setWorkerForm] = useState({
+    name: '',
+    skill: 'Mason',
+    phone: '',
+    assignedHouseId: houses[0]?.id || '',
   });
 
   // Add Topic Form State
@@ -97,9 +107,9 @@ export const LabourManagement = () => {
     const targetEng = engineers.find((eng) => eng.id === Number(sessionForm.engineerId)) || engineers[0];
 
     recordTrainingSession({
-      houseId: sessionForm.houseId,
-      engineerId: targetEng.id,
-      engineerName: targetEng.name,
+      houseId: sessionForm.houseId || houses[0]?.id || 'ACAG-000001',
+      engineerId: targetEng?.id || null,
+      engineerName: targetEng?.name || 'Field Engineer',
       topic: sessionForm.topic,
       date: sessionForm.date,
       duration: sessionForm.duration,
@@ -109,6 +119,19 @@ export const LabourManagement = () => {
     });
 
     setIsRecordSessionModalOpen(false);
+  };
+
+  const handleAddWorkerSubmit = (e) => {
+    e.preventDefault();
+    if (!workerForm.name.trim()) return;
+    addWorker({
+      name: workerForm.name.trim(),
+      skill: workerForm.skill,
+      phone: workerForm.phone.trim(),
+      assignedHouseId: workerForm.assignedHouseId || houses[0]?.id || '',
+    });
+    setIsAddWorkerModalOpen(false);
+    setWorkerForm({ name: '', skill: 'Mason', phone: '', assignedHouseId: houses[0]?.id || '' });
   };
 
   const handleAddTopicSubmit = (e) => {
@@ -172,8 +195,18 @@ export const LabourManagement = () => {
           </button>
 
           <button
+            type="button"
+            onClick={() => setIsAddWorkerModalOpen(true)}
+            className="px-4 py-2.5 rounded-2xl bg-[#0D5C3A] hover:bg-[#0A4A2E] text-white text-xs font-extrabold shadow-xs flex items-center gap-2 transition cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{isRTL ? 'نیا کاریگر شامل کریں' : 'Enroll Artisan'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setIsRecordSessionModalOpen(true)}
-            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 text-white text-xs font-extrabold shadow-md shadow-orange-500/25 flex items-center gap-2 transition cursor-pointer"
+            className="px-4 py-2.5 rounded-2xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-extrabold shadow-xs flex items-center gap-2 transition cursor-pointer"
           >
             <BookOpen className="h-4 w-4" />
             <span>{isRTL ? 'ٹریننگ ریکارڈ درج کریں' : 'Record Field Training'}</span>
@@ -284,64 +317,34 @@ export const LabourManagement = () => {
       {activeTab === 'WORKERS' && (
         <div className="space-y-4">
           {/* Toolbar */}
-          <div className="bg-white p-3.5 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-4">
-            {/* Left: Search Input */}
-            <div className="relative w-full lg:w-72 xl:w-80 shrink-0">
-              <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-3 pointer-events-none`} />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isRTL ? 'کاریگر کا نام، مہارت یا مکان سے تلاش کریں...' : 'Search worker by name, skill, house...'}
-                className={`w-full ${isRTL ? 'pr-10 pl-9' : 'pl-10 pr-9'} py-2 text-xs bg-slate-50/80 border border-slate-200/90 rounded-2xl focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-600 text-slate-800 font-medium placeholder:text-slate-400 transition`}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-2.5 text-slate-400 hover:text-slate-600 p-0.5 rounded-lg hover:bg-slate-100 transition cursor-pointer`}
-                  title={isRTL ? 'تلاش ختم کریں' : 'Clear search'}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Right: Filter Chips & View Mode Buttons */}
-            <div className="flex items-center justify-between lg:justify-end gap-2.5 overflow-x-auto pb-1 lg:pb-0">
-              <div className="flex items-center gap-1.5 shrink-0">
-                {['ALL', ...skillsList].map((s) => {
-                  const isActive = skillFilter === s;
-                  const skillUrduMap = {
-                    ALL: 'تمام شعبے',
-                    Mason: 'راج مزدور / چنائی',
-                    Electrician: 'الیکٹریشن',
-                    Plumber: 'پلمبر',
-                    Carpenter: 'کارپینٹر / بڑھئی',
-                    Welder: 'ویلڈر',
-                    Painter: 'پینٹر / رنگ ساز',
-                  };
-                  return (
-                    <button
-                      key={s}
-                      onClick={() => setSkillFilter(s)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 select-none ${
-                        isActive
-                          ? 'bg-slate-900 text-white shadow-xs font-black'
-                          : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
-                      }`}
-                    >
-                      {isRTL ? skillUrduMap[s] || s : (s === 'ALL' ? 'All Trades' : s)}
-                    </button>
-                  );
-                })}
+          <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-2xs space-y-3">
+            {/* Row 1: Search Input + View Mode Toggle */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-2.5 pointer-events-none`} />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isRTL ? 'کاریگر کا نام، مہارت یا مکان سے تلاش کریں...' : 'Search worker by name, skill, house...'}
+                  className={`w-full ${isRTL ? 'pr-10 pl-9' : 'pl-10 pr-9'} py-2 text-xs bg-slate-50/80 border border-slate-200/90 rounded-2xl focus:bg-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-600 text-slate-800 font-medium placeholder:text-slate-400 transition`}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-2 text-slate-400 hover:text-slate-600 p-0.5 rounded-lg hover:bg-slate-100 transition cursor-pointer`}
+                    title={isRTL ? 'تلاش ختم کریں' : 'Clear search'}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
-              <div className="h-6 w-[1px] bg-slate-200/80 shrink-0 mx-0.5 hidden sm:block" />
-
               {/* Grid / Table Toggle */}
-              <div className="flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/60 shrink-0">
+              <div className="flex items-center self-end sm:self-auto bg-slate-100/90 p-1 rounded-2xl border border-slate-200/60 shrink-0">
                 <button
+                  type="button"
                   onClick={() => setViewMode('GRID')}
                   className={`p-1.5 rounded-xl transition cursor-pointer ${
                     viewMode === 'GRID' ? 'bg-white text-orange-700 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
@@ -351,6 +354,7 @@ export const LabourManagement = () => {
                   <LayoutGrid className="h-4 w-4" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => setViewMode('TABLE')}
                   className={`p-1.5 rounded-xl transition cursor-pointer ${
                     viewMode === 'TABLE' ? 'bg-white text-orange-700 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
@@ -361,10 +365,61 @@ export const LabourManagement = () => {
                 </button>
               </div>
             </div>
+
+            {/* Row 2: Trade Filter Chips (Wrapped cleanly, never clipped) */}
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+              {['ALL', ...skillsList].map((s) => {
+                const isActive = skillFilter === s;
+                const skillUrduMap = {
+                  ALL: 'تمام شعبے',
+                  Mason: 'راج مزدور / چنائی',
+                  Electrician: 'الیکٹریشن',
+                  Plumber: 'پلمبر',
+                  Carpenter: 'کارپینٹر / بڑھئی',
+                  Welder: 'ویلڈر',
+                  Painter: 'پینٹر / رنگ ساز',
+                };
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSkillFilter(s)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer whitespace-nowrap select-none ${
+                      isActive
+                        ? 'bg-[#0F172A] text-white shadow-xs font-black'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                    }`}
+                  >
+                    {isRTL ? skillUrduMap[s] || s : (s === 'ALL' ? 'All Trades' : s)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* VIEW 1: ARTISAN CARDS */}
           {viewMode === 'GRID' && (
+            filteredWorkers.length === 0 ? (
+              <div className="bg-white rounded-3xl p-8 border border-slate-200/80 text-center space-y-3">
+                <Users className="h-10 w-10 text-slate-300 mx-auto" />
+                <div className="text-sm font-black text-slate-800">
+                  {isRTL ? 'کوئی کاریگر نہیں ملا' : 'No Site Artisans Found'}
+                </div>
+                <p className="text-xs text-slate-500">
+                  {workers.length === 0
+                    ? (isRTL ? 'شروع کرنے کے لیے نیا کاریگر شامل کریں۔' : 'Enroll site artisans to track their PPE qualification and field training.')
+                    : (isRTL ? 'فلٹر یا تلاش تبدیل کر کے دوبارہ کوشش کریں۔' : 'Try clearing your search or selecting All Trades.')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsAddWorkerModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4A2E] text-white text-xs font-bold cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{isRTL ? 'نیا کاریگر شامل کریں' : 'Enroll Artisan'}</span>
+                </button>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
               {filteredWorkers.map((w) => {
                 const skillUrdu = {
@@ -436,6 +491,7 @@ export const LabourManagement = () => {
                 );
               })}
             </div>
+            )
           )}
 
           {/* VIEW 2: COMPACT TABLE */}
@@ -521,6 +577,13 @@ export const LabourManagement = () => {
                         </tr>
                       );
                     })}
+                    {filteredWorkers.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-xs text-slate-400">
+                          {isRTL ? 'کوئی کاریگر ریکارڈ موجود نہیں ہے۔' : 'No artisans found matching the current filter.'}
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -604,6 +667,11 @@ export const LabourManagement = () => {
             </div>
 
             <div className="space-y-3">
+              {workers.length === 0 && (
+                <p className="text-xs text-slate-400 text-center py-6">
+                  {isRTL ? 'ابھی تک کوئی کاریگر شامل نہیں کیا گیا۔' : 'No artisans enrolled yet. Enroll artisans from the Registered Artisans tab.'}
+                </p>
+              )}
               {workers.map((worker) => (
                 <div key={worker.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
@@ -750,6 +818,9 @@ export const LabourManagement = () => {
                   Attendees (Select all present artisans)
                 </label>
                 <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
+                  {workers.length === 0 && (
+                    <span className="col-span-2 text-xs text-slate-400 py-1">No artisans enrolled yet.</span>
+                  )}
                   {workers.map((w) => {
                     const isChecked = sessionForm.selectedWorkers.includes(w.name);
                     return (
@@ -962,6 +1033,108 @@ export const LabourManagement = () => {
                 Close Transcript
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: ENROLL ARTISAN / WORKER */}
+      {isAddWorkerModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-base font-black text-slate-900">
+                {isRTL ? 'نیا کاریگر / ورکر شامل کریں' : 'Enroll Site Artisan / Worker'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsAddWorkerModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddWorkerSubmit} className="space-y-3.5">
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                  {isRTL ? 'مکمل نام' : 'Full Name'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={workerForm.name}
+                  onChange={(e) => setWorkerForm({ ...workerForm, name: e.target.value })}
+                  placeholder="e.g. Muhammad Usman"
+                  className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                    {isRTL ? 'شعبہ / مہارت' : 'Skill Trade'}
+                  </label>
+                  <select
+                    value={workerForm.skill}
+                    onChange={(e) => setWorkerForm({ ...workerForm, skill: e.target.value })}
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                  >
+                    {skillsList.map((skill) => (
+                      <option key={skill} value={skill}>
+                        {skill}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                    {isRTL ? 'فون نمبر' : 'Phone'}
+                  </label>
+                  <input
+                    type="text"
+                    value={workerForm.phone}
+                    onChange={(e) => setWorkerForm({ ...workerForm, phone: e.target.value })}
+                    placeholder="+92 300 1234567"
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
+                  {isRTL ? 'متعلقہ سائٹ / مکان' : 'Assigned House Site'}
+                </label>
+                <select
+                  value={workerForm.assignedHouseId}
+                  onChange={(e) => setWorkerForm({ ...workerForm, assignedHouseId: e.target.value })}
+                  className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                >
+                  {houses.length === 0 && <option value="">Unassigned</option>}
+                  {houses.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.id} — {h.ownerName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddWorkerModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-[#0D5C3A] hover:bg-[#0A4A2E] text-white text-xs font-extrabold shadow-xs transition cursor-pointer"
+                >
+                  {isRTL ? 'محفوظ کریں' : 'Enroll Artisan'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

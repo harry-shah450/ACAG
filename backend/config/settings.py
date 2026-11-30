@@ -3,6 +3,7 @@ Django settings for Vigilant Site Backend (ACAG Construction Monitoring).
 """
 
 import importlib.util
+from urllib.parse import parse_qs, unquote, urlparse
 from datetime import timedelta
 from pathlib import Path
 
@@ -87,15 +88,33 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASE_URL = env('DATABASE_URL', default=None)
 DB_ENGINE = env('DB_ENGINE', default='sqlite3')
 
-if DATABASE_URL and dj_database_url is not None:
-    DATABASES = {
-        'default': dj_database_url.config(
-            default=DATABASE_URL,
-            conn_max_age=600,
-            conn_health_checks=True,
-            ssl_require=True,
-        )
-    }
+if DATABASE_URL:
+    if dj_database_url is not None:
+        DATABASES = {
+            'default': dj_database_url.config(
+                default=DATABASE_URL,
+                conn_max_age=600,
+                conn_health_checks=True,
+                ssl_require=True,
+            )
+        }
+    else:
+        parsed_db = urlparse(DATABASE_URL)
+        query_params = parse_qs(parsed_db.query)
+        sslmode = query_params.get('sslmode', ['require'])[0]
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': unquote(parsed_db.path.lstrip('/')) or 'postgres',
+                'USER': unquote(parsed_db.username or ''),
+                'PASSWORD': unquote(parsed_db.password or ''),
+                'HOST': parsed_db.hostname or 'localhost',
+                'PORT': str(parsed_db.port or 5432),
+                'CONN_MAX_AGE': 600,
+                'CONN_HEALTH_CHECKS': True,
+                'OPTIONS': {'sslmode': sslmode},
+            }
+        }
 elif DB_ENGINE in ('sqlite', 'sqlite3', 'django.db.backends.sqlite3'):
     DATABASES = {
         'default': {

@@ -829,6 +829,26 @@ export const DashboardDataProvider = ({ children }) => {
   };
 
   // ==================== LABOUR & TRAINING ACTIONS ====================
+  const addWorker = (workerData) => {
+    const targetHouse = houses.find((h) => h.id === workerData.assignedHouseId) || houses[0];
+    const newWorker = {
+      id: `WRK-${String(workers.length + 1).padStart(4, '0')}`,
+      name: workerData.name,
+      skill: workerData.skill || 'Mason',
+      phone: workerData.phone || '+92 300 0000000',
+      assignedHouseId: targetHouse?.id || workerData.assignedHouseId || 'Unassigned',
+      assignedHouseOwner: targetHouse?.ownerName || 'Site Beneficiary',
+      trainingStatus: 'Pending',
+      safetyStatus: 'Safe',
+      completedTopics: [],
+      pendingTopics: trainingTopics.filter((t) => t.required).map((t) => t.name),
+    };
+    setWorkers((prev) => [newWorker, ...prev]);
+    showToast(`Enrolled artisan ${newWorker.name} (${newWorker.skill}).`);
+    addAuditLog(`Enrolled Site Artisan: ${newWorker.name}`, 'Labour Management', newWorker.assignedHouseId);
+    return newWorker;
+  };
+
   const recordTrainingSession = (sessionData) => {
     const { houseId, engineerId, engineerName, topic, date, duration, workersPresent, evidenceUrl, remarks } = sessionData;
 
@@ -1074,6 +1094,7 @@ export const DashboardDataProvider = ({ children }) => {
     toggleEngineerStatus,
 
     // Labour & Training operations
+    addWorker,
     recordTrainingSession,
     addTrainingTopic,
 

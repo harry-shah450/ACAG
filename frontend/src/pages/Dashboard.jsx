@@ -75,11 +75,11 @@ const DashboardDropdownTab = ({
             <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-black tracking-tight text-white truncate">
+            <h2 className="text-sm font-black tracking-tight text-white">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-[11px] text-white/80 font-medium truncate">
+              <p className="text-[11px] text-white/80 font-medium">
                 {subtitle}
               </p>
             )}
@@ -468,7 +468,7 @@ export const Dashboard = () => {
       {/* =========================================================================
           ROW 2: CONSTRUCTION STAGES + HOUSE STATUS + BOP HOUSING LOAN SCHEME
          ========================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="space-y-4">
         {/* TAB 2: Construction Stage Overview */}
         <DashboardDropdownTab
           id="stages"
@@ -476,7 +476,6 @@ export const Dashboard = () => {
           onToggle={toggleTab}
           icon={BarChart3}
           solidBgClass="bg-[#1E3A5F] hover:bg-[#172E4C]"
-          className="lg:col-span-5"
           title={isRTL ? 'تعمیراتی مراحل کا جائزہ' : 'Construction Stage Overview'}
           subtitle={
             isRTL
@@ -548,7 +547,6 @@ export const Dashboard = () => {
           onToggle={toggleTab}
           icon={PieChart}
           solidBgClass="bg-[#312E81] hover:bg-[#27246B]"
-          className="lg:col-span-3"
           title={isRTL ? 'مکانات کی صورتحال' : 'House Status'}
           subtitle={isRTL ? 'مراحل کی مجموعی تقسیم' : 'Lifecycle Distribution'}
           badge={`${totalHousesCount} ${isRTL ? 'کل' : 'Total'}`}
@@ -663,7 +661,6 @@ export const Dashboard = () => {
           onToggle={toggleTab}
           icon={Landmark}
           solidBgClass="bg-[#C2410C] hover:bg-[#9A3412]"
-          className="lg:col-span-4"
           title={isRTL ? 'ہاؤسنگ لون اسکیم' : 'Housing Loan Scheme'}
           subtitle={isRTL ? 'بینک آف پنجاب • فی مکان 15 لاکھ' : 'Bank of Punjab • Total Per House'}
           badge={isRTL ? '15 لاکھ روپے' : 'PKR 1.5M'}
@@ -740,7 +737,7 @@ export const Dashboard = () => {
       {/* =========================================================================
           ROW 3: GIS OVERVIEW MAP & LIVE ALERTS HUB
          ========================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="space-y-4">
         {/* TAB 5: GIS Overview Map */}
         <DashboardDropdownTab
           id="gis"
@@ -748,7 +745,6 @@ export const Dashboard = () => {
           onToggle={toggleTab}
           icon={MapPin}
           solidBgClass="bg-[#0F172A] hover:bg-[#1E293B]"
-          className="lg:col-span-7"
           title={isRTL ? 'پنجاب جی آئی ایس جیو اسپیتیل گرڈ' : 'Punjab GIS Geospatial Grid'}
           subtitle={
             isRTL
@@ -875,7 +871,6 @@ export const Dashboard = () => {
           onToggle={toggleTab}
           icon={ShieldAlert}
           solidBgClass="bg-[#9F1239] hover:bg-[#881337]"
-          className="lg:col-span-5"
           title={isRTL ? 'لائیو الرٹس و خطرات کا مرکز' : 'Live Alerts & Hazards Hub'}
           subtitle={
             isRTL
