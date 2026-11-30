@@ -18,7 +18,7 @@ class ForgotPasswordAPITestCase(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username='reset_user',
-            email='reset_user@example.com',
+            email='reset_user@gmail.com',
             password='OldPassword123!',
             role=UserRole.ADMIN,
         )
@@ -28,7 +28,7 @@ class ForgotPasswordAPITestCase(TestCase):
         # 1. Request OTP via email
         res_req = self.client.post(
             '/auth/forgot-password/',
-            {'identifier': 'reset_user@example.com'},
+            {'email': 'reset_user@gmail.com'},
             format='json',
         )
         self.assertEqual(res_req.status_code, status.HTTP_200_OK)
@@ -41,7 +41,7 @@ class ForgotPasswordAPITestCase(TestCase):
         # 2. Wrong OTP is rejected
         res_bad = self.client.post(
             '/auth/verify-otp/',
-            {'identifier': 'reset_user@example.com', 'otp': '000000' if otp != '000000' else '111111'},
+            {'email': 'reset_user@gmail.com', 'otp': '000000' if otp != '000000' else '111111'},
             format='json',
         )
         self.assertEqual(res_bad.status_code, status.HTTP_400_BAD_REQUEST)
@@ -49,7 +49,7 @@ class ForgotPasswordAPITestCase(TestCase):
         # 3. Correct OTP returns reset_token
         res_verify = self.client.post(
             '/auth/verify-otp/',
-            {'identifier': 'reset_user@example.com', 'otp': otp},
+            {'email': 'reset_user@gmail.com', 'otp': otp},
             format='json',
         )
         self.assertEqual(res_verify.status_code, status.HTTP_200_OK)
@@ -60,7 +60,7 @@ class ForgotPasswordAPITestCase(TestCase):
         res_mismatch = self.client.post(
             '/auth/reset-password/',
             {
-                'identifier': 'reset_user@example.com',
+                'email': 'reset_user@gmail.com',
                 'reset_token': reset_token,
                 'new_password': 'NewPassword123!',
                 'confirm_password': 'DifferentPassword123!',
@@ -73,7 +73,7 @@ class ForgotPasswordAPITestCase(TestCase):
         res_reset = self.client.post(
             '/auth/reset-password/',
             {
-                'identifier': 'reset_user@example.com',
+                'email': 'reset_user@gmail.com',
                 'reset_token': reset_token,
                 'new_password': 'NewPassword123!',
                 'confirm_password': 'NewPassword123!',
@@ -98,18 +98,47 @@ class ForgotPasswordAPITestCase(TestCase):
         self.assertEqual(res_new_login.status_code, status.HTTP_200_OK)
 
     def test_expired_otp_rejected(self):
-        self.client.post('/auth/forgot-password/', {'identifier': 'reset_user'}, format='json')
+        self.client.post('/auth/forgot-password/', {'email': 'reset_user@gmail.com'}, format='json')
         record = PasswordResetOTP.objects.get(user=self.user)
         record.expires_at = timezone.now() - timedelta(minutes=1)
         record.save(update_fields=['expires_at'])
 
         res = self.client.post(
             '/auth/verify-otp/',
-            {'identifier': 'reset_user', 'otp': '123456'},
+            {'email': 'reset_user@gmail.com', 'otp': '123456'},
             format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
+
+
+
+
+    def test_gmail_login_and_non_gmail_rejection(self):
+        # Non-gmail login rejected
+        res_bad = self.client.post(
+            '/auth/login/',
+            {'email': 'reset_user@yahoo.com', 'password': 'OldPassword123!'},
+            format='json',
+        )
+        self.assertEqual(res_bad.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # Non-gmail forgot password rejected
+        res_fp_bad = self.client.post(
+            '/auth/forgot-password/',
+            {'email': 'reset_user@yahoo.com'},
+            format='json',
+        )
+        self.assertEqual(res_fp_bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Valid gmail login succeeds
+        res_ok = self.client.post(
+            '/auth/login/',
+            {'email': 'reset_user@gmail.com', 'password': 'OldPassword123!'},
+            format='json',
+        )
+        self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
+        self.assertIn('access_token', res_ok.data['data'])
 
 
 class RolesAndPagePermissionsAPITestCase(TestCase):

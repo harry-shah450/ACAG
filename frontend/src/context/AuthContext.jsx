@@ -5,7 +5,7 @@ import { ALL_PAGE_KEYS, DEFAULT_SUB_ADMIN_PAGES } from '../utils/permissions';
 const AuthContext = createContext(null);
 
 export const TEST_USERS = [
-  { role: 'ADMIN', label: 'Admin (Super Administrator)', username: 'admin', password: 'admin', badge: 'bg-purple-100 text-purple-800' },
+  { role: 'ADMIN', label: 'Admin (Super Administrator)', email: 'admin@gmail.com', password: 'admin', badge: 'bg-purple-100 text-purple-800' },
 ];
 
 const resolveAllowedPages = (userData) => {
@@ -55,8 +55,8 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, [syncUserFromServer]);
 
-  const login = async (username, password) => {
-    const res = await authApi.login({ username, password });
+  const login = async (email, password) => {
+    const res = await authApi.login({ email, password });
     if (res && res.data) {
       const { access_token, refresh_token, user: userData } = res.data;
       localStorage.setItem('access_token', access_token);
@@ -89,7 +89,7 @@ export const AuthProvider = ({ children }) => {
   const quickLogin = async (roleName) => {
     const target = TEST_USERS.find((u) => u.role === roleName);
     if (target) {
-      return await login(target.username, target.password);
+      return await login(target.email, target.password);
     }
   };
 

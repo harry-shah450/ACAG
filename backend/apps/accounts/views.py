@@ -349,11 +349,11 @@ class JuniorEngineerListView(APIView):
 
 
 def _find_active_user(identifier):
-    """Find an active user matching either email or username (case-insensitive)."""
+    """Find an active user matching the given Gmail address (case-insensitive)."""
     return User.objects.filter(
-        Q(email__iexact=identifier) | Q(username__iexact=identifier),
+        email__iexact=identifier,
         is_active=True,
-    ).first()
+    ).order_by('id').first()
 
 
 def _mask_email(email):
@@ -383,7 +383,7 @@ class ForgotPasswordRequestView(APIView):
         if not serializer.is_valid():
             return error_response(
                 code='VALIDATION_ERROR',
-                message='Please provide a valid email or username.',
+                message='Please provide a valid Gmail address.',
                 details=serializer.errors,
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
@@ -393,7 +393,7 @@ class ForgotPasswordRequestView(APIView):
         if not user:
             return error_response(
                 code='USER_NOT_FOUND',
-                message='No active account found with that email or username.',
+                message='No active account found with that Gmail address.',
                 status_code=status.HTTP_404_NOT_FOUND,
             )
         if not user.email:

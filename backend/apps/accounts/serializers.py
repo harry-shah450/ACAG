@@ -7,6 +7,16 @@ from apps.common.enums import AuditAction, PORTAL_PAGE_KEYS, PORTAL_ROLES, UserR
 from apps.common.utils import log_audit
 
 
+def _validate_gmail_address(value):
+    email = (value or '').strip().lower()
+    if not email:
+        raise serializers.ValidationError('Please enter your Gmail address.')
+    serializers.EmailField().run_validation(email)
+    if not email.endswith('@gmail.com'):
+        raise serializers.ValidationError('Please enter a valid Gmail address (@gmail.com).')
+    return email
+
+
 class UserSerializer(serializers.ModelSerializer):
     allowed_pages = serializers.SerializerMethodField()
 
@@ -24,18 +34,38 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField()
+    email = serializers.CharField(required=False, allow_blank=False)
+    username = serializers.CharField(required=False, allow_blank=False)
     password = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
         from django.contrib.auth import authenticate
 
-        user = authenticate(
-            username=attrs['username'],
-            password=attrs['password'],
-        )
-        if user is None:
-            raise serializers.ValidationError('Invalid username or password.')
+        raw_email = (attrs.get('email') or '').strip()
+        raw_username = (attrs.get('username') or '').strip()
+        password = attrs['password']
+
+        user = None
+        if raw_email:
+            gmail = _validate_gmail_address(raw_email)
+            matched = User.objects.filter(email__iexact=gmail).order_by('id').first()
+            if matched and matched.check_password(password):
+                user = matched
+            if user is None:
+                raise serializers.ValidationError('Invalid Gmail address or password.')
+        elif raw_username:
+            if '@' in raw_username:
+                gmail = _validate_gmail_address(raw_username)
+                matched = User.objects.filter(email__iexact=gmail).order_by('id').first()
+                if matched and matched.check_password(password):
+                    user = matched
+            else:
+                user = authenticate(username=raw_username, password=password)
+            if user is None:
+                raise serializers.ValidationError('Invalid Gmail address or password.')
+        else:
+            raise serializers.ValidationError({'email': 'Gmail address is required.'})
+
         if not user.is_active:
             raise serializers.ValidationError('This account has been deactivated.')
         attrs['user'] = user
@@ -160,52 +190,60 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
 
 
 class ForgotPasswordRequestSerializer(serializers.Serializer):
-    identifier = serializers.CharField(required=False, allow_blank=False)
     email = serializers.CharField(required=False, allow_blank=False)
+    identifier = serializers.CharField(required=False, allow_blank=False)
 
     def validate(self, attrs):
-        identifier = (attrs.get('identifier') or attrs.get('email') or '').strip()
-        if not identifier:
-            raise serializers.ValidationError({'identifier': 'Please enter your email or username.'})
-        attrs['identifier'] = identifier
+        raw_email = (attrs.get('email') or '').strip()
+        raw_identifier = (attrs.get('identifier') or '').strip()
+        if raw_email:
+            attrs['identifier'] = _validate_gmail_address(raw_email)
+            attrs['email_only'] = True
+        elif raw_identifier:
+            attrs['identifier'] = _validate_gmail_address(raw_identifier)
+            attrs['email_only'] = True
+        else:
+            raise serializers.ValidationError({'email': 'Please enter your Gmail address.'})
         return attrs
 
 
 class VerifyPasswordOTPSerializer(serializers.Serializer):
-    identifier = serializers.CharField(required=False, allow_blank=False)
     email = serializers.CharField(required=False, allow_blank=False)
+    identifier = serializers.CharField(required=False, allow_blank=False)
     otp = serializers.CharField(min_length=6, max_length=6)
 
     def validate(self, attrs):
-        identifier = (attrs.get('identifier') or attrs.get('email') or '').strip()
-        if not identifier:
-            raise serializers.ValidationError({'identifier': 'Email or username is required.'})
+        raw = (attrs.get('email') or attrs.get('identifier') or '').strip()
+        if not raw:
+            raise serializers.ValidationError({'email': 'Gmail address is required.'})
+        gmail = _validate_gmail_address(raw)
         otp = attrs.get('otp', '').strip()
         if not otp.isdigit() or len(otp) != 6:
             raise serializers.ValidationError({'otp': 'OTP must be a 6-digit code.'})
-        attrs['identifier'] = identifier
+        attrs['identifier'] = gmail
         attrs['otp'] = otp
         return attrs
 
 
 class ResetPasswordSerializer(serializers.Serializer):
-    identifier = serializers.CharField(required=False, allow_blank=False)
     email = serializers.CharField(required=False, allow_blank=False)
+    identifier = serializers.CharField(required=False, allow_blank=False)
     reset_token = serializers.CharField()
     new_password = serializers.CharField(write_only=True, min_length=8)
     confirm_password = serializers.CharField(write_only=True, min_length=8)
 
     def validate(self, attrs):
-        identifier = (attrs.get('identifier') or attrs.get('email') or '').strip()
-        if not identifier:
-            raise serializers.ValidationError({'identifier': 'Email or username is required.'})
+        raw = (attrs.get('email') or attrs.get('identifier') or '').strip()
+        if not raw:
+            raise serializers.ValidationError({'email': 'Gmail address is required.'})
+        gmail = _validate_gmail_address(raw)
         if attrs['new_password'] != attrs['confirm_password']:
             raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
         try:
             validate_password(attrs['new_password'])
         except DjangoValidationError as exc:
             raise serializers.ValidationError({'new_password': list(exc.messages)})
-        attrs['identifier'] = identifier
+        attrs['identifier'] = gmail
         return attrs
 
 

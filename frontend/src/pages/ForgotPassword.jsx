@@ -6,12 +6,14 @@ import { LanguageToggle } from '../components/common/LanguageToggle';
 import { Spinner } from '../components/common/Spinner';
 import { ArrowLeft, CheckCircle2, Globe, Home, KeyRound, Lock, Mail } from 'lucide-react';
 
+const GMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+
 export const ForgotPassword = () => {
   const { t, isRTL, language } = useLanguage();
   const navigate = useNavigate();
 
   const [step, setStep] = useState('request'); // 'request' | 'otp' | 'reset' | 'done'
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [maskedEmail, setMaskedEmail] = useState('');
   const [devOtp, setDevOtp] = useState('');
   const [otp, setOtp] = useState('');
@@ -35,19 +37,20 @@ export const ForgotPassword = () => {
 
   const handleRequestOtp = async (e) => {
     if (e) e.preventDefault();
-    if (!identifier.trim()) {
-      setError(t('forgotPasswordDesc'));
+    const cleanEmail = email.trim().toLowerCase();
+    if (!GMAIL_REGEX.test(cleanEmail)) {
+      setError(t('gmailError'));
       return;
     }
     setError('');
     setInfo('');
     setLoading(true);
     try {
-      const res = await authApi.forgotPassword({ identifier: identifier.trim() });
+      const res = await authApi.forgotPassword({ email: cleanEmail });
       const data = res?.data || {};
-      setMaskedEmail(data.email_masked || '');
+      setMaskedEmail(data.email_masked || cleanEmail);
       setDevOtp(data.dev_otp || '');
-      setInfo(res?.message || `OTP sent to ${data.email_masked || 'your email'}.`);
+      setInfo(res?.message || `OTP sent to ${data.email_masked || cleanEmail}.`);
       setStep('otp');
     } catch (err) {
       setError(extractError(err, 'Failed to send OTP.'));
@@ -67,7 +70,7 @@ export const ForgotPassword = () => {
     setLoading(true);
     try {
       const res = await authApi.verifyOtp({
-        identifier: identifier.trim(),
+        email: email.trim().toLowerCase(),
         otp: otp.trim(),
       });
       const token = res?.data?.reset_token;
@@ -97,7 +100,7 @@ export const ForgotPassword = () => {
     setLoading(true);
     try {
       await authApi.resetPassword({
-        identifier: identifier.trim(),
+        email: email.trim().toLowerCase(),
         reset_token: resetToken,
         new_password: newPassword,
         confirm_password: confirmPassword,
@@ -168,7 +171,7 @@ export const ForgotPassword = () => {
               {devOtp && (
                 <div className="text-[11px] font-semibold text-emerald-700">
                   {language === 'ur'
-                    ? `لوکل ڈیو او ٹی پی (ای میل کنسول): ${devOtp}`
+                    ? `لوکل ڈیو او ٹی پی (SMTP سیٹ نہ ہونے پر): ${devOtp}`
                     : `Local Dev OTP (console mail mode): ${devOtp}`}
                 </div>
               )}
@@ -179,18 +182,18 @@ export const ForgotPassword = () => {
             <form onSubmit={handleRequestOtp} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  {t('emailOrUsername')}
+                  {t('gmailAddress')}
                 </label>
                 <div className="mt-1 relative rounded-xl shadow-xs">
                   <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-slate-400`}>
                     <Mail className="h-4 w-4" />
                   </div>
                   <input
-                    type="text"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
-                    placeholder="admin@vigilant.local or admin"
+                    placeholder="yourname@gmail.com"
                   />
                 </div>
               </div>

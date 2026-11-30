@@ -3,15 +3,17 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LanguageToggle } from '../components/common/LanguageToggle';
-import { Home, Lock, User, Globe } from 'lucide-react';
+import { Home, Lock, Mail, Globe } from 'lucide-react';
 import { Spinner } from '../components/common/Spinner';
+
+const GMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
 
 export const Login = () => {
   const { login, isAuthenticated } = useAuth();
   const { t, isRTL, language } = useLanguage();
   const navigate = useNavigate();
 
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -24,17 +26,27 @@ export const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!username || !password) {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!GMAIL_REGEX.test(cleanEmail)) {
+      setError(t('gmailError'));
+      return;
+    }
+    if (!password) {
       setError(t('loginError'));
       return;
     }
     setError('');
     setLoading(true);
     try {
-      await login(username, password);
+      await login(cleanEmail, password);
       navigate('/');
     } catch (err) {
-      setError(err?.response?.data?.message || err.message || t('loginError'));
+      const details = err?.response?.data?.details;
+      const firstErr =
+        details && typeof details === 'object'
+          ? Object.values(details).flat()[0]
+          : null;
+      setError(firstErr || err?.response?.data?.message || err.message || t('loginError'));
     } finally {
       setLoading(false);
     }
@@ -84,18 +96,18 @@ export const Login = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                {t('username')}
+                {t('gmailAddress')}
               </label>
               <div className="mt-1 relative rounded-xl shadow-xs">
                 <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-slate-400`}>
-                  <User className="h-4 w-4" />
+                  <Mail className="h-4 w-4" />
                 </div>
                 <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
-                  placeholder="admin, engineer1, etc."
+                  placeholder="yourname@gmail.com"
                 />
               </div>
             </div>
