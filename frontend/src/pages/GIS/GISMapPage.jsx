@@ -655,7 +655,7 @@ export const GISMapPage = () => {
       </div>
 
       {/* KPI Stats HUD Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 min-w-0">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 min-w-0">
         <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3 min-w-0">
           <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 font-black shrink-0">
             <Building2 className="h-5 w-5" />

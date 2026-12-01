@@ -248,7 +248,7 @@ export const ReportsAnalytics = () => {
          ========================================================================= */}
       {reportDomain === 'CONSTRUCTION' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
               <span className="text-[10px] text-slate-400 font-bold uppercase">Total Units Mapped</span>
               <div className="text-2xl font-black text-slate-900 mt-0.5">{houses.length} Houses</div>
@@ -325,7 +325,7 @@ export const ReportsAnalytics = () => {
          ========================================================================= */}
       {reportDomain === 'LOANS' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
               <span className="text-[10px] text-slate-400 font-bold uppercase">Total Loan Accounts</span>
               <div className="text-xl font-black text-slate-900 mt-0.5">
@@ -392,7 +392,7 @@ export const ReportsAnalytics = () => {
          ========================================================================= */}
       {reportDomain === 'LABOUR' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
               <span className="text-[10px] text-slate-400 font-bold uppercase">Total Site Workers</span>
               <div className="text-xl font-black text-slate-900 mt-0.5">{workers.length} Artisans</div>
@@ -463,7 +463,7 @@ export const ReportsAnalytics = () => {
          ========================================================================= */}
       {reportDomain === 'SAFETY' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
               <span className="text-[10px] text-slate-400 font-bold uppercase">Total Logged Incidents</span>
               <div className="text-xl font-black text-slate-900 mt-0.5">{safetyIssues.length}</div>

@@ -206,7 +206,7 @@ export const UserManagement = () => {
       </div>
 
       {/* Top 4 KPI Metrics */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
           <div className="h-12 w-12 rounded-2xl bg-purple-50 text-purple-700 border border-purple-100 flex items-center justify-center font-black shrink-0 shadow-xs">
             <Users className="h-6 w-6" />
@@ -467,7 +467,7 @@ export const UserManagement = () => {
       {/* Add User Modal */}
       {isAddUserModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200">
+          <div className="bg-white rounded-3xl p-4 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
             <div className="flex justify-between items-center pb-4 border-b border-slate-100">
               <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2 flex-1 pr-3">
                 <span>Add New User Account</span>
@@ -489,7 +489,7 @@ export const UserManagement = () => {
             )}
 
             <form onSubmit={handleAddUserSubmit} className="mt-4 space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Username</span><span className="font-semibold text-slate-500 normal-case">(صارف نام)</span></label>
                   <input
@@ -514,7 +514,7 @@ export const UserManagement = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Email</span><span className="font-semibold text-slate-500 normal-case">(ای میل)</span></label>
                   <input
@@ -538,7 +538,7 @@ export const UserManagement = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Password</span><span className="font-semibold text-slate-500 normal-case">(پاس ورڈ)</span></label>
                   <div className="relative mt-1">

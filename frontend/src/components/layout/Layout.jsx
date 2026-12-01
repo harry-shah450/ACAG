@@ -19,7 +19,7 @@ export const Layout = () => {
   }, [location.pathname]);
 
   return (
-    <div className="h-screen bg-slate-100/60 flex flex-col w-full max-w-[100vw] overflow-hidden">
+    <div className="min-h-screen h-[100dvh] bg-slate-100/60 flex flex-col w-full max-w-[100vw] overflow-hidden">
       {/* Top Fixed Navbar */}
       <Navbar
         mobileMenuOpen={mobileMenuOpen}
@@ -38,7 +38,7 @@ export const Layout = () => {
           id="main-content-scroller"
           className="flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden custom-scrollbar"
         >
-          <main className="flex-1 p-3 sm:p-5 lg:p-7 max-w-7xl mx-auto w-full min-w-0">
+          <main className="flex-1 p-2.5 sm:p-5 lg:p-6 2xl:px-8 max-w-[1680px] 2xl:max-w-[1920px] mx-auto w-full min-w-0">
             <Outlet />
           </main>
 

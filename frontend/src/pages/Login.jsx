@@ -53,7 +53,7 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-10 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="min-h-screen min-h-[100dvh] bg-slate-900 flex flex-col justify-center pt-16 pb-10 sm:py-10 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Ambient Forest Green Glow */}
       <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#0D5C3A]/30 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-emerald-600/20 rounded-full blur-3xl pointer-events-none" />
@@ -76,8 +76,8 @@ export const Login = () => {
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-xl z-10 px-4">
-        <div className="bg-white/95 backdrop-blur-md py-8 px-6 sm:px-10 shadow-2xl rounded-3xl border border-white/20">
+      <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-xl z-10 px-3 sm:px-4">
+        <div className="bg-white/95 backdrop-blur-md py-6 sm:py-8 px-4 sm:px-10 shadow-2xl rounded-3xl border border-white/20">
           {/* Language Selection Header */}
           <div className="flex items-center justify-between pb-5 mb-5 border-b border-slate-100">
             <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">

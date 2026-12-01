@@ -219,7 +219,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-emerald-500 ring-2 sm:ring-4 ring-emerald-100 animate-pulse shrink-0" />
           <div className="overflow-hidden min-w-0">
-            <span className="text-xs md:text-sm font-black text-slate-900 tracking-tight leading-none block truncate max-w-[120px] xs:max-w-[170px] sm:max-w-none">
+            <span className="text-xs md:text-sm font-black text-slate-900 tracking-tight leading-none block truncate max-w-[130px] sm:max-w-none">
               {t('brandSubtitle')}
             </span>
             <span className="text-[10px] text-slate-500 font-bold hidden sm:inline-block truncate">

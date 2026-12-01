@@ -1590,7 +1590,7 @@ export const HousesManagement = () => {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
                     <span>Re-Visit Date</span>
