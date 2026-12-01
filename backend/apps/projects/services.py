@@ -130,36 +130,43 @@ class ProjectService:
 
     @classmethod
     def create_visit(cls, project, engineer, visit_no, data):
-        """Create a visit record ensuring sequential order (1 -> 2 -> 3)."""
-        provided_int = VISIT_NO_INT_MAP.get(visit_no)
-        if provided_int is None:
-            raise serializers.ValidationError({
-                'code': 'INVALID_VISIT_NO',
-                'message': f'Invalid visit number: {visit_no}',
-                'detail': f'Invalid visit number: {visit_no}',
-            })
+        """Record a Field Engineer visit without artificial visit count limits."""
+        from apps.accounts.models import JuniorEngineer
+        from django.utils import timezone as dj_tz
 
-        existing_visits_count = project.visits.count()
-        expected_int = existing_visits_count + 1
+        existing_count = project.visits.count()
+        visit_code = (visit_no or f'VST-{existing_count + 1}')[:30]
 
-        if provided_int != expected_int:
-            raise serializers.ValidationError({
-                'code': 'VISIT_SEQUENCE_ERROR',
-                'message': f'Expected visit number {expected_int}, got {provided_int}',
-                'detail': f'Expected visit number {expected_int}, got {provided_int}',
-            })
+        junior_eng = None
+        junior_id = data.get('assigned_junior_engineer')
+        if junior_id:
+            junior_eng = JuniorEngineer.objects.filter(pk=junior_id).first()
 
-        visit_choice = INT_TO_VISIT_NO_MAP[provided_int]
+        eng_name = data.get('assigned_engineer_name', '')
+        if not eng_name:
+            if junior_eng:
+                eng_name = junior_eng.name
+            elif engineer and getattr(engineer, 'is_authenticated', False):
+                eng_name = engineer.get_full_name() or engineer.username
+            else:
+                eng_name = project.assigned_engineer_name or 'Field Engineer'
 
         visit = Visit.objects.create(
             project=project,
-            engineer=engineer,
-            visit_no=visit_choice,
-            visit_date=data['visit_date'],
-            latitude=data['latitude'],
-            longitude=data['longitude'],
-            progress_pct_reported=data['progress_pct_reported'],
-            engineer_remarks=data.get('engineer_remarks', ''),
+            engineer=engineer if engineer and getattr(engineer, 'is_authenticated', False) else None,
+            assigned_junior_engineer=junior_eng or project.assigned_junior_engineer,
+            assigned_engineer_name=eng_name,
+            visit_no=visit_code,
+            visit_type=data.get('visit_type') or 'Routine Milestone Audit',
+            stage=data.get('stage') or project.current_stage or 'Site Preparation',
+            visit_date=data.get('visit_date') or dj_tz.now(),
+            visit_time=data.get('visit_time') or '10:00 AM',
+            latitude=data.get('latitude') if data.get('latitude') is not None else project.latitude,
+            longitude=data.get('longitude') if data.get('longitude') is not None else project.longitude,
+            progress_pct_reported=data.get('progress_pct_reported') if data.get('progress_pct_reported') is not None else project.overall_progress_pct,
+            engineer_remarks=data.get('engineer_remarks') or data.get('purpose') or '',
+            status=data.get('status') or 'Scheduled',
+            reinspection_required=bool(data.get('reinspection_required', False)),
         )
         return visit
 

@@ -7,11 +7,11 @@ import {
   LayoutDashboard,
   Home,
   ClipboardCheck,
+  ClipboardList,
+  KeyRound,
   HardHat,
-  Users,
   ShieldAlert,
   CloudSun,
-  CreditCard,
   MapPin,
   Cpu,
   BarChart3,
@@ -32,7 +32,6 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Close mobile drawer whenever route changes
   useEffect(() => {
     if (mobileMenuOpen && setMobileMenuOpen) {
       setMobileMenuOpen(false);
@@ -57,6 +56,8 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
     { pageKey: 'dashboard', label: t('navDashboard'), path: '/', icon: LayoutDashboard, exact: true },
     { pageKey: 'houses', label: t('navHouses'), path: '/houses', icon: Home, badge: houses?.length ? `${houses.length}` : null, badgeColor: 'bg-emerald-100 text-emerald-800' },
     { pageKey: 'engineer-visits', label: t('navEngineerVisits'), path: '/engineer-visits', icon: ClipboardCheck },
+    { pageKey: 'review-queue', label: t('navReviewQueue'), path: '/review-queue', icon: ClipboardList },
+    { pageKey: 'handover', label: t('navHandover'), path: '/handover', icon: KeyRound },
     { pageKey: 'engineers', label: t('navEngineers'), path: '/engineers', icon: HardHat },
     { pageKey: 'safety', label: t('navSafetyManagement'), path: '/safety', icon: ShieldAlert, badge: criticalSafetyCount > 0 ? `${criticalSafetyCount}` : null, badgeColor: 'bg-rose-100 text-rose-700' },
     { pageKey: 'environmental', label: t('navEnvironmentalMonitoring'), path: '/environmental', icon: CloudSun },
@@ -69,6 +70,8 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
   ];
 
   const navItems = allNavItems.filter((item) => hasPageAccess(item.pageKey));
+  const displayName = user?.username || (isRTL ? 'ایڈمن صارف' : 'Portal Admin');
+  const initials = (displayName || 'PA').slice(0, 2).toUpperCase();
 
   const renderNavList = (isMobileDrawer = false) => (
     <nav className="space-y-1">
@@ -122,17 +125,12 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
 
   return (
     <>
-      {/* =========================================================================
-          1. DESKTOP SIDEBAR (Visible on md and above)
-         ========================================================================= */}
       <aside
         className={`hidden md:flex ${
           collapsed ? 'w-20' : 'w-64'
-        } shrink-0 border-r border-slate-200/80 bg-white h-full flex flex-col justify-between p-3.5 transition-all duration-300 select-none shadow-xs z-30`}
+        } shrink-0 border-r border-slate-200/80 bg-white h-full flex-col justify-between p-3.5 transition-all duration-300 select-none shadow-xs z-30`}
       >
-        {/* Top Header & Navigation Links */}
         <div className="space-y-3 overflow-y-auto overflow-x-hidden pr-0.5 custom-scrollbar min-h-0 flex-1">
-          {/* Brand Header */}
           <div className="flex items-center justify-between px-1 pb-3 border-b border-slate-100 shrink-0">
             <div className="flex items-center gap-2.5 overflow-hidden">
               <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-orange-600 via-amber-600 to-orange-700 text-white flex items-center justify-center shadow-md shadow-orange-950/20 shrink-0">
@@ -164,32 +162,23 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
             </button>
           </div>
 
-          {/* Navigation List */}
           {renderNavList(false)}
         </div>
 
-        {/* Bottom User Profile & Logout */}
         <div className="pt-3 border-t border-slate-100 bg-white shrink-0">
           {!collapsed ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100">
                 <div className="flex items-center gap-2 overflow-hidden">
-                  <div className="h-8 w-8 rounded-full overflow-hidden ring-1 ring-orange-300 shrink-0">
-                    <img
-                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
-                      alt="Admin Avatar"
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        e.target.src = 'https://ui-avatars.com/api/?name=Muhammad+Admin&background=ED6C00&color=fff';
-                      }}
-                    />
+                  <div className="h-8 w-8 rounded-full bg-gradient-to-br from-orange-600 to-amber-600 text-white text-xs font-black flex items-center justify-center ring-1 ring-orange-300 shrink-0">
+                    {initials}
                   </div>
                   <div className={`overflow-hidden leading-tight ${isRTL ? 'text-right' : 'text-left'}`}>
                     <div className="text-[11px] font-extrabold text-slate-900 truncate">
-                      {isRTL ? 'محمد ایڈمن' : 'Muhammad Admin'}
+                      {displayName}
                     </div>
                     <div className="text-[9px] text-orange-700 font-bold truncate">
-                      {isAdmin ? t('superAdmin') : (isRTL ? '?? ?????' : 'Sub-Admin')}
+                      {isAdmin ? t('superAdmin') : t('subAdmin')}
                     </div>
                   </div>
                 </div>
@@ -206,12 +195,11 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              <div className="h-8 w-8 rounded-full overflow-hidden ring-1 ring-orange-300" title="Muhammad Admin">
-                <img
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
-                  alt="Admin Avatar"
-                  className="h-full w-full object-cover"
-                />
+              <div
+                className="h-8 w-8 rounded-full bg-gradient-to-br from-orange-600 to-amber-600 text-white text-xs font-black flex items-center justify-center ring-1 ring-orange-300"
+                title={displayName}
+              >
+                {initials}
               </div>
               <button
                 type="button"
@@ -226,25 +214,19 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
         </div>
       </aside>
 
-      {/* =========================================================================
-          2. MOBILE OFF-CANVAS DRAWER (Visible on mobile/tablet when open)
-         ========================================================================= */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
-          {/* Backdrop Overlay */}
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in"
             onClick={() => setMobileMenuOpen?.(false)}
           />
 
-          {/* Sliding Drawer Container */}
           <div
             className={`relative flex flex-col justify-between w-72 max-w-[85vw] bg-white h-full p-4 shadow-2xl z-50 animate-in ${
               isRTL ? 'slide-in-from-right mr-auto' : 'slide-in-from-left ml-auto'
             }`}
           >
             <div className="space-y-3 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
-              {/* Drawer Top Header */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2.5 overflow-hidden">
                   <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-orange-600 via-amber-600 to-orange-700 text-white flex items-center justify-center shadow-md shrink-0">
@@ -270,27 +252,21 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                 </button>
               </div>
 
-              {/* Navigation Links */}
               {renderNavList(true)}
             </div>
 
-            {/* Bottom Profile & Logout */}
             <div className="pt-3 border-t border-slate-100 bg-white">
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                 <div className="flex items-center gap-2 overflow-hidden">
-                  <div className="h-8 w-8 rounded-full overflow-hidden ring-1 ring-orange-300 shrink-0">
-                    <img
-                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
-                      alt="Admin Avatar"
-                      className="h-full w-full object-cover"
-                    />
+                  <div className="h-8 w-8 rounded-full bg-gradient-to-br from-orange-600 to-amber-600 text-white text-xs font-black flex items-center justify-center ring-1 ring-orange-300 shrink-0">
+                    {initials}
                   </div>
                   <div className={`overflow-hidden leading-tight ${isRTL ? 'text-right' : 'text-left'}`}>
                     <div className="text-xs font-black text-slate-900 truncate">
-                      {isRTL ? 'محمد ایڈمن' : 'Muhammad Admin'}
+                      {displayName}
                     </div>
                     <div className="text-[10px] text-orange-700 font-bold truncate">
-                      {isAdmin ? t('superAdmin') : (isRTL ? '?? ?????' : 'Sub-Admin')}
+                      {isAdmin ? t('superAdmin') : t('subAdmin')}
                     </div>
                   </div>
                 </div>

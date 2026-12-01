@@ -125,7 +125,7 @@ export const HandoverDashboard = () => {
         <div className="p-5 rounded-2xl bg-emerald-700 text-white shadow-sm border border-emerald-600/50 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-extrabold uppercase text-emerald-200 block">{t('totalHandedOver')}</span>
-            <span className="text-3xl font-black mt-1 block">{summary?.total_handed_over || 4}</span>
+            <span className="text-3xl font-black mt-1 block">{summary?.total_handed_over || 0}</span>
           </div>
           <CheckCircle2 className="h-8 w-8 text-white/30" />
         </div>
@@ -133,7 +133,7 @@ export const HandoverDashboard = () => {
         <div className="p-5 rounded-2xl bg-amber-500 text-slate-950 shadow-sm border border-amber-400/50 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-extrabold uppercase text-amber-950 block">{t('pendingHandover')}</span>
-            <span className="text-3xl font-black mt-1 block">{summary?.pending_handover || 6}</span>
+            <span className="text-3xl font-black mt-1 block">{summary?.pending_handover || 0}</span>
           </div>
           <Clock className="h-8 w-8 text-slate-950/30" />
         </div>
@@ -141,7 +141,7 @@ export const HandoverDashboard = () => {
         <div className="p-5 rounded-2xl bg-blue-800 text-white shadow-sm border border-blue-700/50 flex items-center justify-between">
           <div>
             <span className="text-[10px] font-extrabold uppercase text-blue-200 block">{t('underConstructionCount')}</span>
-            <span className="text-3xl font-black mt-1 block">{summary?.total_under_construction || 10}</span>
+            <span className="text-3xl font-black mt-1 block">{summary?.total_under_construction || 0}</span>
           </div>
           <Building className="h-8 w-8 text-white/30" />
         </div>

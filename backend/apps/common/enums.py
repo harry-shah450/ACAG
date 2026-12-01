@@ -115,6 +115,8 @@ PORTAL_PAGE_KEYS = [
     'dashboard',
     'houses',
     'engineer-visits',
+    'review-queue',
+    'handover',
     'engineers',
     'safety',
     'environmental',

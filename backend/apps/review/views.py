@@ -24,12 +24,15 @@ from apps.review.services import ReviewService
 
 
 class IsReviewerOrAdmin(IsAuthenticated):
-    """Permission allowing access only to BACKEND_REVIEW_ENGINEER or ADMIN roles."""
+    """Permission allowing access to BACKEND_REVIEW_ENGINEER, ADMIN, or permitted SUB_ADMIN."""
 
     def has_permission(self, request, view):
         if not super().has_permission(request, view):
             return False
-        return request.user.role in (UserRole.BACKEND_REVIEW_ENGINEER, UserRole.ADMIN) or request.user.is_superuser
+        if request.user.role in (UserRole.BACKEND_REVIEW_ENGINEER, UserRole.ADMIN) or request.user.is_superuser:
+            return True
+        from apps.common.permissions import _sub_admin_has_any_page
+        return _sub_admin_has_any_page(request.user, {'review-queue', 'engineer-visits'})
 
 
 class ReviewQueueView(APIView):

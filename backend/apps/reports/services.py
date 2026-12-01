@@ -107,6 +107,40 @@ class ReportService:
             ('PADDING', (0, 0), (-1, -1), 5),
         ]))
         elements.append(t_rev)
+        elements.append(Spacer(1, 16))
+
+        # Registered Houses & Milestone Progress Table from DB
+        elements.append(Paragraph('<b>Registered ACAG Houses & Progress Overview</b>', styles['Heading3']))
+        elements.append(Spacer(1, 6))
+        proj_qs = Project.objects.all().order_by('-created_at')
+        if scope == ReportScope.DISTRICT and scope_value:
+            proj_qs = proj_qs.filter(district__iexact=scope_value)
+        elif scope == ReportScope.DIVISION and scope_value:
+            proj_qs = proj_qs.filter(division__iexact=scope_value)
+
+        proj_rows = [['Case ID', 'Owner Name', 'District', 'Current Stage', 'Progress', 'Status']]
+        for p in proj_qs[:40]:
+            proj_rows.append([
+                p.case_id,
+                p.owner_name[:22],
+                p.district,
+                (p.current_stage or 'Site Preparation')[:22],
+                f'{round(float(p.overall_progress_pct or 0))}%',
+                p.status,
+            ])
+        if len(proj_rows) == 1:
+            proj_rows.append(['—', 'No houses registered yet', '—', '—', '0%', '—'])
+
+        t_proj = Table(proj_rows, colWidths=[85, 115, 80, 115, 55, 70])
+        t_proj.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0D5C3A')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, -1), 8),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#CBD5E1')),
+            ('PADDING', (0, 0), (-1, -1), 5),
+        ]))
+        elements.append(t_proj)
 
         doc.build(elements)
 
@@ -135,19 +169,19 @@ class ReportService:
         ws = wb.active
         ws.title = 'District Progress'
 
-        # NON-NEGOTIABLE Column Headers
+        # District Progress Report Column Headers
         headers = [
             'Case ID',
             'Applicant Name',
             'Contact',
+            'Division',
+            'District',
             'Tehsil',
             'GPS Coordinates',
-            'Loan Approved',
-            'Loan Disbursed',
+            'Assigned Engineer',
             'Visit Date',
             'Overall Work Progress %',
             'Current Status',
-            'Overall Engineer Rating',
             'Remarks',
         ]
 
@@ -165,7 +199,7 @@ class ReportService:
             cell.alignment = header_alignment
 
         # Query Project data
-        qs = Project.objects.select_related('assigned_engineer').all()
+        qs = Project.objects.select_related('assigned_engineer', 'assigned_junior_engineer').all()
         if division:
             qs = qs.filter(division__iexact=division)
         if district:
@@ -174,7 +208,7 @@ class ReportService:
         for proj in qs:
             latest_visit = Visit.objects.filter(project=proj).order_by('-visit_date').first()
             visit_date_str = latest_visit.visit_date.strftime('%Y-%m-%d') if latest_visit else 'N/A'
-            engineer_rating = latest_visit.engineer_remarks if latest_visit else 'Satisfactory'
+            eng_name = proj.assigned_engineer_name or (proj.assigned_junior_engineer.name if proj.assigned_junior_engineer else 'Unassigned')
 
             gps_coords = f'{proj.latitude}, {proj.longitude}'
 
@@ -182,15 +216,15 @@ class ReportService:
                 proj.case_id,
                 proj.owner_name,
                 proj.owner_phone,
+                proj.division,
+                proj.district,
                 proj.tehsil,
                 gps_coords,
-                float(proj.loan_approved),
-                float(proj.loan_disbursed),
+                eng_name,
                 visit_date_str,
                 float(proj.overall_progress_pct),
-                proj.quality_status,
-                'Good',  # Overall Engineer Rating
-                f'Division: {proj.division}, Type: {proj.project_type}',
+                proj.status,
+                f'Stage: {proj.current_stage}, Type: {proj.project_type}',
             ]
             ws.append(row)
 

@@ -8,10 +8,12 @@ import { Login } from './pages/Login';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { getFirstAllowedPath } from './utils/permissions';
 
-// 14 Core ACAG Admin Modules
 import { Dashboard } from './pages/Dashboard';
 import { HousesManagement } from './pages/Houses/HousesManagement';
 import { EngineerVisits } from './pages/EngineerVisits/EngineerVisits';
+import { ReviewQueue } from './pages/Review/ReviewQueue';
+import { ReviewDetail } from './pages/Review/ReviewDetail';
+import { HandoverDashboard } from './pages/Handover/HandoverDashboard';
 import { EngineerManagement } from './pages/Engineers/EngineerManagement';
 import { SafetyManagement } from './pages/Safety/SafetyManagement';
 import { EnvironmentalMonitoring } from './pages/Environmental/EnvironmentalMonitoring';
@@ -93,6 +95,9 @@ export default function App() {
                 <Route index element={<ProtectedRoute pageKey="dashboard"><Dashboard /></ProtectedRoute>} />
                 <Route path="houses" element={<ProtectedRoute pageKey="houses"><HousesManagement /></ProtectedRoute>} />
                 <Route path="engineer-visits" element={<ProtectedRoute pageKey="engineer-visits"><EngineerVisits /></ProtectedRoute>} />
+                <Route path="review-queue" element={<ProtectedRoute pageKey="review-queue"><ReviewQueue /></ProtectedRoute>} />
+                <Route path="review/:projectId/:milestoneNo" element={<ProtectedRoute pageKey="review-queue"><ReviewDetail /></ProtectedRoute>} />
+                <Route path="handover" element={<ProtectedRoute pageKey="handover"><HandoverDashboard /></ProtectedRoute>} />
                 <Route path="engineers" element={<ProtectedRoute pageKey="engineers"><EngineerManagement /></ProtectedRoute>} />
                 <Route path="safety" element={<ProtectedRoute pageKey="safety"><SafetyManagement /></ProtectedRoute>} />
                 <Route path="environmental" element={<ProtectedRoute pageKey="environmental"><EnvironmentalMonitoring /></ProtectedRoute>} />
@@ -103,14 +108,11 @@ export default function App() {
                 <Route path="notifications" element={<ProtectedRoute pageKey="notifications"><NotificationsCenter /></ProtectedRoute>} />
                 <Route path="settings" element={<ProtectedRoute pageKey="settings"><SettingsDashboard /></ProtectedRoute>} />
 
-                {/* Aliases for backwards compatibility */}
+                {/* Clean Aliases */}
                 <Route path="projects" element={<Navigate to="/houses" replace />} />
                 <Route path="projects/:id" element={<Navigate to="/houses" replace />} />
                 <Route path="compliance" element={<Navigate to="/safety" replace />} />
-                <Route path="review-queue" element={<Navigate to="/engineer-visits" replace />} />
-                <Route path="handover" element={<Navigate to="/houses" replace />} />
 
-                {/* Fallback */}
                 <Route path="*" element={<FallbackRedirect />} />
               </Route>
             </Routes>

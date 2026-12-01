@@ -1,4 +1,12 @@
+import json
+from django.core.serializers.json import DjangoJSONEncoder
 from apps.common.models import AuditLog
+
+
+def _to_json_safe(payload):
+    if payload is None:
+        return None
+    return json.loads(json.dumps(payload, cls=DjangoJSONEncoder))
 
 
 def get_client_ip(request):
@@ -25,8 +33,8 @@ def log_audit(user, action, entity_type, entity_id=None, before=None, after=None
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,
-        before_json=before,
-        after_json=after,
+        before_json=_to_json_safe(before),
+        after_json=_to_json_safe(after),
         ip_address=get_client_ip(request),
         user_agent=get_user_agent(request),
     )

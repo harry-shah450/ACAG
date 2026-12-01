@@ -74,10 +74,9 @@ class ProjectViewSet(viewsets.ModelViewSet):
         elif user.role == UserRole.SUB_ADMIN:
             from apps.accounts.models import get_allowed_pages_for_user
             allowed = set(get_allowed_pages_for_user(user))
-            if allowed.intersection({'houses', 'engineer-visits', 'gis-map', 'loans', 'safety', 'environmental', 'reports'}):
+            if allowed.intersection({'houses', 'engineer-visits', 'review-queue', 'handover', 'gis-map', 'safety', 'environmental', 'ai-hazards', 'reports'}):
                 return qs
             return qs.none()
-            return qs
         elif user.role == UserRole.FIELD_ENGINEER:
             return qs.filter(assigned_engineer=user)
         elif user.role == UserRole.HOUSE_OWNER:
@@ -144,8 +143,17 @@ class ProjectViewSet(viewsets.ModelViewSet):
             action=AuditAction.CREATE,
             entity_type='project',
             entity_id=project.id,
-            after=ProjectDetailSerializer(project).data,
+            after={'case_id': project.case_id, 'owner_name': project.owner_name, 'district': project.district},
             request=request,
+        )
+        from apps.common.views import create_portal_notification
+        from apps.common.enums import NotificationPriority, NotificationType
+        create_portal_notification(
+            notif_type=NotificationType.INSPECTION_SCHEDULED,
+            title=f'New House Registered: {project.case_id}',
+            body=f'{project.owner_name} ({project.district}, {project.division}) registered under ACAG.',
+            project=project,
+            priority=NotificationPriority.MEDIUM,
         )
 
         return success_response(
@@ -187,17 +195,40 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
+        old_status = project.status
+        old_eng = project.assigned_junior_engineer_id
         project = serializer.save()
+        if project.assigned_junior_engineer and not request.data.get('assigned_engineer_name'):
+            project.assigned_engineer_name = project.assigned_junior_engineer.name
+            project.save(update_fields=['assigned_engineer_name'])
 
         log_audit(
             user=request.user,
             action=AuditAction.UPDATE,
             entity_type='project',
             entity_id=project.id,
-            before=before,
-            after=ProjectDetailSerializer(project).data,
+            before={'status': old_status, 'assigned_junior_engineer': old_eng},
+            after={'case_id': project.case_id, 'status': project.status, 'assigned_engineer_name': project.assigned_engineer_name},
             request=request,
         )
+        from apps.common.views import create_portal_notification
+        from apps.common.enums import NotificationPriority, NotificationType
+        if old_status != project.status:
+            create_portal_notification(
+                notif_type=NotificationType.RECTIFICATION_ISSUED if project.status in ('Rejected', 'Re-Visit') else NotificationType.INSPECTION_SCHEDULED,
+                title=f'House Status Updated: {project.case_id}',
+                body=f'{project.owner_name} status changed from {old_status} to {project.status}.',
+                project=project,
+                priority=NotificationPriority.HIGH if project.status in ('Rejected', 'Re-Visit') else NotificationPriority.MEDIUM,
+            )
+        elif old_eng != project.assigned_junior_engineer_id and project.assigned_engineer_name:
+            create_portal_notification(
+                notif_type=NotificationType.INSPECTION_SCHEDULED,
+                title=f'Engineer Assigned: {project.case_id}',
+                body=f'{project.assigned_engineer_name} assigned to inspect {project.owner_name} ({project.district}).',
+                project=project,
+                priority=NotificationPriority.LOW,
+            )
 
         return success_response(
             data=ProjectDetailSerializer(project).data,
@@ -549,23 +580,15 @@ class ProjectViewSet(viewsets.ModelViewSet):
             'CNIC',
             'Contact Number',
             'Email',
-            'Address',
+            'Division',
             'District',
             'Tehsil',
             'Union Council',
-            'Plot Size (Marla)',
-            'Covered Area (sqft)',
-            'Floors',
+            'Address',
+            'Project Type',
             'Latitude',
             'Longitude',
             'Assigned Engineer',
-            'Current Stage',
-            'Progress (%)',
-            'Loan Approved',
-            'Loan Disbursed',
-            'Loan Status',
-            'Safety Status',
-            'House Status',
             'Remarks',
         ])
         writer.writerow([
@@ -573,48 +596,32 @@ class ProjectViewSet(viewsets.ModelViewSet):
             '35202-7654321-3',
             '0300-1234567',
             'tariq.acag@example.com',
-            'House 12, Street 4, Gulshan Ravi',
+            'Lahore',
             'Lahore',
             'Lahore City',
             'UC-45',
-            '5',
-            '1100',
-            '1',
+            'House 12, Street 4, Gulshan Ravi',
+            'Vacant Plot',
             '31.5204',
             '74.3587',
             'Engr. Bilal Raza',
-            'Foundation',
-            '20',
-            '1500000',
-            '500000',
-            'Approved',
-            'Safe',
-            'Under Construction',
-            'Foundation excavation completed, lean concrete in progress.',
+            'Initial house registration for field inspection.',
         ])
         writer.writerow([
             'Fatima Bibi',
             '38403-1234567-8',
             '0321-9876543',
             'fatima.bibi@example.com',
-            'Chak 42-SB, Sargodha Road',
+            'Sargodha',
             'Sargodha',
             'Sargodha',
             'UC-12',
-            '3',
-            '750',
-            '1',
+            'Chak 42-SB, Sargodha Road',
+            'Under Construction',
             '32.0836',
             '72.6711',
             'Engr. Ayesha Malik',
-            'Brick Masonry',
-            '45',
-            '1500000',
-            '750000',
-            'Partially Disbursed',
-            'Safe',
-            'Under Construction',
-            'Brick masonry up to lintel level in progress.',
+            'Registered for milestone tracking.',
         ])
         return response
 
@@ -742,10 +749,19 @@ class ProjectViewSet(viewsets.ModelViewSet):
             cnic = get_val('cnic', 'owner_cnic', 'nic')
             phone = get_val('phone', 'contact_number', 'contact', 'mobile', 'owner_phone')
             email = get_val('email', 'owner_email')
+            division = get_val('division', 'division_name', default='Lahore')
             address = get_val('address', 'site_address', 'location_address')
             district = get_val('district', 'district_name', default='Lahore')
             tehsil = get_val('tehsil', 'tehsil_name', default=district)
             union_council = get_val('union_council', 'uc')
+            raw_proj_type = get_val('project_type', 'type', default='VACANT_PLOT')
+            proj_norm = raw_proj_type.strip().upper().replace(' ', '_')
+            if 'COMPLETE' in proj_norm:
+                project_type = 'COMPLETED'
+            elif 'UNDER' in proj_norm or 'CONSTRUCT' in proj_norm:
+                project_type = 'UNDER_CONSTRUCTION'
+            else:
+                project_type = 'VACANT_PLOT'
             provided_case_id = get_val('house_id', 'case_id', 'id')
 
             # Validation: Owner Name required
@@ -792,21 +808,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 })
                 continue
 
-            # Parse physical specs
-            try:
-                plot_size = float(get_val('plot_size', 'plot_size_marla', 'plotsize', default='5'))
-            except (ValueError, TypeError):
-                plot_size = 5.0
-
-            try:
-                covered_area = float(get_val('covered_area', 'covered_area_sqft', 'coveredarea', default='1100'))
-            except (ValueError, TypeError):
-                covered_area = 1100.0
-
-            try:
-                floors = int(get_val('floors', 'number_of_floors', default='1'))
-            except (ValueError, TypeError):
-                floors = 1
+            # Strict ACAG physical rules: single-storey & max 800 sq.ft (mobile app plans layout)
+            plot_size = 5.0
+            covered_area = 800.0
+            floors = 1
 
             # Parse coordinates & validate
             def_lat, def_lng = district_coords.get(district, (31.5204, 74.3587))
@@ -824,29 +829,15 @@ class ProjectViewSet(viewsets.ModelViewSet):
             except (ValueError, TypeError):
                 lng = def_lng
 
-            # Parse Progress
-            try:
-                progress_pct = float(get_val('progress', 'progress_pct', 'overall_progress_pct', default='0'))
-                progress_pct = max(0.0, min(100.0, progress_pct))
-            except (ValueError, TypeError):
-                progress_pct = 0.0
-
-            # Parse Status & Stage
-            current_stage = get_val('stage', 'current_stage', default='Site Preparation')
-            house_status = get_val('status', 'house_status', default='Pending')
-            loan_status = get_val('loan_status', default='Pending')
-            safety_status = get_val('safety_status', default='Safe')
+            is_pre_completed = project_type == 'COMPLETED'
+            progress_pct = 100.0 if is_pre_completed else 0.0
+            current_stage = 'House Construction Completed' if is_pre_completed else 'Site Preparation'
+            house_status = 'Completed' if is_pre_completed else 'Pending'
+            loan_status = 'Not Applicable'
+            safety_status = 'Safe'
             remarks = get_val('remarks', 'notes', default='')
-
-            try:
-                loan_approved = Decimal(str(get_val('loan_approved', 'approved_loan', default='1500000')))
-            except Exception:
-                loan_approved = Decimal('1500000.00')
-
-            try:
-                loan_disbursed = Decimal(str(get_val('loan_disbursed', 'disbursed_loan', default='0')))
-            except Exception:
-                loan_disbursed = Decimal('0.00')
+            loan_approved = Decimal('0.00')
+            loan_disbursed = Decimal('0.00')
 
             # Engineer Matching
             engineer_input = get_val('assigned_engineer', 'engineer', 'engineer_name')
@@ -884,14 +875,14 @@ class ProjectViewSet(viewsets.ModelViewSet):
                         owner_cnic=formatted_cnic,
                         owner_phone=phone,
                         owner_email=email,
-                        division='Punjab',
+                        division=division or 'Lahore',
                         district=district,
                         tehsil=tehsil,
                         union_council=union_council,
                         address=address,
                         latitude=lat,
                         longitude=lng,
-                        project_type='UNDER_CONSTRUCTION' if progress_pct > 0 else 'PENDING',
+                        project_type=project_type,
                         plot_size_marla=plot_size,
                         covered_area_sqft=covered_area,
                         floors=floors,
@@ -928,20 +919,19 @@ class ProjectViewSet(viewsets.ModelViewSet):
                         (15, 'House Construction Completed', 'Handover ready, all finishes and utility connections verified'),
                     ]
 
-                    completed_count = int(round((progress_pct / 100.0) * 15))
+                    from apps.common.enums import MilestoneStatus
                     for m_no, title, desc in milestone_names:
-                        is_completed = m_no <= completed_count
                         ProjectMilestone.objects.create(
                             project=project,
                             milestone_no=m_no,
-                            title=title,
-                            description=desc,
-                            is_completed=is_completed,
-                            completed_at=timezone.now() if is_completed else None,
+                            status=MilestoneStatus.COMPLETED if is_pre_completed else MilestoneStatus.PENDING,
+                            completed_date=timezone.now() if is_pre_completed else None,
+                            remarks='Registered as completed home' if is_pre_completed else '',
                         )
 
-                    project.current_milestone_no = min(15, max(1, completed_count + 1))
+                    project.current_milestone_no = 15 if is_pre_completed else 1
                     project.save(update_fields=['current_milestone_no'])
+                    ProjectService.calculate_progress(project)
 
                     # Mark seen
                     if formatted_cnic:

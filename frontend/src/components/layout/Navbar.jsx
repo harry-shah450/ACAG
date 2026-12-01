@@ -11,21 +11,17 @@ import {
   LogOut,
   ChevronDown,
   RefreshCw,
-  AlertTriangle,
-  Clock,
   CheckCircle2,
   Check,
   ArrowRight,
   ShieldAlert,
   CloudSun,
   Home,
-  UserCheck,
-  CreditCard,
   Menu
 } from 'lucide-react';
 
 export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
-  const { user, logout, quickLogin, role, hasPageAccess, isAdmin } = useAuth();
+  const { user, logout, quickLogin, role, hasPageAccess } = useAuth();
   const { t, isRTL } = useLanguage();
   const {
     notifications,
@@ -34,9 +30,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
     houses,
     engineers,
     visits,
-    workers,
     safetyIssues,
-    loans
   } = useDashboardData();
   const navigate = useNavigate();
 
@@ -46,11 +40,9 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
   const [searchResults, setSearchResults] = useState({
     houses: [],
     engineers: [],
-    workers: [],
     visits: [],
     safety: [],
-    loans: [],
-    totalCount: 0
+    totalCount: 0,
   });
   const [searchOpen, setSearchOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -71,18 +63,17 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
 
   const unreadCount = notifications?.filter((n) => n.unread)?.length || 0;
 
-  // Multi-Entity Global Search filter
   useEffect(() => {
     if (searchQuery.trim().length > 1) {
       const q = searchQuery.toLowerCase();
 
       const matchedHouses = hasPageAccess('houses') ? (houses || []).filter(
         (h) =>
-          h.id.toLowerCase().includes(q) ||
-          h.ownerName.toLowerCase().includes(q) ||
-          h.ownerCnic.toLowerCase().includes(q) ||
-          h.district.toLowerCase().includes(q) ||
-          h.division.toLowerCase().includes(q)
+          (h.id || '').toLowerCase().includes(q) ||
+          (h.ownerName || '').toLowerCase().includes(q) ||
+          (h.ownerCnic || '').toLowerCase().includes(q) ||
+          (h.district || '').toLowerCase().includes(q) ||
+          (h.division || '').toLowerCase().includes(q)
       ).slice(0, 3) : [];
 
       const matchedEngineers = hasPageAccess('engineers') ? (engineers || []).filter(
@@ -99,64 +90,45 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           (e.cnic || '').toLowerCase().includes(q)
       ).slice(0, 5) : [];
 
-      const matchedWorkers = false ? (workers || []).filter(
-        (w) =>
-          w.id.toLowerCase().includes(q) ||
-          w.name.toLowerCase().includes(q) ||
-          w.skill.toLowerCase().includes(q) ||
-          w.assignedHouseId.toLowerCase().includes(q)
-      ).slice(0, 3) : [];
-
       const matchedVisits = hasPageAccess('engineer-visits') ? (visits || []).filter(
         (v) =>
-          v.id.toLowerCase().includes(q) ||
-          v.engineerName.toLowerCase().includes(q) ||
-          v.houseId.toLowerCase().includes(q) ||
-          v.stage.toLowerCase().includes(q)
+          String(v.id || '').toLowerCase().includes(q) ||
+          (v.visitCode || '').toLowerCase().includes(q) ||
+          (v.engineerName || '').toLowerCase().includes(q) ||
+          (v.houseId || '').toLowerCase().includes(q) ||
+          (v.stage || '').toLowerCase().includes(q)
       ).slice(0, 3) : [];
 
       const matchedSafety = hasPageAccess('safety') ? (safetyIssues || []).filter(
         (s) =>
-          s.id.toLowerCase().includes(q) ||
-          s.houseId.toLowerCase().includes(q) ||
-          s.issueType.toLowerCase().includes(q) ||
-          s.severity.toLowerCase().includes(q)
+          String(s.id || '').toLowerCase().includes(q) ||
+          (s.houseId || '').toLowerCase().includes(q) ||
+          (s.issueType || '').toLowerCase().includes(q) ||
+          (s.severity || '').toLowerCase().includes(q)
       ).slice(0, 2) : [];
 
-      const matchedLoans = false ? (loans || []).filter(
-        (l) =>
-          l.id.toLowerCase().includes(q) ||
-          l.applicant.toLowerCase().includes(q) ||
-          l.houseId.toLowerCase().includes(q)
-      ).slice(0, 2) : [];
-
-      const total = matchedHouses.length + matchedEngineers.length + matchedWorkers.length + matchedVisits.length + matchedSafety.length + matchedLoans.length;
+      const total = matchedHouses.length + matchedEngineers.length + matchedVisits.length + matchedSafety.length;
 
       setSearchResults({
         houses: matchedHouses,
         engineers: matchedEngineers,
-        workers: matchedWorkers,
         visits: matchedVisits,
         safety: matchedSafety,
-        loans: matchedLoans,
-        totalCount: total
+        totalCount: total,
       });
       setSearchOpen(true);
     } else {
       setSearchResults({
         houses: [],
         engineers: [],
-        workers: [],
         visits: [],
         safety: [],
-        loans: [],
-        totalCount: 0
+        totalCount: 0,
       });
       setSearchOpen(false);
     }
-  }, [searchQuery, houses, engineers, workers, visits, safetyIssues, loans]);
+  }, [searchQuery, houses, engineers, visits, safetyIssues, hasPageAccess]);
 
-  // Click outside listener
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (notifRef.current && !notifRef.current.contains(event.target)) {
@@ -188,15 +160,12 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
 
   const getNotificationIcon = (type) => {
     switch (type) {
-      case 'CRITICAL_HAZARD':
-      case 'SAFETY_ISSUE':
+      case 'QUALITY_ISSUE':
         return <ShieldAlert className="h-4 w-4 text-rose-600" />;
-      case 'ENVIRONMENTAL_RISK':
+      case 'RECTIFICATION_ISSUED':
         return <CloudSun className="h-4 w-4 text-amber-600" />;
-      case 'LOAN_APPROVAL':
-        return <CreditCard className="h-4 w-4 text-emerald-600" />;
-      case 'NEW_APPLICATION':
-        return <Home className="h-4 w-4 text-blue-600" />;
+      case 'HANDOVER_READY':
+        return <Home className="h-4 w-4 text-emerald-600" />;
       default:
         return <CheckCircle2 className="h-4 w-4 text-teal-600" />;
     }
@@ -204,9 +173,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
 
   return (
     <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between border-b border-slate-200/80 bg-white px-2.5 sm:px-4 md:px-7 shadow-xs">
-      {/* Left: Program Branding & Breadcrumb + Mobile Toggle */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-        {/* Mobile Sidebar Hamburger Toggle */}
         <button
           type="button"
           onClick={() => setMobileMenuOpen?.(!mobileMenuOpen)}
@@ -229,9 +196,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
         </div>
       </div>
 
-      {/* Right Controls */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-4 shrink-0">
-        {/* Global Search Bar */}
         <div className="relative hidden md:block w-72 lg:w-96" ref={searchRef}>
           <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3' : 'left-3'} top-2.5`} />
           <input
@@ -241,8 +206,8 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && searchQuery.trim()) {
                 setSearchOpen(false);
-                if (hasPageAccess('engineers')) {
-                  navigate(`/engineers?search=${encodeURIComponent(searchQuery.trim())}`);
+                if (hasPageAccess('houses')) {
+                  navigate(`/houses`);
                 }
               }
             }}
@@ -259,20 +224,18 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
             </button>
           )}
 
-          {/* Categorized Search Results Dropdown */}
           {searchOpen && (
             <div className={`absolute ${isRTL ? 'right-0' : 'left-0'} mt-2 w-full max-h-[75vh] overflow-y-auto rounded-2xl bg-white p-2.5 shadow-2xl border border-slate-200 z-50 animate-in fade-in space-y-2`}>
               {searchResults.totalCount === 0 ? (
                 <div className="p-4 text-center text-slate-400 text-xs font-bold">
-                  No records found matching "{searchQuery}"
+                  {isRTL ? `"${searchQuery}" کے لیے کوئی ریکارڈ نہیں ملا` : `No records found matching "${searchQuery}"`}
                 </div>
               ) : (
                 <>
-                  {/* Houses Section */}
                   {searchResults.houses.length > 0 && (
                     <div>
                       <div className="px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-slate-400">
-                        Houses ({searchResults.houses.length})
+                        {isRTL ? `مکانات (${searchResults.houses.length})` : `Houses (${searchResults.houses.length})`}
                       </div>
                       {searchResults.houses.map((h) => (
                         <button
@@ -296,11 +259,10 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                     </div>
                   )}
 
-                  {/* Engineers Section */}
                   {searchResults.engineers.length > 0 && (
                     <div className="pt-1 border-t border-slate-100">
                       <div className="px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-slate-400">
-                        Field Engineers ({searchResults.engineers.length})
+                        {isRTL ? `فیلڈ انجینئرز (${searchResults.engineers.length})` : `Field Engineers (${searchResults.engineers.length})`}
                       </div>
                       {searchResults.engineers.map((e) => (
                         <button
@@ -318,46 +280,17 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                             <div className="text-[10px] text-slate-500">{e.pecNo} • {e.assignedDivision}{e.assignedDistrict ? ` (${e.assignedDistrict})` : ''}</div>
                           </div>
                           <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-purple-50 text-purple-800 border border-purple-200">
-                            {e.completedVisits || 0} Visits
+                            {e.completedVisits || 0} {isRTL ? 'دورے' : 'Visits'}
                           </span>
                         </button>
                       ))}
                     </div>
                   )}
 
-                  {/* Labour / Workers Section */}
-                  {searchResults.workers.length > 0 && (
-                    <div className="pt-1 border-t border-slate-100">
-                      <div className="px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-slate-400">
-                        Artisans & Labour ({searchResults.workers.length})
-                      </div>
-                      {searchResults.workers.map((w) => (
-                        <button
-                          key={w.id}
-                          onClick={() => {
-                            setSearchOpen(false);
-                            setSearchQuery('');
-                            navigate(`/labour`);
-                          }}
-                          className="w-full text-left p-2 rounded-xl hover:bg-orange-50/80 transition flex items-center justify-between cursor-pointer group"
-                        >
-                          <div>
-                            <div className="text-xs font-black text-slate-900 group-hover:text-orange-900">{w.name} ({w.id})</div>
-                            <div className="text-[10px] text-slate-500">{w.skill} • Assigned: {w.assignedHouseId}</div>
-                          </div>
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-teal-50 text-teal-800 border border-teal-200">
-                            {w.trainingStatus}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Inspections / Visits Section */}
                   {searchResults.visits.length > 0 && (
                     <div className="pt-1 border-t border-slate-100">
                       <div className="px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-slate-400">
-                        Engineer Visits ({searchResults.visits.length})
+                        {isRTL ? `انجینئر دورے (${searchResults.visits.length})` : `Engineer Visits (${searchResults.visits.length})`}
                       </div>
                       {searchResults.visits.map((v) => (
                         <button
@@ -365,13 +298,13 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                           onClick={() => {
                             setSearchOpen(false);
                             setSearchQuery('');
-                            navigate(`/engineer-visits`);
+                            navigate('/engineer-visits');
                           }}
                           className="w-full text-left p-2 rounded-xl hover:bg-orange-50/80 transition flex items-center justify-between cursor-pointer group"
                         >
                           <div>
-                            <div className="text-xs font-black text-slate-900 group-hover:text-orange-900">{v.id} — {v.engineerName}</div>
-                            <div className="text-[10px] text-slate-500">Site: {v.houseId} • {v.stage}</div>
+                            <div className="text-xs font-black text-slate-900 group-hover:text-orange-900">{v.visitCode} — {v.engineerName}</div>
+                            <div className="text-[10px] text-slate-500">{v.houseId} • {v.stage}</div>
                           </div>
                           <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-50 text-amber-800 border border-amber-200">
                             {v.status}
@@ -381,11 +314,10 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                     </div>
                   )}
 
-                  {/* Safety Issues Section */}
                   {searchResults.safety.length > 0 && (
                     <div className="pt-1 border-t border-slate-100">
                       <div className="px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider text-slate-400">
-                        Safety Incidents ({searchResults.safety.length})
+                        {isRTL ? `سیفٹی مسائل (${searchResults.safety.length})` : `Safety Incidents (${searchResults.safety.length})`}
                       </div>
                       {searchResults.safety.map((s) => (
                         <button
@@ -393,13 +325,13 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                           onClick={() => {
                             setSearchOpen(false);
                             setSearchQuery('');
-                            navigate(`/safety`);
+                            navigate('/safety');
                           }}
                           className="w-full text-left p-2 rounded-xl hover:bg-orange-50/80 transition flex items-center justify-between cursor-pointer group"
                         >
                           <div>
                             <div className="text-xs font-black text-slate-900 group-hover:text-orange-900">{s.id} — {s.issueType}</div>
-                            <div className="text-[10px] text-slate-500">Site: {s.houseId} • {s.assignedEngineer}</div>
+                            <div className="text-[10px] text-slate-500">{s.houseId} • {s.assignedEngineer}</div>
                           </div>
                           <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-rose-50 text-rose-700 border border-rose-200">
                             {s.severity}
@@ -414,7 +346,6 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           )}
         </div>
 
-        {/* Notifications Icon with Interactive Dropdown */}
         <div className="relative" ref={notifRef}>
           <button
             type="button"
@@ -430,7 +361,6 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
             )}
           </button>
 
-          {/* Notification Menu */}
           {notifDropdownOpen && (
             <div className={`absolute ${isRTL ? 'left-0 sm:left-auto sm:right-0' : 'right-0'} mt-2 w-[calc(100vw-32px)] max-w-sm sm:w-80 sm:max-w-none rounded-2xl bg-white p-3 shadow-2xl border border-slate-200 z-50 animate-in fade-in slide-in-from-top-2`}>
               <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-slate-100 px-1">
@@ -438,7 +368,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                   <span className="text-xs font-black text-slate-900">{t('navNotifications')}</span>
                   {unreadCount > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">
-                      {unreadCount} unread
+                      {unreadCount} {isRTL ? 'نئی' : 'unread'}
                     </span>
                   )}
                 </div>
@@ -449,39 +379,44 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                     className="text-[11px] font-bold text-orange-700 hover:text-orange-900 cursor-pointer flex items-center gap-1"
                   >
                     <Check className="h-3 w-3" />
-                    <span>Mark all read</span>
+                    <span>{isRTL ? 'سب پڑھا ہوا نشان زد کریں' : 'Mark all read'}</span>
                   </button>
                 )}
               </div>
 
-              {/* Alerts List */}
               <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-                {notifications?.slice(0, 6).map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => markNotificationRead(item.id)}
-                    className={`p-2.5 rounded-xl border transition flex items-start gap-2.5 cursor-pointer ${
-                      item.unread
-                        ? 'bg-orange-50/50 border-orange-200/80 shadow-2xs'
-                        : 'bg-white border-slate-100 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="mt-0.5 shrink-0 p-1.5 rounded-lg bg-slate-100">
-                      {getNotificationIcon(item.type)}
-                    </div>
-                    <div className="flex-1 overflow-hidden">
-                      <div className="text-xs font-black text-slate-900 truncate">
-                        {item.title}
-                      </div>
-                      <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
-                        {item.description}
-                      </p>
-                      <div className="text-[9.5px] text-slate-400 font-bold mt-1">
-                        {item.time} {item.houseId && `• ${item.houseId}`}
-                      </div>
-                    </div>
+                {notifications.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-slate-400 font-semibold">
+                    {isRTL ? 'ابھی تک کوئی اطلاع نہیں ہے۔' : 'No notifications recorded yet.'}
                   </div>
-                ))}
+                ) : (
+                  notifications.slice(0, 6).map((item) => (
+                    <div
+                      key={item.id}
+                      onClick={() => markNotificationRead(item.id)}
+                      className={`p-2.5 rounded-xl border transition flex items-start gap-2.5 cursor-pointer ${
+                        item.unread
+                          ? 'bg-orange-50/50 border-orange-200/80 shadow-2xs'
+                          : 'bg-white border-slate-100 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="mt-0.5 shrink-0 p-1.5 rounded-lg bg-slate-100">
+                        {getNotificationIcon(item.type)}
+                      </div>
+                      <div className="flex-1 overflow-hidden">
+                        <div className="text-xs font-black text-slate-900 truncate">
+                          {item.title}
+                        </div>
+                        <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
+                          {item.description}
+                        </p>
+                        <div className="text-[9.5px] text-slate-400 font-bold mt-1">
+                          {item.time} {item.house_id && `• ${item.house_id}`}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
 
               {hasPageAccess('notifications') && (
@@ -494,7 +429,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                     }}
                     className="w-full py-2 text-center text-xs font-extrabold text-orange-700 hover:text-orange-900 bg-orange-50/70 hover:bg-orange-100/70 rounded-xl transition flex items-center justify-center gap-1 cursor-pointer"
                   >
-                    <span>View All Notifications ({notifications.length})</span>
+                    <span>{isRTL ? `تمام اطلاعات دیکھیں (${notifications.length})` : `View All Notifications (${notifications.length})`}</span>
                     <ArrowRight className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
                   </button>
                 </div>
@@ -503,21 +438,19 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           )}
         </div>
 
-        {/* Language Switcher */}
         <LanguageToggle />
 
-        {/* Quick Demo Role Switcher */}
         <div className="relative hidden sm:block" ref={roleRef}>
           <button
             onClick={() => setRoleDropdownOpen(!roleDropdownOpen)}
             className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/90 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-            title="Switch demo account"
+            title="Switch account"
           >
             <RefreshCw className={`h-3 w-3 text-slate-500 ${switching ? 'animate-spin' : ''}`} />
             <span className="text-[11px] text-slate-500">{t('switchRole')}</span>
             <span className="font-extrabold text-orange-950">
               {isRTL
-                ? user?.role === 'ADMIN' ? 'سپر ایڈمن' : user?.role === 'FIELD_ENGINEER' ? 'فیلڈ انجینئر' : user?.role === 'BACKEND_REVIEW_ENGINEER' ? 'ریویو انجینئر' : 'مالک مکان'
+                ? user?.role === 'ADMIN' ? 'سپر ایڈمن' : user?.role === 'SUB_ADMIN' ? 'سب ایڈمن' : user?.role === 'FIELD_ENGINEER' ? 'فیلڈ انجینئر' : 'ریویو انجینئر'
                 : (user?.role?.split('_')[0] || 'Admin')}
             </span>
             <ChevronDown className="h-3 w-3 text-slate-400" />
@@ -526,7 +459,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           {roleDropdownOpen && (
             <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} mt-2 w-64 rounded-2xl bg-white p-2 shadow-2xl border border-slate-200 z-50 animate-in fade-in slide-in-from-top-2`}>
               <div className={`px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 ${isRTL ? 'text-right' : 'text-left'}`}>
-                {isRTL ? 'فوری ڈیمو لاگ ان (1-کلک)' : 'Quick Demo Logins (1-Click)'}
+                {isRTL ? 'اکاؤنٹ تبدیل کریں' : 'Quick Role Switch'}
               </div>
               {TEST_USERS.map((u) => (
                 <button
@@ -549,7 +482,6 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           )}
         </div>
 
-        {/* Settings Shortcut */}
         {hasPageAccess('settings') && (
           <button
             type="button"
@@ -561,7 +493,6 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           </button>
         )}
 
-        {/* Prominent Direct Logout Button */}
         <button
           type="button"
           onClick={handleLogout}

@@ -120,7 +120,7 @@ class ComplianceService:
             'hse': hse_res,
             'ess': ess_res,
             'visit_no': latest_visit.visit_no,
-            'visit_display': latest_visit.get_visit_no_display(),
+            'visit_display': getattr(latest_visit, 'visit_type', None) or latest_visit.visit_no,
             'visit_date': latest_visit.visit_date,
             'has_checks': True,
         }
@@ -137,7 +137,7 @@ class ComplianceService:
 
             trend.append({
                 'visit_no': visit.visit_no,
-                'visit_display': visit.get_visit_no_display(),
+                'visit_display': getattr(visit, 'visit_type', None) or visit.visit_no,
                 'visit_date': visit.visit_date,
                 'hse_score': hse_res['score'],
                 'ess_score': ess_res['score'],

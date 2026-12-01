@@ -128,17 +128,18 @@ export const SafetyManagement = () => {
   // Log Violation Form State
   const [violationForm, setViolationForm] = useState({
     houseId: houses[0]?.id || '',
-    issueType: 'Worker without helmet',
+    issueType: 'Missing safety helmet (PPE)',
     severity: 'High',
     assignedEngineer: engineers[0]?.name || '',
     description: '',
-    photoUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb18015f5?w=600&auto=format&fit=crop&q=80',
+    photoUrl: '',
   });
 
   const totalOpen = safetyIssues.filter((s) => s.status === 'Open').length;
   const criticalCount = safetyIssues.filter((s) => s.severity === 'Critical' && s.status === 'Open').length;
   const resolvedCount = safetyIssues.filter((s) => s.status === 'Resolved').length;
   const totalReports = safetyIssues.length;
+  const complianceRate = totalReports > 0 ? Math.round((resolvedCount / totalReports) * 100) : 0;
 
   const filteredIssues = safetyIssues.filter((s) => {
     if (activeSeverity !== 'ALL' && s.severity !== activeSeverity) return false;
@@ -158,26 +159,30 @@ export const SafetyManagement = () => {
     return true;
   });
 
-  const handleLogViolationSubmit = (e) => {
+  const handleLogViolationSubmit = async (e) => {
     e.preventDefault();
     const targetHouse = houses.find((h) => h.id === violationForm.houseId) || houses[0];
-    logSafetyViolation({
+    if (!targetHouse) {
+      alert('Please register a house first before logging a safety incident.');
+      return;
+    }
+    await logSafetyViolation({
       houseId: targetHouse.id,
       houseAddress: targetHouse.address,
       issueType: violationForm.issueType,
       severity: violationForm.severity,
       assignedEngineer: violationForm.assignedEngineer,
       description: violationForm.description,
-      photoUrl: violationForm.photoUrl,
+      photoUrl: '',
     });
     setIsLogViolationModalOpen(false);
     setViolationForm({
       houseId: houses[0]?.id || '',
-      issueType: 'Worker without helmet',
+      issueType: 'Missing safety helmet (PPE)',
       severity: 'High',
       assignedEngineer: engineers[0]?.name || '',
       description: '',
-      photoUrl: 'https://images.unsplash.com/photo-1541888946425-d0fbb18015f5?w=600&auto=format&fit=crop&q=80',
+      photoUrl: '',
     });
   };
 
@@ -216,8 +221,8 @@ export const SafetyManagement = () => {
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             {isRTL
-              ? 'سائٹ پر حفاظتی خطرات، مزدوروں کے حفاظتی سامان کی جانچ اور فوری اصلاحی احکامات'
-              : 'Monitor HSE hazards, worker PPE compliance, scaffolding integrity, and dispatch immediate stop-work or rectification orders'}
+              ? 'سائٹ پر حفاظتی خطرات، حفاظتی سامان کی جانچ اور فوری اصلاحی احکامات'
+              : 'Monitor HSE hazards, site PPE compliance, scaffolding integrity, and dispatch immediate rectification orders'}
           </p>
         </div>
 
@@ -330,17 +335,19 @@ export const SafetyManagement = () => {
 
           <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-purple-200 transition flex items-center gap-3.5">
             <div className="h-12 min-w-[4.25rem] px-2.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200/80 flex items-center justify-center shrink-0">
-              <span className="text-base font-bold leading-none ltr-isolate">94.8%</span>
+              <span className="text-base font-bold leading-none ltr-isolate">
+                {totalReports > 0 ? `${complianceRate}%` : '0%'}
+              </span>
             </div>
             <div className="min-w-0">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                {isRTL ? 'سیفٹی انڈیکس' : 'HSE Safety Index'}
+                {isRTL ? 'سیفٹی انڈیکس' : 'HSE Resolution Rate'}
               </span>
               <span className="text-sm font-bold text-slate-900 block mt-0.5">
-                {isRTL ? 'تعمیل سکور' : 'Compliance Rate'}
+                {totalReports > 0 ? (isRTL ? 'حل شدہ شرح' : 'Verified Closure') : (isRTL ? 'کوئی ڈیٹا نہیں' : 'No Incidents Yet')}
               </span>
               <span className="text-[11px] text-purple-700 font-medium block mt-0.5">
-                {isRTL ? 'اعلیٰ تعمیل کا درجہ' : 'High Compliance Tier'}
+                {totalReports > 0 ? `${resolvedCount} / ${totalReports} closed` : (isRTL ? 'ڈیٹا بیس سے منسلک' : 'Live from Database')}
               </span>
             </div>
           </div>
@@ -616,7 +623,7 @@ export const SafetyManagement = () => {
                     onChange={(e) => setViolationForm({ ...violationForm, issueType: e.target.value })}
                     className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
                   >
-                    <option value="Worker without helmet">Worker without helmet (بغیر ہیلمٹ مزدور)</option>
+                    <option value="Missing safety helmet (PPE)">Missing safety helmet (PPE) (بغیر ہیلمٹ)</option>
                     <option value="Missing PPE">Missing PPE (حفاظتی سامان غائب)</option>
                     <option value="Unsafe scaffolding">Unsafe scaffolding (غیر محفوظ مچان)</option>
                     <option value="Electrical hazard">Electrical hazard (بجلی کا خطرہ)</option>

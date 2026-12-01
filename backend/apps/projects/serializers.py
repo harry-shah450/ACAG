@@ -69,29 +69,52 @@ class MilestoneSerializer(serializers.ModelSerializer):
 
 class VisitSerializer(serializers.ModelSerializer):
     engineer_name = serializers.SerializerMethodField()
-    visit_no_display = serializers.CharField(source='get_visit_no_display', read_only=True)
+    visit_no_display = serializers.CharField(source='visit_type', read_only=True)
+    case_id = serializers.CharField(source='project.case_id', read_only=True)
+    house_id = serializers.CharField(source='project.case_id', read_only=True)
+    owner_name = serializers.CharField(source='project.owner_name', read_only=True)
+    division = serializers.CharField(source='project.division', read_only=True)
+    district = serializers.CharField(source='project.district', read_only=True)
 
     class Meta:
         model = Visit
         fields = [
             'id',
+            'project',
+            'case_id',
+            'house_id',
+            'owner_name',
+            'division',
+            'district',
             'visit_no',
+            'visit_type',
             'visit_no_display',
+            'stage',
             'visit_date',
+            'visit_time',
             'latitude',
             'longitude',
             'progress_pct_reported',
             'engineer_remarks',
+            'status',
+            'admin_approved',
+            'reinspection_required',
             'created_at',
             'engineer',
+            'assigned_junior_engineer',
+            'assigned_engineer_name',
             'engineer_name',
         ]
-        read_only_fields = ['id', 'created_at', 'engineer_name', 'visit_no_display']
+        read_only_fields = ['id', 'created_at', 'engineer_name', 'visit_no_display', 'case_id', 'house_id', 'owner_name', 'division', 'district']
 
     def get_engineer_name(self, obj):
+        if obj.assigned_engineer_name:
+            return obj.assigned_engineer_name
+        if obj.assigned_junior_engineer:
+            return obj.assigned_junior_engineer.name
         if obj.engineer:
             return obj.engineer.get_full_name() or obj.engineer.username
-        return None
+        return 'Unassigned'
 
 
 class PhotoSerializer(serializers.ModelSerializer):
@@ -302,9 +325,10 @@ class CreateProjectSerializer(serializers.ModelSerializer):
     latitude = serializers.FloatField(required=False, default=31.5204)
     longitude = serializers.FloatField(required=False, default=74.3587)
     overall_progress_pct = serializers.FloatField(required=False, default=0.0)
-    floors = serializers.IntegerField(required=False, default=1, min_value=1, max_value=10)
+    covered_area_sqft = serializers.FloatField(required=False, default=800.0, min_value=0.0, max_value=800.0)
+    floors = serializers.IntegerField(required=False, default=1, min_value=1, max_value=1)
     open_safety_issues = serializers.IntegerField(required=False, default=0, min_value=0, max_value=100)
-    loan_approved = serializers.DecimalField(max_digits=12, decimal_places=2, coerce_to_string=False, required=False, default=Decimal('1500000.00'))
+    loan_approved = serializers.DecimalField(max_digits=12, decimal_places=2, coerce_to_string=False, required=False, default=Decimal('0.00'))
     loan_disbursed = serializers.DecimalField(max_digits=12, decimal_places=2, coerce_to_string=False, required=False, default=Decimal('0.00'))
     assigned_engineer = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.filter(role=UserRole.FIELD_ENGINEER),
@@ -369,10 +393,12 @@ class CreateProjectSerializer(serializers.ModelSerializer):
             if data.get('assigned_junior_engineer') in (0, '0', '', 'string'):
                 data['assigned_junior_engineer'] = None
             if data.get('loan_approved') in ('string', '', None):
-                data['loan_approved'] = 1500000.00
+                data['loan_approved'] = 0.00
             if data.get('loan_disbursed') in ('string', '', None):
                 data['loan_disbursed'] = 0.00
             if data.get('floors') in (9223372036854775807, '9223372036854775807', 'string', '', None):
+                data['floors'] = 1
+            else:
                 data['floors'] = 1
             if data.get('open_safety_issues') in (9223372036854775807, '9223372036854775807', 'string', '', None):
                 data['open_safety_issues'] = 0
@@ -382,11 +408,16 @@ class CreateProjectSerializer(serializers.ModelSerializer):
                 data['longitude'] = 74.3587
             if data.get('plot_size_marla') == 'string':
                 data['plot_size_marla'] = 5.0
-            if data.get('covered_area_sqft') == 'string':
-                data['covered_area_sqft'] = 1100.0
+            if data.get('covered_area_sqft') in ('string', '', None):
+                data['covered_area_sqft'] = 800.0
             if data.get('overall_progress_pct') == 'string':
                 data['overall_progress_pct'] = 0.0
         return super().to_internal_value(data)
+
+    def validate_covered_area_sqft(self, value):
+        if value is not None and value > 800:
+            raise serializers.ValidationError('ACAG program maximum covered area is strictly 800 sq.ft.')
+        return value
 
     def validate_latitude(self, value):
         if value is not None and (value < -90 or value > 90):
@@ -415,6 +446,13 @@ class CreateProjectSerializer(serializers.ModelSerializer):
         if not validated_data.get('case_id'):
             validated_data['case_id'] = generate_unique_house_id()
 
+        # ACAG program strict defaults: single storey, covered area <= 800 sq.ft, 0% until verified
+        validated_data['floors'] = 1
+        if not validated_data.get('covered_area_sqft') or validated_data['covered_area_sqft'] > 800:
+            validated_data['covered_area_sqft'] = 800.0
+        if not validated_data.get('project_type'):
+            validated_data['project_type'] = 'VACANT_PLOT'
+
         # Resolve engineer name if provided
         assigned_junior = validated_data.get('assigned_junior_engineer')
         assigned_user = validated_data.get('assigned_engineer')
@@ -423,30 +461,27 @@ class CreateProjectSerializer(serializers.ModelSerializer):
         elif assigned_user and not validated_data.get('assigned_engineer_name'):
             validated_data['assigned_engineer_name'] = assigned_user.get_full_name() or assigned_user.username
 
-        # Stage to milestone mapping
-        stage_name = validated_data.get('current_stage', 'Site Preparation')
-        progress_pct = validated_data.get('overall_progress_pct', 0.0)
-
-        # Estimate completed milestones from progress percentage or stage
-        completed_milestones_count = int((progress_pct / 100.0) * 15) if progress_pct > 0 else 0
-        validated_data['current_milestone_no'] = completed_milestones_count
+        project_type = str(validated_data.get('project_type') or '').upper()
+        is_pre_completed = project_type in ('COMPLETED', 'COMPLETED_HOME', 'COMPLETED HOME')
+        validated_data['current_milestone_no'] = 15 if is_pre_completed else 1
+        validated_data['overall_progress_pct'] = 100.0 if is_pre_completed else 0.0
 
         project = Project.objects.create(**validated_data)
 
-        # Create 15 milestones with appropriate status
+        # Create all 15 official ACAG milestones
         milestones = []
         for i in range(1, 16):
-            is_done = i <= completed_milestones_count
             milestones.append(
                 ProjectMilestone(
                     project=project,
                     milestone_no=i,
-                    status=MilestoneStatus.COMPLETED if is_done else MilestoneStatus.PENDING,
-                    completed_date=timezone.now() if is_done else None,
-                    remarks=f'Completed upon project initialization' if is_done else '',
+                    status=MilestoneStatus.COMPLETED if is_pre_completed else MilestoneStatus.PENDING,
+                    completed_date=timezone.now() if is_pre_completed else None,
+                    remarks='Registered as completed home' if is_pre_completed else '',
                 )
             )
         ProjectMilestone.objects.bulk_create(milestones)
+        ProjectService.calculate_progress(project)
         return project
 
 

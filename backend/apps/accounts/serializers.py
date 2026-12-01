@@ -178,14 +178,40 @@ class EngineerProfileSerializer(serializers.ModelSerializer):
 
 
 class JuniorEngineerSerializer(serializers.ModelSerializer):
+    assigned_houses = serializers.SerializerMethodField()
+    assigned_houses_count = serializers.SerializerMethodField()
+    completed_visits = serializers.SerializerMethodField()
+    pending_visits = serializers.SerializerMethodField()
+
     class Meta:
         model = JuniorEngineer
         fields = (
             'id', 'sr_no', 'name', 'cnic', 'email', 'phone',
             'degree_16', 'degree_18', 'division', 'assigned_district',
             'is_active', 'created_at',
+            'assigned_houses', 'assigned_houses_count',
+            'completed_visits', 'pending_visits',
         )
         read_only_fields = ('id', 'created_at')
+
+    def get_assigned_houses(self, obj):
+        from apps.projects.models import Project
+        return list(
+            Project.objects.filter(assigned_junior_engineer=obj)
+            .values_list('case_id', flat=True)
+        )
+
+    def get_assigned_houses_count(self, obj):
+        from apps.projects.models import Project
+        return Project.objects.filter(assigned_junior_engineer=obj).count()
+
+    def get_completed_visits(self, obj):
+        from apps.projects.models import Visit
+        return Visit.objects.filter(assigned_junior_engineer=obj, status='Completed').count()
+
+    def get_pending_visits(self, obj):
+        from apps.projects.models import Visit
+        return Visit.objects.filter(assigned_junior_engineer=obj, status='Scheduled').count()
 
 
 

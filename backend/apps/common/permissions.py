@@ -91,7 +91,7 @@ class CanViewProject(permissions.BasePermission):
             return False
         if user.role in (UserRole.ADMIN, UserRole.BACKEND_REVIEW_ENGINEER):
             return True
-        if _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'gis-map', 'loans', 'safety', 'environmental', 'reports'}):
+        if _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'review-queue', 'handover', 'gis-map', 'safety', 'environmental', 'ai-hazards', 'reports'}):
             return True
         if user.role == UserRole.FIELD_ENGINEER:
             return obj.assigned_engineer_id == user.id
@@ -112,7 +112,7 @@ class CanEditProject(permissions.BasePermission):
             and request.user.is_authenticated
             and (
                 request.user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER)
-                or _sub_admin_has_any_page(request.user, {'houses', 'engineer-visits', 'loans', 'safety'})
+                or _sub_admin_has_any_page(request.user, {'houses', 'engineer-visits', 'review-queue', 'handover', 'safety', 'environmental'})
             )
         )
 
@@ -120,7 +120,7 @@ class CanEditProject(permissions.BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
-        if user.role == UserRole.ADMIN or _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'loans', 'safety'}):
+        if user.role == UserRole.ADMIN or _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'review-queue', 'handover', 'safety', 'environmental'}):
             return True
         if user.role == UserRole.FIELD_ENGINEER:
             return obj.assigned_engineer_id == user.id
@@ -136,7 +136,7 @@ class CanCompleteMilestone(permissions.BasePermission):
             and request.user.is_authenticated
             and (
                 request.user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER)
-                or _sub_admin_has_any_page(request.user, {'houses', 'engineer-visits', 'loans', 'safety'})
+                or _sub_admin_has_any_page(request.user, {'houses', 'engineer-visits', 'review-queue', 'safety'})
             )
         )
 
@@ -144,7 +144,7 @@ class CanCompleteMilestone(permissions.BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
-        if user.role == UserRole.ADMIN or _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'loans', 'safety'}):
+        if user.role == UserRole.ADMIN or _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'review-queue', 'safety'}):
             return True
         if user.role == UserRole.FIELD_ENGINEER:
             return obj.assigned_engineer_id == user.id

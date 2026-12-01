@@ -297,12 +297,15 @@ class JuniorEngineerListView(APIView):
     pagination_class = StandardResultsSetPagination
 
     def get(self, request):
-        queryset = JuniorEngineer.objects.filter(is_active=True)
+        queryset = JuniorEngineer.objects.all()
 
         division = request.query_params.get('division')
         district = request.query_params.get('district') or request.query_params.get('assigned_district')
         search = request.query_params.get('search')
+        is_active = request.query_params.get('is_active')
 
+        if is_active is not None:
+            queryset = queryset.filter(is_active=is_active.lower() in ('true', '1', 'yes'))
         if division:
             queryset = queryset.filter(division__iexact=division)
         if district:
@@ -340,10 +343,54 @@ class JuniorEngineerListView(APIView):
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         engineer = serializer.save()
+        log_audit(
+            user=request.user if request.user.is_authenticated else None,
+            action=AuditAction.CREATE,
+            entity_type='junior_engineer',
+            entity_id=engineer.id,
+            after={'name': engineer.name, 'division': engineer.division},
+            request=request,
+        )
         return success_response(
             data=JuniorEngineerSerializer(engineer).data,
             message='Junior engineer registered successfully.',
             status_code=status.HTTP_201_CREATED,
+        )
+
+
+class JuniorEngineerDetailView(APIView):
+    """Retrieve or update a junior engineer (including active/inactive toggle)."""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request, id):
+        engineer = get_object_or_404(JuniorEngineer, pk=id)
+        return success_response(data=JuniorEngineerSerializer(engineer).data)
+
+    def patch(self, request, id):
+        engineer = get_object_or_404(JuniorEngineer, pk=id)
+        before = {'is_active': engineer.is_active, 'division': engineer.division}
+        serializer = JuniorEngineerSerializer(engineer, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Junior engineer update failed.',
+                details=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        engineer = serializer.save()
+        log_audit(
+            user=request.user if request.user.is_authenticated else None,
+            action=AuditAction.UPDATE,
+            entity_type='junior_engineer',
+            entity_id=engineer.id,
+            before=before,
+            after={'is_active': engineer.is_active, 'division': engineer.division},
+            request=request,
+        )
+        return success_response(
+            data=JuniorEngineerSerializer(engineer).data,
+            message='Junior engineer updated successfully.',
         )
 
 

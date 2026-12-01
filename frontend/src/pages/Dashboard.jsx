@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useDashboardData } from '../context/DashboardDataContext';
+import { ACAG_PHASES, getHousePhase } from '../constants/acag';
 import { generateDprPdf } from '../utils/pdfGenerator';
 import {
   Building2,
@@ -40,54 +41,55 @@ const TAB_SECTIONS = [
   'activity',
 ];
 
-const CompactDropdownTab = ({
-  id,
+const CompactDropdownPanel = ({
+  config,
   isOpen,
   onToggle,
-  title,
-  subtitle,
-  badge,
-  icon: Icon,
-  iconClass,
-  badgeClass,
-  accentClass,
   isRTL,
+  fullWidth = false,
   children,
 }) => {
+  if (!config) return null;
+  const Icon = config.icon;
   return (
     <div
-      className={`rounded-xl overflow-hidden border bg-white transition-all duration-150 ${
+      className={`rounded-2xl overflow-hidden border bg-white transition-all duration-150 ${
+        isOpen || fullWidth ? 'md:col-span-2' : ''
+      } ${
         isOpen
-          ? 'border-slate-300/90 shadow-xs'
-          : 'border-slate-200/80 shadow-2xs hover:border-slate-300/80'
+          ? 'border-slate-300/90 shadow-sm'
+          : 'border-slate-200/80 shadow-2xs hover:border-slate-300/90 hover:shadow-xs'
       }`}
     >
       <button
         type="button"
-        onClick={() => onToggle(id)}
+        onClick={() => onToggle(config.id)}
         aria-expanded={isOpen}
-        className={`w-full px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3 bg-white hover:bg-slate-50/70 transition-colors duration-150 cursor-pointer border-l-[3px] ${accentClass} ${
+        title={config.title}
+        className={`w-full px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2.5 bg-white hover:bg-slate-50/70 transition-colors duration-150 cursor-pointer border-l-[3px] ${config.accentClass} ${
           isRTL ? 'text-right border-l-0 border-r-[3px]' : 'text-left'
         }`}
       >
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-          <span className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${iconClass}`}>
-            <Icon className="h-3.5 w-3.5" />
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <span className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${config.iconClass}`}>
+            <Icon className="h-4 w-4" />
           </span>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 truncate min-w-0">
-            {title}
-          </h2>
-          {subtitle && (
-            <span className="hidden lg:inline text-xs text-slate-400 font-normal truncate">
-              — {subtitle}
-            </span>
-          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-bold tracking-tight text-slate-900 truncate">
+              {config.title}
+            </h2>
+            {config.subtitle && (
+              <p className="text-[11px] text-slate-400 font-normal truncate mt-0.5">
+                {config.subtitle}
+              </p>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {badge && (
-            <span className={`hidden sm:inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap ltr-isolate ${badgeClass}`}>
-              {badge}
+        <div className="flex items-center gap-2 shrink-0">
+          {config.badge && (
+            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap ltr-isolate ${config.badgeClass}`}>
+              {config.badge}
             </span>
           )}
           <ChevronDown
@@ -114,9 +116,8 @@ export const Dashboard = () => {
     houses,
     engineers,
     visits,
-    workers,
     safetyIssues,
-    loans,
+    essInspections,
     auditLogs,
   } = useDashboardData();
 
@@ -150,20 +151,22 @@ export const Dashboard = () => {
   const totalEngineersCount = engineers.length;
   const openSafetyIssuesCount = safetyIssues.filter((s) => s.status === 'Open').length;
 
-  // Construction Stage counts
-  const stageStats = [
-    { stage: 'Foundation', count: houses.filter((h) => h.stage === 'Foundation').length, color: 'bg-emerald-500' },
-    { stage: 'Structure', count: houses.filter((h) => h.stage === 'Structure').length, color: 'bg-sky-500' },
-    { stage: 'Roof', count: houses.filter((h) => h.stage === 'Roof').length, color: 'bg-amber-500' },
-    { stage: 'Electrical', count: houses.filter((h) => h.stage === 'Electrical').length, color: 'bg-indigo-500' },
-    { stage: 'Plumbing', count: houses.filter((h) => h.stage === 'Plumbing').length, color: 'bg-teal-500' },
-    { stage: 'Finishing', count: houses.filter((h) => h.stage === 'Finishing').length, color: 'bg-violet-500' },
-    { stage: 'Completed', count: houses.filter((h) => h.stage === 'Completed').length, color: 'bg-emerald-700' },
-  ];
+  // Construction Phase counts (4 official ACAG Phases matching the 15 Milestones)
+  const phaseColors = {
+    Foundation: 'bg-emerald-500',
+    Plinth: 'bg-sky-500',
+    Roof: 'bg-amber-500',
+    Finishing: 'bg-indigo-600',
+  };
+  const stageStats = ACAG_PHASES.map((phase) => ({
+    stage: phase,
+    count: houses.filter((h) => getHousePhase(h) === phase).length,
+    color: phaseColors[phase] || 'bg-slate-500',
+  }));
 
-  const avgProgramProgress = Math.round(
-    houses.reduce((acc, h) => acc + (h.progressPct || 0), 0) / (houses.length || 1)
-  );
+  const avgProgramProgress = houses.length > 0
+    ? Math.round(houses.reduce((acc, h) => acc + (h.progressPct || 0), 0) / houses.length)
+    : 0;
 
   const statusCounts = {
     pending: houses.filter((h) => h.status === 'Pending').length,
@@ -180,6 +183,94 @@ export const Dashboard = () => {
     if (house.status === 'Under Construction') return 'bg-blue-600 ring-blue-300';
     return 'bg-amber-500 ring-amber-200';
   };
+
+  const tabConfigs = [
+    {
+      id: 'kpis',
+      icon: Building2,
+      accentClass: 'border-l-emerald-500',
+      activeBtnClass: 'border-emerald-400 bg-emerald-50/70 ring-1 ring-emerald-200',
+      iconClass: 'bg-emerald-50 text-emerald-700',
+      badgeClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200/70',
+      shortTitle: isRTL ? 'کلیدی اعداد' : 'Program Stats',
+      title: isRTL ? 'کلیدی اعداد و شمار' : 'Key Program Statistics',
+      subtitle: isRTL ? 'مکانات، درخواستیں، معائنے، انجینئرز' : 'Houses, applications, inspections & engineers',
+      badge: isRTL ? `${totalHousesCount} مکانات • ${totalEngineersCount} انجینئرز` : `${totalHousesCount} Houses • ${totalEngineersCount} Eng`,
+    },
+    {
+      id: 'stages',
+      icon: BarChart3,
+      accentClass: 'border-l-sky-500',
+      activeBtnClass: 'border-sky-400 bg-sky-50/70 ring-1 ring-sky-200',
+      iconClass: 'bg-sky-50 text-sky-700',
+      badgeClass: 'bg-sky-50 text-sky-800 border border-sky-200/70',
+      shortTitle: isRTL ? 'تعمیراتی مراحل' : 'Stage Overview',
+      title: isRTL ? 'تعمیراتی مراحل کا جائزہ' : 'Construction Stage Overview',
+      subtitle: isRTL ? `تکمیل انڈیکس: ${avgProgramProgress}%` : `Program completion index: ${avgProgramProgress}%`,
+      badge: `${avgProgramProgress}% ${isRTL ? 'اوسط' : 'Avg'}`,
+    },
+    {
+      id: 'status',
+      icon: PieChart,
+      accentClass: 'border-l-indigo-500',
+      activeBtnClass: 'border-indigo-400 bg-indigo-50/70 ring-1 ring-indigo-200',
+      iconClass: 'bg-indigo-50 text-indigo-700',
+      badgeClass: 'bg-indigo-50 text-indigo-800 border border-indigo-200/70',
+      shortTitle: isRTL ? 'مکانات کی صورتحال' : 'House Status',
+      title: isRTL ? 'مکانات کی صورتحال' : 'House Status',
+      subtitle: isRTL ? 'مراحل کی مجموعی تقسیم' : 'Lifecycle distribution',
+      badge: `${totalHousesCount} ${isRTL ? 'کل' : 'Total'}`,
+    },
+    {
+      id: 'gis',
+      icon: MapPin,
+      accentClass: 'border-l-slate-500',
+      activeBtnClass: 'border-slate-400 bg-slate-100/80 ring-1 ring-slate-200',
+      iconClass: 'bg-slate-100 text-slate-700',
+      badgeClass: 'bg-slate-100 text-slate-800 border border-slate-200/80',
+      shortTitle: isRTL ? 'پنجاب جی آئی ایس' : 'Punjab GIS Grid',
+      title: isRTL ? 'پنجاب جی آئی ایس جیو اسپیتیل گرڈ' : 'Punjab GIS Geospatial Grid',
+      subtitle: isRTL ? 'لائیو لوکیشن اور صورتحال' : 'Live Punjab project geo-pins & status',
+      badge: `${houses.length} ${isRTL ? 'سائٹس' : 'Sites'}`,
+    },
+    {
+      id: 'alerts',
+      icon: ShieldAlert,
+      accentClass: 'border-l-rose-500',
+      activeBtnClass: 'border-rose-400 bg-rose-50/70 ring-1 ring-rose-200',
+      iconClass: 'bg-rose-50 text-rose-700',
+      badgeClass: 'bg-rose-50 text-rose-800 border border-rose-200/70',
+      shortTitle: isRTL ? 'الرٹس و خطرات' : 'Alerts & Hazards',
+      title: isRTL ? 'لائیو الرٹس و خطرات کا مرکز' : 'Live Alerts & Hazards Hub',
+      subtitle: isRTL ? 'سیفٹی خلاف ورزیاں اور موسمی انتباہات' : 'Safety violations & climate advisories',
+      badge: `${openSafetyIssuesCount} ${isRTL ? 'فعال' : 'Active'}`,
+    },
+    {
+      id: 'visits',
+      icon: ClipboardCheck,
+      accentClass: 'border-l-teal-500',
+      activeBtnClass: 'border-teal-400 bg-teal-50/70 ring-1 ring-teal-200',
+      iconClass: 'bg-teal-50 text-teal-700',
+      badgeClass: 'bg-teal-50 text-teal-800 border border-teal-200/70',
+      shortTitle: isRTL ? 'انجینئر دورے' : 'Engineer Visits',
+      title: isRTL ? 'فیلڈ انجینئرز کے حالیہ معائناتی دورے' : 'Recent Field Engineer Visits & Inspections',
+      subtitle: isRTL ? 'کوالٹی چیک پوائنٹس اور سیفٹی آڈٹس' : 'Quality checkpoints & safety audits',
+      badge: `${visits.length} ${isRTL ? 'دورے' : 'Visits'}`,
+    },
+    {
+      id: 'activity',
+      icon: Activity,
+      accentClass: 'border-l-amber-500',
+      activeBtnClass: 'border-amber-400 bg-amber-50/70 ring-1 ring-amber-200',
+      iconClass: 'bg-amber-50 text-amber-700',
+      badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200/70',
+      shortTitle: isRTL ? 'سسٹم سرگرمیاں' : 'System Activity',
+      title: isRTL ? 'حالیہ انتظامی و سسٹم سرگرمیاں' : 'Recent Admin & System Activity',
+      subtitle: isRTL ? 'انتظامی اور فیلڈ کارروائیوں کا ریکارڈ' : 'Administrative & field audit trail',
+      badge: `${auditLogs.length} ${isRTL ? 'لاگز' : 'Logs'}`,
+    },
+  ];
+  const tabMap = Object.fromEntries(tabConfigs.map((cfg) => [cfg.id, cfg]));
 
   return (
     <div className="space-y-3">
@@ -227,9 +318,7 @@ export const Dashboard = () => {
                 houses,
                 engineers,
                 visits,
-                workers,
                 safetyIssues,
-                loans,
                 date: new Date().toISOString().split('T')[0],
                 scope: 'Punjab Province (All Divisions)',
                 generatedBy: user?.username || 'Admin',
@@ -254,23 +343,16 @@ export const Dashboard = () => {
       </div>
 
       {/* =========================================================================
+          2-COLUMN SIDE-BY-SIDE DROPDOWN TABS GRID
+         ========================================================================= */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+      {/* =========================================================================
           SLIM DROPDOWN 1: KEY PROGRAM STATISTICS
          ========================================================================= */}
-      <CompactDropdownTab
-        id="kpis"
+      <CompactDropdownPanel
+        config={tabMap.kpis}
         isOpen={!!openTabs.kpis}
         onToggle={toggleTab}
-        icon={Building2}
-        accentClass="border-l-emerald-500"
-        iconClass="bg-emerald-50 text-emerald-700"
-        badgeClass="bg-emerald-50 text-emerald-800 border border-emerald-200/70"
-        title={isRTL ? 'کلیدی اعداد و شمار' : 'Key Program Statistics'}
-        subtitle={
-          isRTL
-            ? 'مکانات، درخواستیں، معائنے، انجینئرز'
-            : 'Houses, applications, inspections & engineers'
-        }
-        badge={isRTL ? `${totalHousesCount} مکانات • ${totalEngineersCount} انجینئرز` : `${totalHousesCount} Houses • ${totalEngineersCount} Engineers`}
         isRTL={isRTL}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 min-w-0">
@@ -283,8 +365,8 @@ export const Dashboard = () => {
               <div className="h-7 w-7 rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition flex items-center justify-center shrink-0">
                 <Building2 className="h-3.5 w-3.5" />
               </div>
-              <span className="text-[10px] font-bold text-emerald-600 flex items-center shrink-0 ltr-isolate">
-                +14% <ArrowUpRight className="h-2.5 w-2.5" />
+              <span className="text-[10px] font-bold text-slate-400 shrink-0 ltr-isolate">
+                ACAG
               </span>
             </div>
             <div className="mt-2.5 min-w-0">
@@ -435,26 +517,15 @@ export const Dashboard = () => {
             </div>
           </div>
         </div>
-      </CompactDropdownTab>
+      </CompactDropdownPanel>
 
       {/* =========================================================================
           SLIM DROPDOWN 2: CONSTRUCTION STAGE OVERVIEW
          ========================================================================= */}
-      <CompactDropdownTab
-        id="stages"
+      <CompactDropdownPanel
+        config={tabMap.stages}
         isOpen={!!openTabs.stages}
         onToggle={toggleTab}
-        icon={BarChart3}
-        accentClass="border-l-sky-500"
-        iconClass="bg-sky-50 text-sky-700"
-        badgeClass="bg-sky-50 text-sky-800 border border-sky-200/70"
-        title={isRTL ? 'تعمیراتی مراحل کا جائزہ' : 'Construction Stage Overview'}
-        subtitle={
-          isRTL
-            ? `تکمیل انڈیکس: ${avgProgramProgress}%`
-            : `Program completion index: ${avgProgramProgress}%`
-        }
-        badge={`${avgProgramProgress}% ${isRTL ? 'اوسط' : 'Avg'}`}
         isRTL={isRTL}
       >
         <div className="bg-white rounded-xl p-4 border border-slate-200/70">
@@ -462,13 +533,10 @@ export const Dashboard = () => {
             {stageStats.map((item, idx) => {
               const stageLabelUrdu =
                 {
-                  Foundation: 'بنیاد',
-                  Structure: 'ڈھانچہ و چنائی',
-                  Roof: 'چھت و سلیب',
-                  Electrical: 'برقی وائرنگ',
-                  Plumbing: 'پلمبنگ و سینیٹری',
-                  Finishing: 'فنشنگ و روغن',
-                  Completed: 'مکمل شدہ',
+                  Foundation: 'بنیاد (Foundation)',
+                  Plinth: 'پلنتھ (Plinth)',
+                  Roof: 'چھت و ڈھانچہ (Roof)',
+                  Finishing: 'فنشنگ و حوالگی (Finishing)',
                 }[item.stage] || item.stage;
 
               return (
@@ -499,8 +567,8 @@ export const Dashboard = () => {
           <div className="pt-3 mt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>
               {isRTL
-                ? 'معیاری اے سی اے جی 7 مراحل کی پیش رفت'
-                : 'Standard ACAG 7-Stage Milestone Progression'}
+                ? 'سرکاری 4 مراحل (15 میل پتھر) کی پیش رفت'
+                : 'Official 4-Phase (15-Milestone) Construction Progression'}
             </span>
             <button
               type="button"
@@ -512,22 +580,15 @@ export const Dashboard = () => {
             </button>
           </div>
         </div>
-      </CompactDropdownTab>
+      </CompactDropdownPanel>
 
       {/* =========================================================================
           SLIM DROPDOWN 3: HOUSE STATUS
          ========================================================================= */}
-      <CompactDropdownTab
-        id="status"
+      <CompactDropdownPanel
+        config={tabMap.status}
         isOpen={!!openTabs.status}
         onToggle={toggleTab}
-        icon={PieChart}
-        accentClass="border-l-indigo-500"
-        iconClass="bg-indigo-50 text-indigo-700"
-        badgeClass="bg-indigo-50 text-indigo-800 border border-indigo-200/70"
-        title={isRTL ? 'مکانات کی صورتحال' : 'House Status'}
-        subtitle={isRTL ? 'مراحل کی مجموعی تقسیم' : 'Lifecycle distribution'}
-        badge={`${totalHousesCount} ${isRTL ? 'کل' : 'Total'}`}
         isRTL={isRTL}
       >
         <div className="bg-white rounded-xl p-4 border border-slate-200/70 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
@@ -632,26 +693,15 @@ export const Dashboard = () => {
             ))}
           </div>
         </div>
-      </CompactDropdownTab>
+      </CompactDropdownPanel>
 
       {/* =========================================================================
           SLIM DROPDOWN 4: PUNJAB GIS GEOSPATIAL GRID
          ========================================================================= */}
-      <CompactDropdownTab
-        id="gis"
+      <CompactDropdownPanel
+        config={tabMap.gis}
         isOpen={!!openTabs.gis}
         onToggle={toggleTab}
-        icon={MapPin}
-        accentClass="border-l-slate-500"
-        iconClass="bg-slate-100 text-slate-700"
-        badgeClass="bg-slate-100 text-slate-800 border border-slate-200/80"
-        title={isRTL ? 'پنجاب جی آئی ایس جیو اسپیتیل گرڈ' : 'Punjab GIS Geospatial Grid'}
-        subtitle={
-          isRTL
-            ? 'لائیو لوکیشن اور صورتحال'
-            : 'Live Punjab project geo-pins & status'
-        }
-        badge={`${houses.length} ${isRTL ? 'سائٹس' : 'Sites'}`}
         isRTL={isRTL}
       >
         <div className="bg-white rounded-xl p-4 border border-slate-200/70">
@@ -764,26 +814,15 @@ export const Dashboard = () => {
             </span>
           </div>
         </div>
-      </CompactDropdownTab>
+      </CompactDropdownPanel>
 
       {/* =========================================================================
           SLIM DROPDOWN 5: LIVE ALERTS & HAZARDS HUB
          ========================================================================= */}
-      <CompactDropdownTab
-        id="alerts"
+      <CompactDropdownPanel
+        config={tabMap.alerts}
         isOpen={!!openTabs.alerts}
         onToggle={toggleTab}
-        icon={ShieldAlert}
-        accentClass="border-l-rose-500"
-        iconClass="bg-rose-50 text-rose-700"
-        badgeClass="bg-rose-50 text-rose-800 border border-rose-200/70"
-        title={isRTL ? 'لائیو الرٹس و خطرات کا مرکز' : 'Live Alerts & Hazards Hub'}
-        subtitle={
-          isRTL
-            ? 'سیفٹی خلاف ورزیاں اور موسمی انتباہات'
-            : 'Safety violations & climate advisories'
-        }
-        badge={`${openSafetyIssuesCount} ${isRTL ? 'فعال' : 'Active'}`}
         isRTL={isRTL}
       >
         <div className="bg-white rounded-xl p-4 border border-slate-200/70 grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -850,76 +889,47 @@ export const Dashboard = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-2">
-              <div
-                onClick={() => navigate('/environmental')}
-                className="p-3 rounded-xl bg-amber-50/50 hover:bg-amber-50 border border-amber-200/60 transition cursor-pointer flex items-start gap-2.5"
-              >
-                <div className="h-7 w-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
-                  <ThermometerSun className="h-3.5 w-3.5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900 truncate">
-                      {isRTL ? 'شدید گرمی اور ہیٹ ویو الرٹ' : 'High Temperature & Heatwave'}
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 ltr-isolate">
-                      42°C
-                    </span>
+              {(essInspections || []).filter((e) => e.status !== 'CLEARED' || e.noCount > 0).slice(0, 2).map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => navigate('/environmental')}
+                  className="p-3 rounded-xl bg-amber-50/50 hover:bg-amber-50 border border-amber-200/60 transition cursor-pointer flex items-start gap-2.5"
+                >
+                  <div className="h-7 w-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                    <ThermometerSun className="h-3.5 w-3.5" />
                   </div>
-                  <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
-                    {isRTL
-                      ? 'بہاولپور اور رحیم یار خان: ہر 45 منٹ بعد پانی پینے کا وقفہ لازمی۔'
-                      : 'Bahawalpur & RYK: Mandatory hydration breaks every 45 mins.'}
-                  </p>
-                </div>
-              </div>
-
-              <div
-                onClick={() => navigate('/environmental')}
-                className="p-3 rounded-xl bg-sky-50/50 hover:bg-sky-50 border border-sky-200/60 transition cursor-pointer flex items-start gap-2.5"
-              >
-                <div className="h-7 w-7 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center shrink-0 mt-0.5">
-                  <Droplets className="h-3.5 w-3.5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900 truncate">
-                      {isRTL ? 'مون سون بارشوں کی پیشگوئی' : 'Monsoon Rain Forecast'}
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-100 text-sky-900">
-                      {isRTL ? 'سیالکوٹ' : 'Sialkot'}
-                    </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 truncate">
+                        {item.houseId} — ESS Alert ({item.score}%)
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 ltr-isolate">
+                        {item.district || 'Punjab'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
+                      {item.noCount} rejected safeguards • {item.stage}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
-                    {isRTL
-                      ? 'سیالکوٹ: کنکریٹ سلیب کا کام 24 گھنٹے کے لیے موخر۔'
-                      : 'ACAG-S-9911: Concrete slab pouring paused for 24 hours.'}
-                  </p>
                 </div>
-              </div>
+              ))}
+              {(essInspections || []).filter((e) => e.status !== 'CLEARED' || e.noCount > 0).length === 0 && (
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-500">
+                  {isRTL ? 'کوئی ماحولیاتی یا حفاظتی انتباہ ریکارڈ نہیں ہے۔' : 'No active environmental advisories recorded.'}
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </CompactDropdownTab>
+      </CompactDropdownPanel>
 
       {/* =========================================================================
           SLIM DROPDOWN 6: RECENT FIELD ENGINEER VISITS & INSPECTIONS
          ========================================================================= */}
-      <CompactDropdownTab
-        id="visits"
+      <CompactDropdownPanel
+        config={tabMap.visits}
         isOpen={!!openTabs.visits}
         onToggle={toggleTab}
-        icon={ClipboardCheck}
-        accentClass="border-l-teal-500"
-        iconClass="bg-teal-50 text-teal-700"
-        badgeClass="bg-teal-50 text-teal-800 border border-teal-200/70"
-        title={isRTL ? 'فیلڈ انجینئرز کے حالیہ معائناتی دورے' : 'Recent Field Engineer Visits & Inspections'}
-        subtitle={
-          isRTL
-            ? 'کوالٹی چیک پوائنٹس اور سیفٹی آڈٹس'
-            : 'Quality checkpoints & safety audits'
-        }
-        badge={`${visits.length} ${isRTL ? 'دورے' : 'Visits'}`}
         isRTL={isRTL}
       >
         <div className="bg-white rounded-xl p-4 border border-slate-200/70">
@@ -1005,27 +1015,17 @@ export const Dashboard = () => {
             </table>
           </div>
         </div>
-      </CompactDropdownTab>
+      </CompactDropdownPanel>
 
       {/* =========================================================================
           SLIM DROPDOWN 7: RECENT ADMIN & SYSTEM ACTIVITY
          ========================================================================= */}
-      <CompactDropdownTab
-        id="activity"
+      <CompactDropdownPanel
+        config={tabMap.activity}
         isOpen={!!openTabs.activity}
         onToggle={toggleTab}
-        icon={Activity}
-        accentClass="border-l-amber-500"
-        iconClass="bg-amber-50 text-amber-700"
-        badgeClass="bg-amber-50 text-amber-800 border border-amber-200/70"
-        title={isRTL ? 'حالیہ انتظامی و سسٹم سرگرمیاں' : 'Recent Admin & System Activity'}
-        subtitle={
-          isRTL
-            ? 'انتظامی اور فیلڈ کارروائیوں کا ریکارڈ'
-            : 'Administrative & field audit trail'
-        }
-        badge={`${auditLogs.length} ${isRTL ? 'لاگز' : 'Logs'}`}
         isRTL={isRTL}
+        fullWidth
       >
         <div className="bg-white rounded-xl p-4 border border-slate-200/70">
           <div className="flex justify-end mb-3">
@@ -1064,7 +1064,8 @@ export const Dashboard = () => {
             </p>
           )}
         </div>
-      </CompactDropdownTab>
+      </CompactDropdownPanel>
+      </div>
     </div>
   );
 };

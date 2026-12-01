@@ -206,23 +206,38 @@ class Visit(models.Model):
     )
     engineer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='visits',
     )
-    visit_no = models.CharField(max_length=10, choices=VisitNo.choices)
+    assigned_junior_engineer = models.ForeignKey(
+        'accounts.JuniorEngineer',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='visits',
+    )
+    assigned_engineer_name = models.CharField(max_length=255, blank=True)
+    visit_no = models.CharField(max_length=30, default='VISIT', blank=True)
+    visit_type = models.CharField(max_length=100, default='Routine Milestone Audit')
+    stage = models.CharField(max_length=150, blank=True)
     visit_date = models.DateTimeField()
-    latitude = models.FloatField()
-    longitude = models.FloatField()
-    progress_pct_reported = models.FloatField()
+    visit_time = models.CharField(max_length=50, default='10:00 AM', blank=True)
+    latitude = models.FloatField(default=31.5204)
+    longitude = models.FloatField(default=74.3587)
+    progress_pct_reported = models.FloatField(default=0.0)
     engineer_remarks = models.TextField(blank=True)
+    status = models.CharField(max_length=30, default='Scheduled')
+    admin_approved = models.BooleanField(default=False)
+    reinspection_required = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ('project', 'visit_no')
-        ordering = ['-visit_date']
+        ordering = ['-visit_date', '-created_at']
 
     def __str__(self):
-        return f'{self.project.case_id} - {self.get_visit_no_display()}'
+        return f'{self.project.case_id} - {self.visit_no or "Visit"} ({self.status})'
 
 
 class Photo(models.Model):

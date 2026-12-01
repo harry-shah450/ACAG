@@ -1,135 +1,134 @@
-import apiClient from './client';
+import api from './client';
 
-// ==================== AUTH & USERS ====================
 export const authApi = {
-  login: (credentials) => apiClient.post('/auth/login/', credentials),
-  logout: (refreshToken) => apiClient.post('/auth/logout/', { refresh_token: refreshToken }),
-  getMe: () => apiClient.get('/auth/me/'),
-  refreshToken: (refreshToken) => apiClient.post('/auth/refresh/', { refresh: refreshToken }),
-  forgotPassword: (data) => apiClient.post('/auth/forgot-password/', data),
-  verifyOtp: (data) => apiClient.post('/auth/verify-otp/', data),
-  resetPassword: (data) => apiClient.post('/auth/reset-password/', data),
-  getRolePermissions: () => apiClient.get('/auth/role-permissions/'),
-  updateRolePermissions: (data) => apiClient.patch('/auth/role-permissions/', data),
+  login: (credentials) => api.post('/auth/login/', credentials),
+  logout: (refreshToken) => api.post('/auth/logout/', { refresh: refreshToken }),
+  getMe: () => api.get('/auth/me/'),
+  requestForgotPasswordOtp: (identifier) =>
+    api.post('/auth/forgot-password/', { email: identifier }),
+  verifyForgotPasswordOtp: (identifier, otp) =>
+    api.post('/auth/verify-otp/', { email: identifier, otp }),
+  resetPasswordWithToken: (data) =>
+    api.post('/auth/reset-password/', data),
+  getRolePermissions: () => api.get('/auth/role-permissions/'),
+  updateRolePermissions: (data) => api.put('/auth/role-permissions/', data),
 };
 
 export const usersApi = {
-  getUsers: (params) => apiClient.get('/users/', { params }),
-  getUser: (id) => apiClient.get(`/users/${id}/`),
-  registerUser: (data) => apiClient.post('/users/register/', data),
-  updateUser: (id, data) => apiClient.patch(`/users/${id}/`, data),
-  activateUser: (id) => apiClient.post(`/users/${id}/activate/`),
-  deactivateUser: (id) => apiClient.delete(`/users/${id}/`),
+  getUsers: (params) => api.get('/users/', { params }),
+  getUser: (id) => api.get(`/users/${id}/`),
+  createUser: (data) => api.post('/users/register/', data),
+  updateUser: (id, data) => api.patch(`/users/${id}/`, data),
+  deactivateUser: (id) => api.delete(`/users/${id}/`),
+  activateUser: (id) => api.post(`/users/${id}/activate/`),
 };
 
-// ==================== JUNIOR ENGINEERS ====================
 export const engineersApi = {
-  getEngineers: (params) => apiClient.get('/engineers/', { params }),
-  createEngineer: (data) => apiClient.post('/engineers/', data),
+  getEngineers: (params) => api.get('/engineers/', { params }),
+  getEngineer: (id) => api.get(`/engineers/${id}/`),
+  createEngineer: (data) => api.post('/engineers/', data),
+  updateEngineer: (id, data) => api.patch(`/engineers/${id}/`, data),
 };
 
-
-// ==================== PROJECTS & HOUSES ====================
 export const projectsApi = {
-  getProjects: (params) => apiClient.get('/projects/', { params }),
-  getProject: (id) => apiClient.get(`/projects/${id}/`),
-  createProject: (data) => apiClient.post('/projects/', data),
-  updateProject: (id, data) => apiClient.patch(`/projects/${id}/`, data),
-  deleteProject: (id) => apiClient.delete(`/projects/${id}/`),
-  bulkImport: (formDataOrJson) => {
-    if (formDataOrJson instanceof FormData) {
-      return apiClient.post('/projects/bulk_import/', formDataOrJson, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-    }
-    return apiClient.post('/projects/bulk_import/', formDataOrJson);
-  },
-  downloadTemplate: () => apiClient.get('/projects/download_template/', { responseType: 'blob' }),
-  
-  getMilestones: (id) => apiClient.get(`/projects/${id}/milestones/`),
-  completeMilestone: (id, milestoneNo, data) =>
-    apiClient.post(`/projects/${id}/milestones/${milestoneNo}/complete/`, data),
+  getProjects: (params) => api.get('/projects/', { params }),
+  getProject: (id) => api.get(`/projects/${id}/`),
+  createProject: (data) => api.post('/projects/', data),
+  updateProject: (id, data) => api.patch(`/projects/${id}/`, data),
+  deleteProject: (id) => api.delete(`/projects/${id}/`),
+  getMilestones: (id) => api.get(`/projects/${id}/milestones/`),
+  completeMilestone: (id, no, data) => api.post(`/projects/${id}/milestones/${no}/complete/`, data),
+  getVisits: (id) => api.get(`/projects/${id}/visits/`),
+  createVisit: (id, data) => api.post(`/projects/${id}/visits/`, data),
+  getPhotos: (id, milestoneNo) => api.get(`/projects/${id}/photos/`, { params: { milestone_no: milestoneNo } }),
+  uploadPhotos: (id, data) => api.post(`/projects/${id}/photos/`, data),
+  rateEngineer: (id, data) => api.post(`/projects/${id}/rate-engineer/`, data),
+  getCertificateUrl: (id) => `/projects/${id}/certificate/`,
+  bulkImport: (data, isFormData = false) =>
+    isFormData
+      ? api.post('/projects/bulk_import/', data, { headers: { 'Content-Type': 'multipart/form-data' } })
+      : api.post('/projects/bulk_import/', data),
+  downloadTemplate: () => api.get('/projects/download_template/', { responseType: 'blob' }),
+};
 
-  getVisits: (id) => apiClient.get(`/projects/${id}/visits/`),
-  createVisit: (id, data) => apiClient.post(`/projects/${id}/visits/`, data),
-
-  getPhotos: (id, params) => apiClient.get(`/projects/${id}/photos/`, { params }),
-  uploadPhotos: (id, data) => apiClient.post(`/projects/${id}/photos/`, data),
-
-  updateCompliance: (id, data) => apiClient.patch(`/projects/${id}/compliance/`, data),
+export const visitsApi = {
+  list: (params) => api.get('/visits/', { params }),
+  create: (data) => api.post('/visits/', data),
+  approve: (id) => api.post(`/visits/${id}/approve/`),
+  reInspect: (id, reason) => api.post(`/visits/${id}/re-inspect/`, { reason }),
 };
 
 export const housesApi = {
-  getHouses: (params) => apiClient.get('/projects/', { params }),
-  getHouse: (id) => apiClient.get(`/projects/${id}/`),
-  createHouse: (data) => apiClient.post('/projects/', data),
-  updateHouse: (id, data) => apiClient.patch(`/projects/${id}/`, data),
-  deleteHouse: (id) => apiClient.delete(`/projects/${id}/`),
-  bulkImport: (formDataOrJson) => {
-    if (formDataOrJson instanceof FormData) {
-      return apiClient.post('/projects/bulk_import/', formDataOrJson, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-    }
-    return apiClient.post('/projects/bulk_import/', formDataOrJson);
-  },
-  downloadTemplate: () => apiClient.get('/projects/download_template/', { responseType: 'blob' }),
+  getHouses: (params) => api.get('/houses/', { params }),
+  getHouse: (id) => api.get(`/houses/${id}/`),
+  createHouse: (data) => api.post('/houses/', data),
+  updateHouse: (id, data) => api.patch(`/houses/${id}/`, data),
+  bulkImport: (data, isFormData = false) =>
+    isFormData
+      ? api.post('/houses/bulk_import/', data, { headers: { 'Content-Type': 'multipart/form-data' } })
+      : api.post('/houses/bulk_import/', data),
 };
 
-// ==================== COMPLIANCE & SITE RISK ====================
 export const complianceApi = {
-  getScores: (id) => apiClient.get(`/compliance/projects/${id}/scores/`),
-  getHSEChecks: (id, params) => apiClient.get(`/compliance/projects/${id}/hse/`, { params }),
-  submitHSEChecklist: (id, data) => apiClient.post(`/compliance/projects/${id}/hse/`, data),
-  getESSChecks: (id, params) => apiClient.get(`/compliance/projects/${id}/ess/`, { params }),
-  submitESSChecklist: (id, data) => apiClient.post(`/compliance/projects/${id}/ess/`, data),
-  getSummary: (id) => apiClient.get(`/compliance/projects/${id}/summary/`),
-  getTrend: (id) => apiClient.get(`/compliance/projects/${id}/trend/`),
-  updateStatus: (id, data) => apiClient.patch(`/compliance/projects/${id}/status/`, data),
-  getSiteRiskRegister: (params) => apiClient.get('/compliance/site-risk/', { params }),
+  getScores: (id) => api.get(`/compliance/projects/${id}/scores/`),
+  getHSEChecks: (id, params) => api.get(`/compliance/projects/${id}/hse/`, { params }),
+  submitHSEChecklist: (id, data) => api.post(`/compliance/projects/${id}/hse/`, data),
+  getESSChecks: (id, params) => api.get(`/compliance/projects/${id}/ess/`, { params }),
+  submitESSChecklist: (id, data) => api.post(`/compliance/projects/${id}/ess/`, data),
+  getSummary: (id) => api.get(`/compliance/projects/${id}/summary/`),
+  getTrend: (id) => api.get(`/compliance/projects/${id}/trend/`),
+  updateStatus: (id, data) => api.patch(`/compliance/projects/${id}/status/`, data),
+  getSiteRiskRegister: (params) => api.get('/compliance/site-risk/', { params }),
+  // Portal HSE incidents, 23-point ESS inspections & AI Vision hazards
+  getIncidents: () => api.get('/compliance/incidents/'),
+  createIncident: (data) => api.post('/compliance/incidents/', data),
+  resolveIncident: (id, notes) => api.post(`/compliance/incidents/${id}/resolve/`, { resolution_notes: notes }),
+  assignIncident: (id, assignedEngineer) => api.post(`/compliance/incidents/${id}/assign/`, { assigned_engineer: assignedEngineer }),
+  getESSInspections: () => api.get('/compliance/ess-inspections/'),
+  createESSInspection: (data) => api.post('/compliance/ess-inspections/', data),
+  getAIHazards: () => api.get('/compliance/ai-hazards/'),
+  resolveAIHazard: (id) => api.post(`/compliance/ai-hazards/${id}/resolve/`),
 };
 
-// ==================== REVIEW QUEUE & AI ====================
 export const reviewApi = {
-  getQueue: (params) => apiClient.get('/review/queue/', { params }),
-  getReviewDetail: (projectId, milestoneNo) =>
-    apiClient.get(`/review/${projectId}/${milestoneNo}/`),
-  submitReview: (projectId, milestoneNo, data) =>
-    apiClient.post(`/review/${projectId}/${milestoneNo}/submit/`, data),
-  getReviewHistory: (projectId) => apiClient.get(`/review/projects/${projectId}/history/`),
-  checkEligibility: (projectId, milestoneNo) =>
-    apiClient.get(`/review/${projectId}/${milestoneNo}/eligible/`),
-  
-  // AI Vision
-  analyzePhoto: (data) => apiClient.post('/ai/analyze-photo/', data),
-  batchAnalyze: (data) => apiClient.post('/ai/batch-analyze/', data),
+  getQueue: (params) => api.get('/review/queue/', { params }),
+  getDetail: (projectId, milestoneNo) => api.get(`/review/${projectId}/${milestoneNo}/`),
+  submitReview: (projectId, milestoneNo, data) => api.post(`/review/${projectId}/${milestoneNo}/submit/`, data),
+  getHistory: (projectId) => api.get(`/review/${projectId}/history/`),
+  getAIStats: () => api.get('/ai/stats/'),
+  analyzePhoto: (data) => api.post('/ai/analyze/', data),
 };
 
-// ==================== HANDOVER ====================
 export const handoverApi = {
-  getSummary: () => apiClient.get('/handover/summary/'),
-  getRecords: (params) => apiClient.get('/handover/records/', { params }),
-  getProjectHandover: (id) => apiClient.get(`/projects/${id}/handover/`),
-  updateProjectHandover: (id, data) => apiClient.patch(`/projects/${id}/handover/`, data),
-  signHandover: (id, data) => apiClient.post(`/projects/${id}/handover/sign/`, data),
-  checkEligibility: (id) => apiClient.get(`/projects/${id}/handover/eligible/`),
-  getCertificateUrl: (id) => `/projects/${id}/certificate/`,
+  getSummary: () => api.get('/handover/summary/'),
+  getHandovers: (params) => api.get('/handover/records/', { params }),
+  getProjectHandover: (id) => api.get(`/projects/${id}/handover/`),
+  updateUtilities: (id, data) => api.patch(`/projects/${id}/handover/`, data),
+  signBeneficiary: (id, data) => api.post(`/projects/${id}/handover/sign/`, { signature_type: 'BENEFICIARY', ...data }),
+  signEngineer: (id, data) => api.post(`/projects/${id}/handover/sign/`, { signature_type: 'ENGINEER', ...data }),
 };
 
-// ==================== REPORTS ====================
 export const reportsApi = {
+  downloadDPR: (params) => api.get('/reports/dpr/', { params, responseType: 'blob' }),
+  downloadDistrictExcel: (params) => api.get('/reports/district-excel/', { params, responseType: 'blob' }),
   getDPRUrl: (params) => {
-    const search = new URLSearchParams(params).toString();
-    return `/reports/dpr/${search ? `?${search}` : ''}`;
+    const query = new URLSearchParams(params).toString();
+    return `/reports/dpr/?${query}`;
   },
   getDistrictExcelUrl: (params) => {
-    const search = new URLSearchParams(params).toString();
-    return `/reports/district-excel/${search ? `?${search}` : ''}`;
+    const query = new URLSearchParams(params).toString();
+    return `/reports/district-excel/?${query}`;
   },
-  getHandoverReportUrl: (params) => {
-    const search = new URLSearchParams(params).toString();
-    return `/reports/handover/${search ? `?${search}` : ''}`;
-  },
-  getReportHistory: (params) => apiClient.get('/reports/', { params }),
-  generateReport: (data) => apiClient.post('/reports/generate/', data),
+  getReports: (params) => api.get('/reports/', { params }),
+  generateReport: (data) => api.post('/reports/generate/', data),
+};
+
+export const notificationsApi = {
+  list: () => api.get('/notifications/'),
+  markRead: (id) => api.post(`/notifications/${id}/read/`),
+  markAllRead: () => api.post('/notifications/mark-all-read/'),
+};
+
+export const auditLogsApi = {
+  list: () => api.get('/audit-logs/'),
 };

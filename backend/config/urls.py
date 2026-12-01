@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from drf_yasg import openapi
@@ -7,6 +9,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.accounts.views import (
     ForgotPasswordRequestView,
+    JuniorEngineerDetailView,
     JuniorEngineerListView,
     LoginView,
     LogoutView,
@@ -54,8 +57,10 @@ urlpatterns = [
 
     # Junior engineers directory (Excel-seeded dashboard data)
     path('engineers/', JuniorEngineerListView.as_view(), name='junior-engineer-list'),
+    path('engineers/<int:id>/', JuniorEngineerDetailView.as_view(), name='junior-engineer-detail'),
 
-    # Projects, Compliance, Review, Handover & Reports
+    # Common (Notifications & Audit Logs) + Core Domain Apps
+    path('', include('apps.common.urls')),
     path('', include('apps.projects.urls')),
     path('', include('apps.compliance.urls')),
     path('', include('apps.review.urls')),
@@ -79,9 +84,6 @@ urlpatterns = [
         name='schema-redoc',
     ),
 ]
-
-from django.conf import settings
-from django.conf.urls.static import static
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

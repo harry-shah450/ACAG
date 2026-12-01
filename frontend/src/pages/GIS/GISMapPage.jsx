@@ -237,7 +237,7 @@ export const GISMapPage = () => {
     if (engineerFilter !== 'ALL' && h.engineerName !== engineerFilter) return false;
 
     // Progress Range
-    const progress = h.progressPct ?? h.overallProgressPct ?? 0;
+    const progress = h.progressPct !== undefined ? h.progressPct : (h.overallProgressPct || 0);
     if (progress < minProgress || progress > maxProgress) return false;
 
     return true;
@@ -405,7 +405,7 @@ export const GISMapPage = () => {
       const marker = L.marker([lat, lng], { icon: customDivIcon });
 
       // Interactive Popup Content
-      const progressValue = house.progressPct ?? house.overallProgressPct ?? 0;
+      const progressValue = house.progressPct !== undefined ? house.progressPct : (house.overallProgressPct || 0);
       const popupHtml = `
         <div class="p-3.5 min-w-[260px] max-w-[300px] text-slate-800 font-sans space-y-2.5">
           <div class="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -927,7 +927,7 @@ export const GISMapPage = () => {
                 filteredHouses.map((h) => {
                   const isCritical = h.safetyStatus === 'Critical' || h.safetyStatus === 'Critical Issue' || h.safetyIssuesCount > 0;
                   const isCompleted = h.status === 'Completed' || h.progressPct === 100;
-                  const progressValue = h.progressPct ?? h.overallProgressPct ?? 0;
+                  const progressValue = h.progressPct !== undefined ? h.progressPct : (h.overallProgressPct || 0);
 
                   return (
                     <div
@@ -1038,7 +1038,6 @@ export const GISMapPage = () => {
                 { id: 'OWNER', label: 'Beneficiary Info (مالک کی معلومات)' },
                 { id: 'GIS', label: 'GIS & Coordinates (جی آئی ایس نقاط)' },
                 { id: 'PROGRESS', label: '15-Milestones (15 مراحل)' },
-                { id: 'FINANCE', label: 'BOP Loan & Tranches (قرض کی تفصیل)' },
                 { id: 'SAFETY', label: 'Safety & Inspection (حفاظت اور معائنہ)' },
               ].map((tab) => (
                 <button
@@ -1060,20 +1059,20 @@ export const GISMapPage = () => {
               {drawerTab === 'SPECS' && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Plot Size (پلاٹ کا رقبہ)</span>
-                    <span className="text-sm font-black text-slate-900">{selectedHouse.plotSizeMarla || 5} Marla</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Project Type (قسم)</span>
+                    <span className="text-sm font-black text-slate-900">{selectedHouse.projectTypeLabel || 'Vacant Plot'}</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Covered Area (تعمیر شدہ رقبہ)</span>
-                    <span className="text-sm font-black text-slate-900">{selectedHouse.coveredAreaSqft || 1100} sq. ft.</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Program Limit (رقبہ حد)</span>
+                    <span className="text-sm font-black text-slate-900">Max 800 sq. ft.</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Floors (منزلیں)</span>
-                    <span className="text-sm font-black text-slate-900">{selectedHouse.floors || 1} Floor(s)</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Structure (منزلیں)</span>
+                    <span className="text-sm font-black text-slate-900">Single Storey (1 Floor)</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
                     <span className="text-slate-400 font-bold block text-[10px] uppercase">Current Construction Stage (تعمیر کا مرحلہ)</span>
-                    <span className="text-sm font-black text-slate-900">{selectedHouse.stage || 'Foundation'}</span>
+                    <span className="text-sm font-black text-slate-900">{selectedHouse.stage || 'Site Preparation'}</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
                     <span className="text-slate-400 font-bold block text-[10px] uppercase">Overall Progress (مجموعی پیش رفت)</span>
@@ -1081,7 +1080,7 @@ export const GISMapPage = () => {
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
                     <span className="text-slate-400 font-bold block text-[10px] uppercase">Assigned Engineer (متعلقہ انجینئر)</span>
-                    <span className="text-sm font-black text-slate-900">{selectedHouse.engineerName || 'Engr. Bilal Raza'}</span>
+                    <span className="text-sm font-black text-slate-900">{selectedHouse.engineerName || 'Unassigned'}</span>
                   </div>
                 </div>
               )}
@@ -1171,27 +1170,7 @@ export const GISMapPage = () => {
                 </div>
               )}
 
-              {/* TAB 5: FINANCE */}
-              {drawerTab === 'FINANCE' && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                  <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Approved Loan (منظور شدہ قرض)</span>
-                    <span className="text-base font-black text-slate-900">PKR {(selectedHouse.loanApproved || 1500000).toLocaleString()}</span>
-                  </div>
-                  <div className="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-100">
-                    <span className="text-emerald-700 font-bold block text-[10px] uppercase">Disbursed Tranches (جاری کردہ رقم)</span>
-                    <span className="text-base font-black text-emerald-700">PKR {(selectedHouse.loanDisbursed || 0).toLocaleString()}</span>
-                  </div>
-                  <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-100">
-                    <span className="text-amber-700 font-bold block text-[10px] uppercase">Remaining Loan (باقی قرض)</span>
-                    <span className="text-base font-black text-amber-800">
-                      PKR {(Math.max(0, (selectedHouse.loanApproved || 1500000) - (selectedHouse.loanDisbursed || 0))).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 6: SAFETY */}
+              {/* TAB 5: SAFETY */}
               {drawerTab === 'SAFETY' && (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3.5">
