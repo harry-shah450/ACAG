@@ -258,7 +258,9 @@ class HandoverService:
         """Get handover KPIs overall and grouped by division."""
         total_completed = Handover.objects.filter(handover_status=HandoverStatus.HANDED_OVER).count()
         pending_count = Handover.objects.filter(handover_status=HandoverStatus.PENDING_HANDOVER).count()
-        under_const_count = Handover.objects.filter(handover_status=HandoverStatus.UNDER_CONSTRUCTION).count()
+        under_const_count = Project.objects.filter(
+            Q(handover__handover_status=HandoverStatus.UNDER_CONSTRUCTION) | Q(handover__isnull=True)
+        ).count()
 
         # By division breakdown
         divisions = Project.objects.values('division').distinct()
@@ -271,7 +273,9 @@ class HandoverService:
             by_division[d_name] = {
                 'completed': Handover.objects.filter(project__division=d_name, handover_status=HandoverStatus.HANDED_OVER).count(),
                 'pending': Handover.objects.filter(project__division=d_name, handover_status=HandoverStatus.PENDING_HANDOVER).count(),
-                'under_construction': Handover.objects.filter(project__division=d_name, handover_status=HandoverStatus.UNDER_CONSTRUCTION).count(),
+                'under_construction': Project.objects.filter(division=d_name).filter(
+                    Q(handover__handover_status=HandoverStatus.UNDER_CONSTRUCTION) | Q(handover__isnull=True)
+                ).count(),
             }
 
         return {
@@ -316,6 +320,8 @@ class HandoverService:
                 stage = 'Finishing'
 
             records.append({
+                'id': proj.id,
+                'project_id': proj.id,
                 'case_id': proj.case_id,
                 'owner_name': proj.owner_name,
                 'owner_cnic_hash': proj.owner_cnic_hash,
@@ -324,6 +330,12 @@ class HandoverService:
                 'stage': stage,
                 'handover_date': h_date,
                 'handover_status': h_status,
+                'electricity_connected': bool(h.electricity_connected) if h else False,
+                'gas_connected': bool(h.gas_connected) if h else False,
+                'water_supply_connected': bool(h.water_supply_connected) if h else False,
+                'drainage_connected': bool(h.drainage_connected) if h else False,
+                'beneficiary_signed': bool(h and h.beneficiary_signed_at),
+                'engineer_signed': bool(h and h.engineer_signed_at),
             })
 
         return records

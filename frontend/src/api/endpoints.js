@@ -48,6 +48,8 @@ export const projectsApi = {
     isFormData
       ? api.post('/projects/bulk_import/', data, { headers: { 'Content-Type': 'multipart/form-data' } })
       : api.post('/projects/bulk_import/', data),
+  previewImport: (formData) =>
+    api.post('/projects/preview_import/', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
   downloadTemplate: () => api.get('/projects/download_template/', { responseType: 'blob' }),
 };
 
@@ -104,8 +106,9 @@ export const handoverApi = {
   getHandovers: (params) => api.get('/handover/records/', { params }),
   getProjectHandover: (id) => api.get(`/projects/${id}/handover/`),
   updateUtilities: (id, data) => api.patch(`/projects/${id}/handover/`, data),
-  signBeneficiary: (id, data) => api.post(`/projects/${id}/handover/sign/`, { signature_type: 'BENEFICIARY', ...data }),
-  signEngineer: (id, data) => api.post(`/projects/${id}/handover/sign/`, { signature_type: 'ENGINEER', ...data }),
+  signBeneficiary: (id, data = {}) => api.post(`/projects/${id}/handover/sign/`, { role: 'beneficiary', ...data }),
+  signEngineer: (id, data = {}) => api.post(`/projects/${id}/handover/sign/`, { role: 'engineer', ...data }),
+  downloadCertificate: (id) => api.get(`/projects/${id}/certificate/`, { responseType: 'blob' }),
 };
 
 export const reportsApi = {

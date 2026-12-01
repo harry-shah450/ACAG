@@ -54,6 +54,8 @@ class HandoverSummarySerializer(serializers.Serializer):
 
 
 class HandoverRecordSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    project_id = serializers.IntegerField()
     case_id = serializers.CharField()
     owner_name = serializers.CharField()
     owner_cnic_hash = serializers.CharField()
@@ -62,6 +64,12 @@ class HandoverRecordSerializer(serializers.Serializer):
     stage = serializers.CharField()
     handover_date = serializers.DateTimeField(allow_null=True)
     handover_status = serializers.CharField()
+    electricity_connected = serializers.BooleanField()
+    gas_connected = serializers.BooleanField()
+    water_supply_connected = serializers.BooleanField()
+    drainage_connected = serializers.BooleanField()
+    beneficiary_signed = serializers.BooleanField()
+    engineer_signed = serializers.BooleanField()
 
 
 class HandoverSignSerializer(serializers.Serializer):

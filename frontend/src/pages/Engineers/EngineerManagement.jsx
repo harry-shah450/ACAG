@@ -10,7 +10,6 @@ import {
   Search,
   Check,
   X,
-  Award,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
@@ -24,7 +23,7 @@ import {
 
 export const EngineerManagement = () => {
   const { isRTL } = useLanguage();
-  const { engineers, houses, addEngineer, toggleEngineerStatus, assignEngineerToHouse } = useDashboardData();
+  const { engineers, addEngineer, toggleEngineerStatus } = useDashboardData();
 
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') || '';
@@ -45,10 +44,7 @@ export const EngineerManagement = () => {
   }, [searchQuery, selectedFilter]);
 
   const [selectedEngineerForDetails, setSelectedEngineerForDetails] = useState(null);
-  const [selectedEngineerForScorecard, setSelectedEngineerForScorecard] = useState(null);
   const [isAddEngineerModalOpen, setIsAddEngineerModalOpen] = useState(false);
-  const [assignHousesModalEngineer, setAssignHousesModalEngineer] = useState(null);
-  const [selectedHouseToAssign, setSelectedHouseToAssign] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const getNextSrNo = () => {
@@ -152,15 +148,6 @@ export const EngineerManagement = () => {
       pages.push(1, '...', safeCurrentPage - 1, safeCurrentPage, safeCurrentPage + 1, '...', totalPages);
     }
     return pages;
-  };
-
-  const handleAssignHouseSubmit = async (e) => {
-    e.preventDefault();
-    if (assignHousesModalEngineer && selectedHouseToAssign) {
-      await assignEngineerToHouse(selectedHouseToAssign, assignHousesModalEngineer.id);
-      setAssignHousesModalEngineer(null);
-      setSelectedHouseToAssign('');
-    }
   };
 
   const getInitials = (name) => {
@@ -420,24 +407,6 @@ export const EngineerManagement = () => {
                 </button>
 
                 <button
-                  onClick={() => setSelectedEngineerForScorecard(eng)}
-                  className="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <Award className="h-3.5 w-3.5 text-amber-400" />
-                  <span>{isRTL ? 'کارکردگی' : 'Scorecard'}</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setAssignHousesModalEngineer(eng);
-                    setSelectedHouseToAssign(houses[0]?.id || '');
-                  }}
-                  className="py-2 px-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-extrabold border border-orange-200 transition cursor-pointer"
-                >
-                  + {isRTL ? 'مکان' : 'House'}
-                </button>
-
-                <button
                   onClick={() => toggleEngineerStatus(eng.id)}
                   className={`p-2 rounded-xl border transition cursor-pointer ${
                     eng.status === 'Active'
@@ -518,15 +487,6 @@ export const EngineerManagement = () => {
                           className="px-2.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
                         >
                           {isRTL ? 'تفصیل' : 'Details'}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setAssignHousesModalEngineer(eng);
-                            setSelectedHouseToAssign(houses[0]?.id || '');
-                          }}
-                          className="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-xs font-bold rounded-xl transition cursor-pointer"
-                        >
-                          + {isRTL ? 'مکان' : 'House'}
                         </button>
                       </div>
                     </td>
@@ -679,45 +639,6 @@ export const EngineerManagement = () => {
         </div>
       )}
 
-      {/* MODAL: SCORECARD */}
-      {selectedEngineerForScorecard && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-black text-slate-900">{selectedEngineerForScorecard.name}</h3>
-                <div className="text-xs text-orange-700 font-mono font-bold">{selectedEngineerForScorecard.pecNo}</div>
-              </div>
-              <button onClick={() => setSelectedEngineerForScorecard(null)} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
-              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                <span className="text-slate-400 block font-bold text-[10px]">Houses</span>
-                <span className="text-lg font-black text-slate-900">{selectedEngineerForScorecard.assignedHousesCount}</span>
-              </div>
-              <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
-                <span className="text-emerald-700 block font-bold text-[10px]">Completed</span>
-                <span className="text-lg font-black text-emerald-900">{selectedEngineerForScorecard.completedVisits}</span>
-              </div>
-              <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200">
-                <span className="text-amber-700 block font-bold text-[10px]">Scheduled</span>
-                <span className="text-lg font-black text-amber-900">{selectedEngineerForScorecard.pendingVisits}</span>
-              </div>
-            </div>
-            <div className="flex justify-end">
-              <button
-                onClick={() => setSelectedEngineerForScorecard(null)}
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
-              >
-                {isRTL ? 'بند کریں' : 'Close'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* MODAL: ADD ENGINEER (ALL 10 DIVISIONS + 41 DISTRICTS) */}
       {isAddEngineerModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -839,44 +760,6 @@ export const EngineerManagement = () => {
                   className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold cursor-pointer disabled:opacity-60"
                 >
                   {submitting ? 'Saving...' : (isRTL ? 'انجینئر محفوظ کریں' : 'Register Engineer')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: ASSIGN HOUSE */}
-      {assignHousesModalEngineer && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-black text-slate-900">
-                {isRTL ? `مکان تفویض کریں: ${assignHousesModalEngineer.name}` : `Assign House to ${assignHousesModalEngineer.name}`}
-              </h3>
-              <button onClick={() => setAssignHousesModalEngineer(null)} className="p-1.5 rounded-lg text-slate-400 cursor-pointer">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleAssignHouseSubmit} className="space-y-4 text-xs">
-              <select
-                value={selectedHouseToAssign}
-                onChange={(e) => setSelectedHouseToAssign(e.target.value)}
-                required
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
-              >
-                {houses.map((h) => (
-                  <option key={h.id} value={h.id}>
-                    {h.id} — {h.ownerName} ({h.district})
-                  </option>
-                ))}
-              </select>
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setAssignHousesModalEngineer(null)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold cursor-pointer">
-                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
-                </button>
-                <button type="submit" className="px-4 py-2 rounded-xl bg-orange-600 text-white font-extrabold cursor-pointer">
-                  {isRTL ? 'تفویض کریں' : 'Assign Site'}
                 </button>
               </div>
             </form>

@@ -6,6 +6,7 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
 from apps.common.enums import AuditAction, UserRole
@@ -43,7 +44,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['list', 'retrieve', 'milestones', 'visits', 'photos', 'download_template']:
             return [IsAuthenticated(), CanViewProject()]
-        elif self.action in ['create', 'update', 'partial_update', 'create_visit', 'upload_photos', 'bulk_import']:
+        elif self.action in ['create', 'update', 'partial_update', 'create_visit', 'upload_photos', 'preview_import', 'bulk_import']:
             return [IsAuthenticated(), CanEditProject()]
         elif self.action == 'destroy':
             return [IsAuthenticated(), IsAdmin()]
@@ -570,357 +571,188 @@ class ProjectViewSet(viewsets.ModelViewSet):
     def download_template(self, request):
         import csv
         from django.http import HttpResponse
+        from apps.projects.import_utils import TEMPLATE_COLUMNS, TEMPLATE_SAMPLE_ROWS
 
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = 'attachment; filename="ACAG_House_Import_Template.csv"'
 
         writer = csv.writer(response)
-        writer.writerow([
-            'Owner Name',
-            'CNIC',
-            'Contact Number',
-            'Email',
-            'Division',
-            'District',
-            'Tehsil',
-            'Union Council',
-            'Address',
-            'Project Type',
-            'Latitude',
-            'Longitude',
-            'Assigned Engineer',
-            'Remarks',
-        ])
-        writer.writerow([
-            'Muhammad Tariq',
-            '35202-7654321-3',
-            '0300-1234567',
-            'tariq.acag@example.com',
-            'Lahore',
-            'Lahore',
-            'Lahore City',
-            'UC-45',
-            'House 12, Street 4, Gulshan Ravi',
-            'Vacant Plot',
-            '31.5204',
-            '74.3587',
-            'Engr. Bilal Raza',
-            'Initial house registration for field inspection.',
-        ])
-        writer.writerow([
-            'Fatima Bibi',
-            '38403-1234567-8',
-            '0321-9876543',
-            'fatima.bibi@example.com',
-            'Sargodha',
-            'Sargodha',
-            'Sargodha',
-            'UC-12',
-            'Chak 42-SB, Sargodha Road',
-            'Under Construction',
-            '32.0836',
-            '72.6711',
-            'Engr. Ayesha Malik',
-            'Registered for milestone tracking.',
-        ])
+        writer.writerow(TEMPLATE_COLUMNS)
+        for sample_row in TEMPLATE_SAMPLE_ROWS:
+            writer.writerow(sample_row)
         return response
+
+    @action(detail=False, methods=['post'], url_path='preview_import', parser_classes=[MultiPartParser, FormParser, JSONParser])
+    def preview_import(self, request):
+        from apps.projects.import_utils import (
+            TEMPLATE_COLUMNS,
+            parse_and_validate_house_rows,
+            read_uploaded_rows,
+        )
+
+        uploaded_file = request.FILES.get('file')
+        json_houses = request.data.get('houses')
+        if json_houses is None and isinstance(request.data, list):
+            json_houses = request.data
+
+        try:
+            sanitized_rows, ignored_columns = read_uploaded_rows(
+                uploaded_file=uploaded_file,
+                json_rows=json_houses,
+            )
+        except Exception as e:
+            return error_response(message=f'Failed to parse file: {str(e)}', status_code=status.HTTP_400_BAD_REQUEST)
+
+        parsed = parse_and_validate_house_rows(sanitized_rows)
+        preview_rows = [
+            {
+                'rowIndex': r['row_index'],
+                'houseIdType': r['house_id_type'] or r['project_type'],
+                'ownerInfo': r['owner_info'] or r['owner_name'],
+                'location': r['location'],
+                'assignedEngineer': r['assigned_engineer_name'],
+                'milestoneProgress': r['milestone_progress'],
+                'compliancePEQ': r['compliance_peq'],
+                'status': r['status'],
+                'actions': r['actions'],
+                'isValid': r['is_valid'],
+                'isDuplicate': r['is_duplicate'],
+                'duplicateReason': r['duplicate_reason'],
+                'errors': r['errors'],
+            }
+            for r in parsed
+        ]
+        return success_response(
+            data={
+                'allowed_columns': TEMPLATE_COLUMNS,
+                'ignored_columns': ignored_columns,
+                'nullified_columns': ignored_columns,
+                'total_rows': len(preview_rows),
+                'valid_count': sum(1 for r in preview_rows if r['isValid']),
+                'rows': preview_rows,
+            }
+        )
 
     @swagger_auto_schema(
         method='post',
         operation_summary='Bulk Import Houses from Excel / CSV or JSON',
-        operation_description='Validate, detect duplicates, auto-generate sequential House IDs, create milestones, and import house records.',
+        operation_description='Import using the 8 allowed columns (House ID & Type, Owner Info, Location, Assigned Engineer, Milestone Progress, Compliance (P/E/Q), Status, Actions). Extra columns are nullified.',
         tags=['Projects'],
     )
-    @action(detail=False, methods=['post'], url_path='bulk_import')
+    @action(detail=False, methods=['post'], url_path='bulk_import', parser_classes=[MultiPartParser, FormParser, JSONParser])
     def bulk_import(self, request):
-        import csv
-        import io
-        import re
         from decimal import Decimal
         from django.db import transaction
-        from apps.accounts.models import JuniorEngineer, User
+        from apps.common.enums import MilestoneStatus
+        from apps.projects.import_utils import (
+            TEMPLATE_COLUMNS,
+            parse_and_validate_house_rows,
+            read_uploaded_rows,
+        )
         from apps.projects.models import generate_unique_house_id
 
-        district_coords = {
-            'Lahore': (31.5204, 74.3587),
-            'Rawalpindi': (33.5651, 73.0169),
-            'Faisalabad': (31.4504, 73.1350),
-            'Multan': (30.1575, 71.5249),
-            'Gujranwala': (32.1877, 74.1945),
-            'Bahawalpur': (29.3544, 71.6911),
-            'Sargodha': (32.0836, 72.6711),
-            'Sialkot': (32.4945, 74.5229),
-            'Sheikhupura': (31.7131, 73.9783),
-            'Jhang': (31.2781, 72.3317),
-            'Rahim Yar Khan': (28.4212, 70.2989),
-            'Kasur': (31.1179, 74.4461),
-            'Sahiwal': (30.6682, 73.1114),
-            'Okara': (30.8080, 73.4458),
-            'Dera Ghazi Khan': (30.0489, 70.6455),
-            'Chiniot': (31.7200, 72.9789),
-            'Muzaffargarh': (30.0744, 71.1847),
-        }
-
-        raw_rows = []
-
-        # 1. Check if file is uploaded
         uploaded_file = request.FILES.get('file')
-        if uploaded_file:
-            file_name = uploaded_file.name.lower()
-            if file_name.endswith('.csv'):
-                try:
-                    file_content = uploaded_file.read().decode('utf-8-sig', errors='replace')
-                    reader = csv.DictReader(io.StringIO(file_content))
-                    for row in reader:
-                        raw_rows.append(row)
-                except Exception as e:
-                    return error_response(message=f'Failed to parse CSV file: {str(e)}', status_code=status.HTTP_400_BAD_REQUEST)
-            elif file_name.endswith('.xlsx') or file_name.endswith('.xls'):
-                try:
-                    import openpyxl
-                    wb = openpyxl.load_workbook(uploaded_file, data_only=True)
-                    sheet = wb.active
-                    headers = []
-                    for cell in sheet[1]:
-                        headers.append(str(cell.value or '').strip())
-                    for row in sheet.iter_rows(min_row=2, values_only=True):
-                        if not any(row):
-                            continue
-                        row_dict = {}
-                        for i, val in enumerate(row):
-                            if i < len(headers) and headers[i]:
-                                row_dict[headers[i]] = val
-                        raw_rows.append(row_dict)
-                except Exception as e:
-                    return error_response(message=f'Failed to parse Excel file: {str(e)}', status_code=status.HTTP_400_BAD_REQUEST)
-            else:
-                return error_response(message='Unsupported file format. Please upload a .csv or .xlsx file.', status_code=status.HTTP_400_BAD_REQUEST)
-        else:
-            # 2. Check JSON payload
-            json_houses = request.data.get('houses')
-            if json_houses is None and isinstance(request.data, list):
-                json_houses = request.data
-            if json_houses and isinstance(json_houses, list):
-                raw_rows = json_houses
-            else:
-                return error_response(message='No file or houses data provided for import.', status_code=status.HTTP_400_BAD_REQUEST)
+        json_houses = request.data.get('houses')
+        if json_houses is None and isinstance(request.data, list):
+            json_houses = request.data
 
-        if not raw_rows:
+        try:
+            sanitized_rows, ignored_columns = read_uploaded_rows(
+                uploaded_file=uploaded_file,
+                json_rows=json_houses,
+            )
+        except Exception as e:
+            return error_response(message=f'Failed to parse import file: {str(e)}', status_code=status.HTTP_400_BAD_REQUEST)
+
+        if not sanitized_rows:
             return error_response(message='The uploaded file or dataset contains no house records.', status_code=status.HTTP_400_BAD_REQUEST)
 
-        # Helper to normalize keys
-        def normalize_key(k):
-            return re.sub(r'[^a-z0-9]', '', str(k).lower())
-
-        # Existing CNICs and Case IDs for duplicate checking
-        existing_cnics = set(
-            Project.objects.exclude(owner_cnic='').values_list('owner_cnic', flat=True)
-        )
-        existing_case_ids = set(
-            Project.objects.values_list('case_id', flat=True)
-        )
-
-        seen_in_batch_cnic = set()
-        seen_in_batch_id = set()
-
+        parsed_rows = parse_and_validate_house_rows(sanitized_rows)
+        total_rows = len(parsed_rows)
         created_projects = []
         failed_records = []
         duplicate_records = []
+        existing_case_ids = set(Project.objects.values_list('case_id', flat=True))
 
-        total_rows = len(raw_rows)
+        milestone_names = [
+            (1, 'Site Preparation'),
+            (2, 'Layout Marking'),
+            (3, 'Foundation'),
+            (4, 'DPC (Damp Proof Course)'),
+            (5, 'Brick Masonry'),
+            (6, 'Lintel & Beams'),
+            (7, 'Roof Slab'),
+            (8, 'Plastering'),
+            (9, 'Flooring'),
+            (10, 'Plumbing & Drainage'),
+            (11, 'Electrical Installation'),
+            (12, 'Doors & Windows (Finishing)'),
+            (13, 'Septic Tank & Sanitation'),
+            (14, 'Final Inspection & Snagging'),
+            (15, 'House Construction Completed'),
+        ]
 
-        # Pre-cache engineers for fast matching
-        all_juniors = list(JuniorEngineer.objects.all())
-        all_field_users = list(User.objects.filter(role=UserRole.FIELD_ENGINEER))
-
-        for idx, row in enumerate(raw_rows, start=1):
-            normalized_row = {normalize_key(k): v for k, v in row.items() if k is not None}
-
-            def get_val(*keys, default=''):
-                for key in keys:
-                    n_k = normalize_key(key)
-                    if n_k in normalized_row and normalized_row[n_k] is not None:
-                        val_str = str(normalized_row[n_k]).strip()
-                        if val_str:
-                            return val_str
-                return default
-
-            owner_name = get_val('owner_name', 'owner', 'name', 'beneficiary_name')
-            cnic = get_val('cnic', 'owner_cnic', 'nic')
-            phone = get_val('phone', 'contact_number', 'contact', 'mobile', 'owner_phone')
-            email = get_val('email', 'owner_email')
-            division = get_val('division', 'division_name', default='Lahore')
-            address = get_val('address', 'site_address', 'location_address')
-            district = get_val('district', 'district_name', default='Lahore')
-            tehsil = get_val('tehsil', 'tehsil_name', default=district)
-            union_council = get_val('union_council', 'uc')
-            raw_proj_type = get_val('project_type', 'type', default='VACANT_PLOT')
-            proj_norm = raw_proj_type.strip().upper().replace(' ', '_')
-            if 'COMPLETE' in proj_norm:
-                project_type = 'COMPLETED'
-            elif 'UNDER' in proj_norm or 'CONSTRUCT' in proj_norm:
-                project_type = 'UNDER_CONSTRUCTION'
-            else:
-                project_type = 'VACANT_PLOT'
-            provided_case_id = get_val('house_id', 'case_id', 'id')
-
-            # Validation: Owner Name required
-            if not owner_name:
-                failed_records.append({
-                    'row_index': idx,
-                    'owner_name': owner_name or '(Missing)',
-                    'cnic': cnic or '(Missing)',
-                    'reason': 'Owner Name is required.',
-                })
-                continue
-
-            # Standardize CNIC if present
-            cleaned_cnic = re.sub(r'[^0-9]', '', cnic)
-            if cleaned_cnic and len(cleaned_cnic) == 13:
-                formatted_cnic = f'{cleaned_cnic[:5]}-{cleaned_cnic[5:12]}-{cleaned_cnic[12]}'
-            elif cnic:
-                formatted_cnic = cnic
-            else:
-                formatted_cnic = ''
-
-            # Duplicate Check: CNIC or House ID
-            is_duplicate = False
-            duplicate_reason = ''
-            existing_ref = ''
-
-            if formatted_cnic and (formatted_cnic in existing_cnics or formatted_cnic in seen_in_batch_cnic):
-                is_duplicate = True
-                duplicate_reason = f'Duplicate CNIC: {formatted_cnic} is already registered in the system.'
-                existing_match = Project.objects.filter(owner_cnic=formatted_cnic).first()
-                existing_ref = existing_match.case_id if existing_match else 'Batch duplicate'
-            elif provided_case_id and (provided_case_id in existing_case_ids or provided_case_id in seen_in_batch_id):
-                is_duplicate = True
-                duplicate_reason = f'Duplicate House ID: {provided_case_id} already exists.'
-                existing_ref = provided_case_id
-
-            if is_duplicate:
+        for r in parsed_rows:
+            if r['is_duplicate']:
                 duplicate_records.append({
-                    'row_index': idx,
-                    'owner_name': owner_name,
-                    'cnic': formatted_cnic or '(None)',
-                    'existing_house_id': existing_ref,
-                    'reason': duplicate_reason,
+                    'row_index': r['row_index'],
+                    'owner_name': r['owner_name'] or '(None)',
+                    'cnic': r['owner_cnic'] or '(None)',
+                    'existing_house_id': r['existing_ref'],
+                    'reason': r['duplicate_reason'],
                 })
                 continue
 
-            # Strict ACAG physical rules: single-storey & max 800 sq.ft (mobile app plans layout)
-            plot_size = 5.0
-            covered_area = 800.0
-            floors = 1
+            if not r['is_valid']:
+                failed_records.append({
+                    'row_index': r['row_index'],
+                    'owner_name': r['owner_name'] or '(Missing)',
+                    'cnic': r['owner_cnic'] or '(Missing)',
+                    'reason': '; '.join(r['errors']),
+                })
+                continue
 
-            # Parse coordinates & validate
-            def_lat, def_lng = district_coords.get(district, (31.5204, 74.3587))
-            try:
-                lat = float(get_val('latitude', 'lat', default=str(def_lat)))
-                if not (-90 <= lat <= 90):
-                    lat = def_lat
-            except (ValueError, TypeError):
-                lat = def_lat
-
-            try:
-                lng = float(get_val('longitude', 'lng', 'long', default=str(def_lng)))
-                if not (-180 <= lng <= 180):
-                    lng = def_lng
-            except (ValueError, TypeError):
-                lng = def_lng
-
-            is_pre_completed = project_type == 'COMPLETED'
+            case_id = r['case_id'] if (r['case_id'] and r['case_id'] not in existing_case_ids) else generate_unique_house_id()
+            is_pre_completed = r['project_type'] == 'COMPLETED'
             progress_pct = 100.0 if is_pre_completed else 0.0
             current_stage = 'House Construction Completed' if is_pre_completed else 'Site Preparation'
-            house_status = 'Completed' if is_pre_completed else 'Pending'
-            loan_status = 'Not Applicable'
-            safety_status = 'Safe'
-            remarks = get_val('remarks', 'notes', default='')
-            loan_approved = Decimal('0.00')
-            loan_disbursed = Decimal('0.00')
 
-            # Engineer Matching
-            engineer_input = get_val('assigned_engineer', 'engineer', 'engineer_name')
-            matched_user_engineer = None
-            matched_junior_engineer = None
-            final_engineer_name = engineer_input
-
-            if engineer_input:
-                eng_clean = engineer_input.lower().replace('engr.', '').replace('engr', '').strip()
-                for je in all_juniors:
-                    if eng_clean in je.name.lower():
-                        matched_junior_engineer = je
-                        final_engineer_name = je.name
-                        break
-                if not matched_junior_engineer:
-                    for fe in all_field_users:
-                        full_n = (fe.get_full_name() or fe.username).lower()
-                        if eng_clean in full_n:
-                            matched_user_engineer = fe
-                            final_engineer_name = fe.get_full_name() or fe.username
-                            break
-
-            # Auto-generate or assign sequential House ID
-            if provided_case_id and provided_case_id not in existing_case_ids:
-                case_id = provided_case_id
-            else:
-                case_id = generate_unique_house_id()
-
-            # Create House Project with transaction safety
             try:
                 with transaction.atomic():
                     project = Project.objects.create(
                         case_id=case_id,
-                        owner_name=owner_name,
-                        owner_cnic=formatted_cnic,
-                        owner_phone=phone,
-                        owner_email=email,
-                        division=division or 'Lahore',
-                        district=district,
-                        tehsil=tehsil,
-                        union_council=union_council,
-                        address=address,
-                        latitude=lat,
-                        longitude=lng,
-                        project_type=project_type,
-                        plot_size_marla=plot_size,
-                        covered_area_sqft=covered_area,
-                        floors=floors,
-                        loan_approved=loan_approved,
-                        loan_disbursed=loan_disbursed,
-                        loan_status=loan_status,
-                        status=house_status,
+                        owner_name=r['owner_name'],
+                        owner_cnic=r['owner_cnic'],
+                        owner_phone=r['owner_phone'],
+                        owner_email='',
+                        division=r['division'],
+                        district=r['district'],
+                        tehsil=r['tehsil'],
+                        union_council='',
+                        address=r['address'],
+                        latitude=r['lat'],
+                        longitude=r['lng'],
+                        project_type=r['project_type'],
+                        plot_size_marla=5.0,
+                        covered_area_sqft=800.0,
+                        floors=1,
+                        loan_approved=Decimal('0.00'),
+                        loan_disbursed=Decimal('0.00'),
+                        loan_status='Not Applicable',
+                        status=r['status'],
                         current_stage=current_stage,
                         overall_progress_pct=progress_pct,
-                        safety_status=safety_status,
-                        remarks=remarks,
-                        assigned_engineer=matched_user_engineer,
-                        assigned_junior_engineer=matched_junior_engineer,
-                        assigned_engineer_name=final_engineer_name or 'Unassigned',
-                        created_by=request.user if request.user.is_authenticated else None,
+                        safety_status='Safe',
+                        plans_status=r['plans_status'],
+                        environment_status=r['environment_status'],
+                        quality_status=r['quality_status'],
+                        remarks='',
+                        assigned_engineer=r['matched_user'],
+                        assigned_junior_engineer=r['matched_junior'],
+                        assigned_engineer_name=r['assigned_engineer_name'],
                     )
 
-                    # Create standard 15 milestones
-                    milestone_names = [
-                        (1, 'Site Preparation', 'Site clearance, leveling and initial ground preparation'),
-                        (2, 'Layout Marking', 'Demarcation and layout marking according to approved plan'),
-                        (3, 'Foundation', 'Excavation, lean concrete, foundation masonry, and backfilling'),
-                        (4, 'DPC (Damp Proof Course)', 'DPC concrete casting and bitumen coating membrane'),
-                        (5, 'Brick Masonry', 'Ground floor brick masonry up to lintel beam level'),
-                        (6, 'Lintel & Beams', 'Reinforced lintel casting and beam reinforcement'),
-                        (7, 'Roof Slab', 'Formwork, steel reinforcement binding and concrete pouring'),
-                        (8, 'Plastering', 'Internal and external cement-sand plaster finish'),
-                        (9, 'Flooring', 'Base concrete, tile/marble/mosaic laying and grouting'),
-                        (10, 'Plumbing & Drainage', 'Water supply piping, drainage, sanitary fixtures installation'),
-                        (11, 'Electrical Installation', 'Conduit wiring, switchboards, distribution board setup'),
-                        (12, 'Doors & Windows (Finishing)', 'Wood/aluminum frames, shutters, glass and hardware fitment'),
-                        (13, 'Septic Tank & Sanitation', 'Septic tank construction, connection and wastewater testing'),
-                        (14, 'Final Inspection & Snagging', 'Structural audit, safety checks and compliance certification'),
-                        (15, 'House Construction Completed', 'Handover ready, all finishes and utility connections verified'),
-                    ]
-
-                    from apps.common.enums import MilestoneStatus
-                    for m_no, title, desc in milestone_names:
+                    for m_no, _title in milestone_names:
                         ProjectMilestone.objects.create(
                             project=project,
                             milestone_no=m_no,
@@ -932,32 +764,23 @@ class ProjectViewSet(viewsets.ModelViewSet):
                     project.current_milestone_no = 15 if is_pre_completed else 1
                     project.save(update_fields=['current_milestone_no'])
                     ProjectService.calculate_progress(project)
-
-                    # Mark seen
-                    if formatted_cnic:
-                        existing_cnics.add(formatted_cnic)
-                        seen_in_batch_cnic.add(formatted_cnic)
                     existing_case_ids.add(case_id)
-                    seen_in_batch_id.add(case_id)
-
                     created_projects.append(project)
-
             except Exception as e:
                 failed_records.append({
-                    'row_index': idx,
-                    'owner_name': owner_name,
-                    'cnic': formatted_cnic,
+                    'row_index': r['row_index'],
+                    'owner_name': r['owner_name'],
+                    'cnic': r['owner_cnic'],
                     'reason': f'Database error: {str(e)}',
                 })
 
-        # Audit log
         if created_projects:
             log_audit(
                 user=request.user,
                 action=AuditAction.CREATE,
                 entity_type='bulk_house_import',
                 entity_id=created_projects[0].id,
-                after={'imported_count': len(created_projects), 'total_rows': total_rows},
+                after={'imported_count': len(created_projects), 'total_rows': total_rows, 'ignored_columns': ignored_columns},
                 request=request,
             )
 
@@ -968,6 +791,9 @@ class ProjectViewSet(viewsets.ModelViewSet):
             'successful_count': len(created_projects),
             'failed_count': len(failed_records),
             'duplicate_count': len(duplicate_records),
+            'allowed_columns': TEMPLATE_COLUMNS,
+            'ignored_columns': ignored_columns,
+            'nullified_columns': ignored_columns,
             'imported_houses': serialized_houses,
             'failed_records': failed_records,
             'duplicate_records': duplicate_records,

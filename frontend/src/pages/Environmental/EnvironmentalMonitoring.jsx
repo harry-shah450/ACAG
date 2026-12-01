@@ -79,15 +79,35 @@ export const EnvironmentalMonitoring = () => {
     setTimeout(() => setToastMsg(''), 4000);
   };
 
+  const filledHouseLookup = useMemo(() => {
+    const byId = new Map();
+    (essInspections || []).forEach((rec) => {
+      if (rec.houseId) byId.set(rec.houseId, rec);
+      if (rec.projectId) byId.set(`pk:${rec.projectId}`, rec);
+    });
+    return byId;
+  }, [essInspections]);
+
+  const getExistingInspection = (house) => {
+    if (!house) return null;
+    return filledHouseLookup.get(house.id) || filledHouseLookup.get(`pk:${house.dbId}`) || null;
+  };
+
   useEffect(() => {
     if (!selectedHouseId && houses.length > 0) {
-      setSelectedHouseId(houses[0].id);
+      const firstUnfilled = houses.find((h) => !getExistingInspection(h));
+      setSelectedHouseId((firstUnfilled || houses[0]).id);
     }
-  }, [houses, selectedHouseId]);
+  }, [houses, selectedHouseId, filledHouseLookup]);
 
   const selectedHouse = useMemo(() => {
     return houses.find((h) => h.id === selectedHouseId) || houses[0] || null;
   }, [houses, selectedHouseId]);
+
+  const existingInspectionForSelected = useMemo(
+    () => getExistingInspection(selectedHouse),
+    [selectedHouse, filledHouseLookup]
+  );
 
   useEffect(() => {
     if (selectedHouse) {
@@ -152,6 +172,14 @@ export const EnvironmentalMonitoring = () => {
     e.preventDefault();
     if (!selectedHouse) {
       alert(isRTL ? 'براہ کرم پہلے مکان منتخب کریں۔' : 'Please register or select a house first.');
+      return;
+    }
+    if (existingInspectionForSelected) {
+      alert(
+        isRTL
+          ? `اس مکان (${selectedHouse.id}) کی ای ایس ایس چیک لسٹ پہلے ہی مکمل کی جا چکی ہے۔`
+          : `ESS checklist has already been filled for ${selectedHouse.id}. Duplicate submission is not allowed.`
+      );
       return;
     }
     if (metrics.answered === 0) {
@@ -366,16 +394,85 @@ export const EnvironmentalMonitoring = () => {
                   {houses.length === 0 ? (
                     <option value="">No houses registered</option>
                   ) : (
-                    houses.map((h) => (
-                      <option key={h.id} value={h.id}>
-                        {h.id} - {h.ownerName} ({h.district})
-                      </option>
-                    ))
+                    houses.map((h) => {
+                      const alreadyDone = !!getExistingInspection(h);
+                      return (
+                        <option key={h.id} value={h.id}>
+                          {h.id} - {h.ownerName} ({h.district}){alreadyDone ? (isRTL ? ' — [پہلے سے مکمل]' : ' — [Already Filled]') : ''}
+                        </option>
+                      );
+                    })
                   )}
                 </select>
               </div>
             </div>
 
+            {existingInspectionForSelected ? (
+              <div className="p-5 sm:p-6 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm sm:text-base font-black text-emerald-950">
+                        {isRTL
+                          ? `${selectedHouse.id} کی ای ایس ایس چیک لسٹ پہلے ہی بھری جا چکی ہے`
+                          : `ESS Checklist Already Filled for ${selectedHouse.id}`}
+                      </h3>
+                      <p className="text-xs text-emerald-800 mt-0.5">
+                        {isRTL
+                          ? 'ایک مکان کی ماحولیاتی و حفاظتی چیک لسٹ صرف ایک بار جمع کروائی جا سکتی ہے۔ دوبارہ اندراج کی اجازت نہیں ہے۔'
+                          : 'This house already has a submitted 23-point Environmental & Social Safeguards record. Duplicate submission is locked.'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-black bg-white border border-emerald-300 text-emerald-800 shrink-0 self-start">
+                    {existingInspectionForSelected.id} • {existingInspectionForSelected.score}%
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-white/80 rounded-xl p-3.5 border border-emerald-100">
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">{isRTL ? 'انجینئر' : 'Engineer'}</span>
+                    <span className="font-bold text-slate-800">{existingInspectionForSelected.engineerName || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">{isRTL ? 'تاریخ معائنہ' : 'Inspection Date'}</span>
+                    <span className="font-bold text-slate-800 ltr-isolate">{existingInspectionForSelected.inspectionDate || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">{isRTL ? 'مرحلہ' : 'Stage'}</span>
+                    <span className="font-bold text-slate-800">{existingInspectionForSelected.stage || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">{isRTL ? 'نتیجہ' : 'Summary'}</span>
+                    <span className="font-bold text-slate-800">
+                      {existingInspectionForSelected.yesCount} Yes • {existingInspectionForSelected.noCount} No
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleExportPDF(existingInspectionForSelected)}
+                    className="px-4 py-2 rounded-xl bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>{isRTL ? 'محفوظ پی ڈی ایف ڈاؤن لوڈ کریں' : 'Download Saved PDF'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('HISTORY')}
+                    className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>{isRTL ? 'محفوظ ریکارڈز دیکھیں' : 'View Saved Records'}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-1">
                 <label className="text-[11px] font-black text-slate-500 uppercase tracking-wider">{isRTL ? 'ضلع / تحصیل' : 'District / Tehsil'}</label>
@@ -451,8 +548,11 @@ export const EnvironmentalMonitoring = () => {
                 </div>
               </div>
             </div>
+            )}
           </div>
 
+          {!existingInspectionForSelected && (
+          <>
           {/* Live Checklist Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
@@ -637,6 +737,8 @@ export const EnvironmentalMonitoring = () => {
               </button>
             </div>
           </div>
+          </>
+          )}
         </>
       ) : (
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">

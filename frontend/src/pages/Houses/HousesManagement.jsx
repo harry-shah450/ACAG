@@ -93,6 +93,10 @@ export const HousesManagement = () => {
   // Add House Modal (Strictly Admin Registration Fields Only)
   const [isAddHouseModalOpen, setIsAddHouseModalOpen] = useState(false);
   const [addHouseTab, setAddHouseTab] = useState('BASIC'); // BASIC | LOCATION | ENGINEER
+  const [step1Saved, setStep1Saved] = useState(false);
+  const [step2Saved, setStep2Saved] = useState(false);
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [gpsNotice, setGpsNotice] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formErrors, setFormErrors] = useState({});
 
@@ -106,20 +110,31 @@ export const HousesManagement = () => {
     tehsil: '',
     unionCouncil: '',
     address: '',
-    projectType: 'VACANT_PLOT',
-    lat: 31.5204,
-    lng: 74.3587,
+    projectType: '',
+    lat: '',
+    lng: '',
     engineerId: '',
     remarks: '',
   };
   const [addHouseForm, setAddHouseForm] = useState(initialAddHouseState);
 
-  // CSV Bulk Import State
+  // CSV / Excel Bulk Import State
+  const BULK_TEMPLATE_COLUMNS = [
+    'House ID & Type',
+    'Owner Info',
+    'Location',
+    'Assigned Engineer',
+    'Milestone Progress',
+    'Compliance (P/E/Q)',
+    'Status',
+    'Actions',
+  ];
   const fileInputRef = useRef(null);
   const [isUploadExcelModalOpen, setIsUploadExcelModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [isParsingFile, setIsParsingFile] = useState(false);
   const [parsedRows, setParsedRows] = useState([]);
+  const [ignoredColumns, setIgnoredColumns] = useState([]);
   const [uploadFilterTab, setUploadFilterTab] = useState('ALL');
   const [isImporting, setIsImporting] = useState(false);
   const [importSummary, setImportSummary] = useState(null);
@@ -163,7 +178,8 @@ export const HousesManagement = () => {
   const handleDownloadTemplate = async () => {
     try {
       const response = await projectsApi.downloadTemplate();
-      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv' }));
+      const rawBlob = response instanceof Blob ? response : new Blob([response?.data || response], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(rawBlob);
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', 'ACAG_House_Import_Template.csv');
@@ -173,8 +189,9 @@ export const HousesManagement = () => {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       const csvContent =
-        'Owner Name,CNIC,Contact Number,Email,Division,District,Tehsil,Union Council,Address,Project Type,Latitude,Longitude,Assigned Engineer,Remarks\n' +
-        'Muhammad Tariq,35202-7654321-3,0300-1234567,tariq.acag@example.com,Lahore,Lahore,Lahore City,UC-45,"House 12, Street 4, Gulshan Ravi",Vacant Plot,31.5204,74.3587,Engr. Bilal Raza,"Initial beneficiary registration"\n';
+        'House ID & Type,Owner Info,Location,Assigned Engineer,Milestone Progress,Compliance (P/E/Q),Status,Actions\n' +
+        '"ACAG-000101 | Under Construction","Muhammad Tariq | 35202-7654321-3 | 0300-1234567","Lahore | Lahore • Lahore City | House 12, Gulshan Ravi","Engr. Bilal Raza","Foundation (0%)","P:Pending / E:Pending / Q:Pending","Pending","View"\n' +
+        '"Vacant Plot","Fatima Bibi | 38403-1234567-8 | 0321-9876543","Sargodha | Sargodha • Sargodha | Chak 42-SB","Engr. Ayesha Malik","Foundation (0%)","P:Pending / E:Pending / Q:Pending","Pending","View"\n';
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -186,126 +203,27 @@ export const HousesManagement = () => {
     }
   };
 
-  const parseCsvText = (text) => {
-    const lines = [];
-    let currentRow = [];
-    let currentCell = '';
-    let inQuotes = false;
-
-    for (let i = 0; i < text.length; i++) {
-      const char = text[i];
-      const nextChar = text[i + 1];
-      if (char === '"') {
-        if (inQuotes && nextChar === '"') {
-          currentCell += '"';
-          i++;
-        } else {
-          inQuotes = !inQuotes;
-        }
-      } else if (char === ',' && !inQuotes) {
-        currentRow.push(currentCell.trim());
-        currentCell = '';
-      } else if ((char === '\r' || char === '\n') && !inQuotes) {
-        if (char === '\r' && nextChar === '\n') i++;
-        currentRow.push(currentCell.trim());
-        if (currentRow.some((c) => c !== '')) lines.push(currentRow);
-        currentRow = [];
-        currentCell = '';
-      } else {
-        currentCell += char;
-      }
-    }
-    if (currentCell || currentRow.length > 0) {
-      currentRow.push(currentCell.trim());
-      if (currentRow.some((c) => c !== '')) lines.push(currentRow);
-    }
-    return lines;
-  };
-
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setSelectedFile(file);
     setIsParsingFile(true);
     setImportSummary(null);
+    setParsedRows([]);
+    setIgnoredColumns([]);
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const rawGrid = parseCsvText(event.target.result || '');
-        if (rawGrid.length < 2) {
-          setParsedRows([]);
-          return;
-        }
-        const headers = rawGrid[0].map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-        const existingCnics = new Set(houses.map((h) => (h.ownerCnic || '').replace(/\D/g, '')).filter(Boolean));
-        const seenCnics = new Set();
-        const rows = [];
-
-        for (let r = 1; r < rawGrid.length; r++) {
-          const vals = rawGrid[r];
-          const obj = {};
-          headers.forEach((h, idx) => { obj[h] = vals[idx] || ''; });
-          const getVal = (...keys) => {
-            for (const k of keys) {
-              const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-              if (obj[norm]) return obj[norm];
-            }
-            return '';
-          };
-
-          const ownerName = getVal('ownername', 'owner', 'name');
-          const rawCnic = getVal('cnic', 'ownercnic', 'nic');
-          const digits = rawCnic.replace(/\D/g, '');
-          const division = getVal('division', 'divisionname') || 'Lahore';
-          const district = getVal('district', 'districtname') || 'Lahore';
-          const tehsil = getVal('tehsil', 'tehsilname') || district;
-          const projectType = getVal('projecttype', 'type') || 'Vacant Plot';
-          const engineer = getVal('assignedengineer', 'engineer', 'engineername') || 'Unassigned';
-          const lat = parseFloat(getVal('latitude', 'lat') || (PUNJAB_DISTRICT_COORDS[district]?.lat || 31.5204));
-          const lng = parseFloat(getVal('longitude', 'lng') || (PUNJAB_DISTRICT_COORDS[district]?.lng || 74.3587));
-
-          const errors = [];
-          if (!ownerName) errors.push('Owner Name is required');
-          if (digits && digits.length !== 13) errors.push('CNIC must be 13 digits');
-          if (isNaN(lat) || lat < -90 || lat > 90) errors.push('Invalid Latitude');
-          if (isNaN(lng) || lng < -180 || lng > 180) errors.push('Invalid Longitude');
-
-          const formattedCnic = digits.length === 13
-            ? `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}`
-            : rawCnic;
-
-          let isDuplicate = false;
-          let duplicateReason = '';
-          if (digits && (existingCnics.has(digits) || seenCnics.has(digits))) {
-            isDuplicate = true;
-            duplicateReason = 'CNIC already registered';
-          }
-          if (digits) seenCnics.add(digits);
-
-          rows.push({
-            rowIndex: r,
-            ownerName,
-            cnic: formattedCnic,
-            division,
-            district,
-            tehsil,
-            projectType,
-            engineer,
-            lat,
-            lng,
-            isValid: errors.length === 0 && !isDuplicate,
-            isDuplicate,
-            duplicateReason,
-            errors,
-          });
-        }
-        setParsedRows(rows);
-      } finally {
-        setIsParsingFile(false);
-      }
-    };
-    reader.readAsText(file);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await projectsApi.previewImport(formData);
+      const data = res?.data || res || {};
+      setParsedRows(Array.isArray(data.rows) ? data.rows : []);
+      setIgnoredColumns(Array.isArray(data.ignored_columns) ? data.ignored_columns : []);
+    } catch (err) {
+      alert(err?.response?.data?.message || 'Could not parse uploaded CSV/Excel file.');
+    } finally {
+      setIsParsingFile(false);
+    }
   };
 
   const handleExecuteImport = async () => {
@@ -315,7 +233,7 @@ export const HousesManagement = () => {
       const formData = new FormData();
       formData.append('file', selectedFile);
       const res = await projectsApi.bulkImport(formData, true);
-      const summary = res?.data?.data || res?.data;
+      const summary = res?.data?.successful_count !== undefined ? res.data : (res?.data?.data || res);
       setImportSummary(summary);
       await fetchBackendData();
     } catch (err) {
@@ -339,14 +257,12 @@ export const HousesManagement = () => {
 
   const handleDivisionChange = (div) => {
     const firstDist = DIVISION_DISTRICTS[div]?.[0] || div;
-    const coords = PUNJAB_DISTRICT_COORDS[firstDist];
     setAddHouseForm((prev) => ({
       ...prev,
       division: div,
       district: firstDist,
-      lat: coords ? coords.lat : prev.lat,
-      lng: coords ? coords.lng : prev.lng,
     }));
+    setFormErrors((prev) => ({ ...prev, division: '', district: '' }));
   };
 
   const handleDistrictChange = (selectedDist) => {
@@ -355,45 +271,161 @@ export const HousesManagement = () => {
       ...prev,
       district: selectedDist,
       division: meta?.division || prev.division,
-      lat: meta?.lat !== undefined ? meta.lat : prev.lat,
-      lng: meta?.lng !== undefined ? meta.lng : prev.lng,
     }));
+    setFormErrors((prev) => ({ ...prev, district: '', division: '' }));
   };
 
-  const handleDetectGps = () => {
-    if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+  const handleDetectGps = async () => {
+    setDetectingGps(true);
+    setGpsNotice(null);
+    setFormErrors((prev) => ({ ...prev, lat: '', lng: '' }));
+
+    const getPos = (options) =>
+      new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('UNSUPPORTED'));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(resolve, reject, options);
+      });
+
+    try {
+      let pos;
+      try {
+        pos = await getPos({ enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 });
+      } catch {
+        pos = await getPos({ enableHighAccuracy: false, timeout: 7000, maximumAge: 300000 });
+      }
+      const lat = parseFloat(pos.coords.latitude.toFixed(6));
+      const lng = parseFloat(pos.coords.longitude.toFixed(6));
+      setAddHouseForm((prev) => ({ ...prev, lat, lng }));
+      setGpsNotice({
+        type: 'success',
+        text: isRTL
+          ? `لائیو جی پی ایس لوکیشن حاصل ہو گئی (${lat}, ${lng})`
+          : `Live GPS coordinates detected (${lat}, ${lng}).`,
+      });
+    } catch {
+      const refMeta =
+        PUNJAB_DISTRICT_COORDS[addHouseForm.district] ||
+        PUNJAB_DISTRICT_COORDS[addHouseForm.division] ||
+        { lat: 31.5204, lng: 74.3587 };
+      const lat = parseFloat(Number(refMeta.lat).toFixed(6));
+      const lng = parseFloat(Number(refMeta.lng).toFixed(6));
+      setAddHouseForm((prev) => ({ ...prev, lat, lng }));
+      setGpsNotice({
+        type: 'info',
+        text: isRTL
+          ? `براؤزر جی پی ایس دستیاب نہیں ہے — ${addHouseForm.district} کے مرکزی نقاط (${lat}, ${lng}) درج کر دیے گئے ہیں۔ ضرورت ہو تو دستی طور پر تبدیل کریں۔`
+          : `Browser GPS permission denied or unavailable — applied ${addHouseForm.district}, Punjab reference coordinates (${lat}, ${lng}). You can refine them manually.`,
+      });
+    } finally {
+      setDetectingGps(false);
+    }
+  };
+
+  const validateStep1 = () => {
+    const errors = {};
+    if (!addHouseForm.ownerName?.trim()) errors.ownerName = 'Owner Name (*) is required.';
+    const rawCnic = (addHouseForm.ownerCnic || '').replace(/\D/g, '');
+    if (rawCnic.length !== 13) errors.ownerCnic = 'CNIC (*) must be 13 digits (XXXXX-XXXXXXX-X).';
+    const rawPhone = (addHouseForm.ownerPhone || '').replace(/\D/g, '');
+    if (!addHouseForm.ownerPhone?.trim() || rawPhone.length < 10) {
+      errors.ownerPhone = 'Valid Contact Phone (*) is required (at least 10 digits).';
+    }
+    if (!addHouseForm.division?.trim()) errors.division = 'Division (*) is required.';
+    if (!addHouseForm.district?.trim()) errors.district = 'District (*) is required.';
+    if (!addHouseForm.address?.trim()) errors.address = 'Complete Address (*) is required.';
+    return errors;
+  };
+
+  const validateStep2 = () => {
+    const errors = {};
+    if (!addHouseForm.projectType?.trim()) errors.projectType = 'Project Type (*) is required.';
+    const latStr = String(addHouseForm.lat !== undefined && addHouseForm.lat !== null ? addHouseForm.lat : '').trim();
+    const lngStr = String(addHouseForm.lng !== undefined && addHouseForm.lng !== null ? addHouseForm.lng : '').trim();
+    const latNum = Number(latStr);
+    const lngNum = Number(lngStr);
+    if (latStr === '' || isNaN(latNum) || latNum < -90 || latNum > 90) {
+      errors.lat = 'Valid Latitude (*) between -90 and 90 is required.';
+    }
+    if (lngStr === '' || isNaN(lngNum) || lngNum < -180 || lngNum > 180) {
+      errors.lng = 'Valid Longitude (*) between -180 and 180 is required.';
+    }
+    return errors;
+  };
+
+  const handleSaveStep1AndNext = () => {
+    const step1Errors = validateStep1();
+    if (Object.keys(step1Errors).length > 0) {
+      setFormErrors(step1Errors);
+      setStep1Saved(false);
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setAddHouseForm((prev) => ({
-          ...prev,
-          lat: parseFloat(pos.coords.latitude.toFixed(6)),
-          lng: parseFloat(pos.coords.longitude.toFixed(6)),
-        }));
-      },
-      () => alert('GPS unavailable. Please verify coordinates manually.')
-    );
+    setFormErrors({});
+    setStep1Saved(true);
+    setAddHouseTab('LOCATION');
+  };
+
+  const handleSaveStep2AndNext = () => {
+    const step1Errors = validateStep1();
+    if (Object.keys(step1Errors).length > 0) {
+      setFormErrors(step1Errors);
+      setAddHouseTab('BASIC');
+      return;
+    }
+    const step2Errors = validateStep2();
+    if (Object.keys(step2Errors).length > 0) {
+      setFormErrors(step2Errors);
+      setStep2Saved(false);
+      return;
+    }
+    setFormErrors({});
+    setStep2Saved(true);
+    setAddHouseTab('ENGINEER');
+  };
+
+  const handleSwitchAddHouseTab = (targetTab) => {
+    if (targetTab === 'BASIC') {
+      setFormErrors({});
+      setAddHouseTab('BASIC');
+      return;
+    }
+    const step1Errors = validateStep1();
+    if (Object.keys(step1Errors).length > 0) {
+      setFormErrors(step1Errors);
+      setAddHouseTab('BASIC');
+      return;
+    }
+    setStep1Saved(true);
+    if (targetTab === 'LOCATION') {
+      setFormErrors({});
+      setAddHouseTab('LOCATION');
+      return;
+    }
+    const step2Errors = validateStep2();
+    if (Object.keys(step2Errors).length > 0) {
+      setFormErrors(step2Errors);
+      setAddHouseTab('LOCATION');
+      return;
+    }
+    setStep2Saved(true);
+    setFormErrors({});
+    setAddHouseTab('ENGINEER');
   };
 
   const handleAddHouseSubmit = async (e) => {
     e.preventDefault();
-    const errors = {};
-    if (!addHouseForm.ownerName?.trim()) errors.ownerName = 'Owner name is required.';
-    const rawCnic = (addHouseForm.ownerCnic || '').replace(/\D/g, '');
-    if (rawCnic.length !== 13) errors.ownerCnic = 'CNIC must be 13 digits.';
-    if (!addHouseForm.ownerPhone?.trim()) errors.ownerPhone = 'Contact phone is required.';
-    if (!addHouseForm.address?.trim()) errors.address = 'Complete address is required.';
-    if (addHouseForm.lat === '' || isNaN(Number(addHouseForm.lat)) || Number(addHouseForm.lat) < -90 || Number(addHouseForm.lat) > 90) {
-      errors.lat = 'Valid Latitude (-90 to 90) is required.';
+    const step1Errors = validateStep1();
+    if (Object.keys(step1Errors).length > 0) {
+      setFormErrors(step1Errors);
+      setAddHouseTab('BASIC');
+      return;
     }
-    if (addHouseForm.lng === '' || isNaN(Number(addHouseForm.lng)) || Number(addHouseForm.lng) < -180 || Number(addHouseForm.lng) > 180) {
-      errors.lng = 'Valid Longitude (-180 to 180) is required.';
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFormErrors(errors);
+    const step2Errors = validateStep2();
+    if (Object.keys(step2Errors).length > 0) {
+      setFormErrors(step2Errors);
+      setAddHouseTab('LOCATION');
       return;
     }
 
@@ -403,6 +435,9 @@ export const HousesManagement = () => {
       setIsAddHouseModalOpen(false);
       setAddHouseForm(initialAddHouseState);
       setFormErrors({});
+      setStep1Saved(false);
+      setStep2Saved(false);
+      setGpsNotice(null);
       setAddHouseTab('BASIC');
     } catch (err) {
       const details = err?.response?.data?.details;
@@ -494,7 +529,11 @@ export const HousesManagement = () => {
           <button
             type="button"
             onClick={() => {
+              setAddHouseForm(initialAddHouseState);
               setFormErrors({});
+              setStep1Saved(false);
+              setStep2Saved(false);
+              setGpsNotice(null);
               setAddHouseTab('BASIC');
               setIsAddHouseModalOpen(true);
             }}
@@ -509,6 +548,7 @@ export const HousesManagement = () => {
             onClick={() => {
               setSelectedFile(null);
               setParsedRows([]);
+              setIgnoredColumns([]);
               setImportSummary(null);
               setIsUploadExcelModalOpen(true);
             }}
@@ -929,32 +969,37 @@ export const HousesManagement = () => {
 
             <div className="flex items-center gap-1 p-2 bg-slate-50 border-b border-slate-200 overflow-x-auto text-xs font-bold shrink-0">
               {[
-                { id: 'BASIC', label: '1. Owner & Address', icon: Users },
-                { id: 'LOCATION', label: '2. Project Type & GPS', icon: MapPin },
-                { id: 'ENGINEER', label: '3. Field Engineer', icon: HardHat },
+                { id: 'BASIC', label: '1. Owner & Address *', icon: Users, done: step1Saved },
+                { id: 'LOCATION', label: '2. Project Type & GPS *', icon: MapPin, done: step2Saved },
+                { id: 'ENGINEER', label: '3. Field Engineer', icon: HardHat, done: false },
               ].map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setAddHouseTab(tab.id)}
-                    className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer ${
-                      addHouseTab === tab.id ? 'bg-emerald-600 text-white font-extrabold' : 'text-slate-600 hover:bg-slate-200/70'
+                    onClick={() => handleSwitchAddHouseTab(tab.id)}
+                    className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                      addHouseTab === tab.id
+                        ? 'bg-emerald-600 text-white font-extrabold'
+                        : tab.done
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : 'text-slate-600 hover:bg-slate-200/70'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
                     <span>{tab.label}</span>
+                    {tab.done && addHouseTab !== tab.id && <CheckCircle className="h-3.5 w-3.5 text-emerald-600" />}
                   </button>
                 );
               })}
             </div>
 
-            <form onSubmit={handleAddHouseSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
+            <form onSubmit={handleAddHouseSubmit} noValidate className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
               {Object.keys(formErrors).length > 0 && (
                 <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
                   <ul className="list-disc list-inside space-y-0.5 text-[11px]">
-                    {Object.values(formErrors).map((err, i) => <li key={i}>{err}</li>)}
+                    {Object.values(formErrors).filter(Boolean).map((err, i) => <li key={i}>{err}</li>)}
                   </ul>
                 </div>
               )}
@@ -967,9 +1012,11 @@ export const HousesManagement = () => {
                       <input
                         type="text"
                         value={addHouseForm.ownerName}
-                        onChange={(e) => setAddHouseForm({ ...addHouseForm, ownerName: e.target.value })}
-                        required
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                        onChange={(e) => {
+                          setAddHouseForm({ ...addHouseForm, ownerName: e.target.value });
+                          if (formErrors.ownerName) setFormErrors((prev) => ({ ...prev, ownerName: '' }));
+                        }}
+                        className={`w-full px-3 py-2 border rounded-xl font-bold ${formErrors.ownerName ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                       />
                     </div>
                     <div>
@@ -980,8 +1027,7 @@ export const HousesManagement = () => {
                         onChange={(e) => handleCnicChange(e.target.value)}
                         placeholder="35202-1234567-1"
                         maxLength={15}
-                        required
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                        className={`w-full px-3 py-2 border rounded-xl font-mono font-bold ${formErrors.ownerCnic ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                       />
                     </div>
                     <div>
@@ -989,10 +1035,12 @@ export const HousesManagement = () => {
                       <input
                         type="text"
                         value={addHouseForm.ownerPhone}
-                        onChange={(e) => setAddHouseForm({ ...addHouseForm, ownerPhone: e.target.value })}
+                        onChange={(e) => {
+                          setAddHouseForm({ ...addHouseForm, ownerPhone: e.target.value });
+                          if (formErrors.ownerPhone) setFormErrors((prev) => ({ ...prev, ownerPhone: '' }));
+                        }}
                         placeholder="0300-1234567"
-                        required
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                        className={`w-full px-3 py-2 border rounded-xl font-mono font-bold ${formErrors.ownerPhone ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                       />
                     </div>
                     <div>
@@ -1009,7 +1057,7 @@ export const HousesManagement = () => {
                       <select
                         value={addHouseForm.division}
                         onChange={(e) => handleDivisionChange(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                        className={`w-full px-3 py-2 border rounded-xl font-bold ${formErrors.division ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                       >
                         {PUNJAB_DIVISIONS.map((div) => <option key={div} value={div}>{div}</option>)}
                       </select>
@@ -1019,7 +1067,7 @@ export const HousesManagement = () => {
                       <select
                         value={addHouseForm.district}
                         onChange={(e) => handleDistrictChange(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                        className={`w-full px-3 py-2 border rounded-xl font-bold ${formErrors.district ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                       >
                         {(DIVISION_DISTRICTS[addHouseForm.division] || ALL_PUNJAB_DISTRICTS).map((dist) => (
                           <option key={dist} value={dist}>{dist}</option>
@@ -1050,10 +1098,12 @@ export const HousesManagement = () => {
                     <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Complete Address <span className="text-rose-500">*</span></label>
                     <textarea
                       value={addHouseForm.address}
-                      onChange={(e) => setAddHouseForm({ ...addHouseForm, address: e.target.value })}
+                      onChange={(e) => {
+                        setAddHouseForm({ ...addHouseForm, address: e.target.value });
+                        if (formErrors.address) setFormErrors((prev) => ({ ...prev, address: '' }));
+                      }}
                       rows={2}
-                      required
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                      className={`w-full px-3 py-2 border rounded-xl ${formErrors.address ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                     />
                   </div>
                 </div>
@@ -1065,9 +1115,13 @@ export const HousesManagement = () => {
                     <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Project Type <span className="text-rose-500">*</span></label>
                     <select
                       value={addHouseForm.projectType}
-                      onChange={(e) => setAddHouseForm({ ...addHouseForm, projectType: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                      onChange={(e) => {
+                        setAddHouseForm({ ...addHouseForm, projectType: e.target.value });
+                        if (formErrors.projectType) setFormErrors((prev) => ({ ...prev, projectType: '' }));
+                      }}
+                      className={`w-full px-3 py-2 border rounded-xl font-bold ${formErrors.projectType ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                     >
+                      <option value="">-- Select Project Type --</option>
                       {PROJECT_TYPES.map((pt) => (
                         <option key={pt.value} value={pt.value}>
                           {pt.label} ({pt.urdu})
@@ -1080,17 +1134,30 @@ export const HousesManagement = () => {
                     ACAG Program Policy: Strictly Single-Storey construction up to 800 sq.ft max covered area. House plan dimensions are recorded on the Field Engineer Mobile App.
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-800">GPS Coordinates</span>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-bold text-slate-800">GPS Coordinates <span className="text-rose-500">*</span></span>
                     <button
                       type="button"
                       onClick={handleDetectGps}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1.5 cursor-pointer"
+                      disabled={detectingGps}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                     >
-                      <Compass className="h-3.5 w-3.5" />
-                      <span>Detect My Location</span>
+                      <Compass className={`h-3.5 w-3.5 ${detectingGps ? 'animate-spin' : ''}`} />
+                      <span>{detectingGps ? 'Detecting GPS...' : 'Detect My Location'}</span>
                     </button>
                   </div>
+
+                  {gpsNotice && (
+                    <div
+                      className={`p-3 rounded-xl border text-[11px] font-semibold ${
+                        gpsNotice.type === 'success'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                          : 'bg-sky-50 border-sky-200 text-sky-800'
+                      }`}
+                    >
+                      {gpsNotice.text}
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
@@ -1098,10 +1165,15 @@ export const HousesManagement = () => {
                       <input
                         type="number"
                         step="0.000001"
+                        min="-90"
+                        max="90"
+                        placeholder="e.g. 31.520400"
                         value={addHouseForm.lat}
-                        onChange={(e) => setAddHouseForm({ ...addHouseForm, lat: e.target.value })}
-                        required
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                        onChange={(e) => {
+                          setAddHouseForm({ ...addHouseForm, lat: e.target.value });
+                          if (formErrors.lat) setFormErrors((prev) => ({ ...prev, lat: '' }));
+                        }}
+                        className={`w-full px-3 py-2 border rounded-xl font-mono font-bold ${formErrors.lat ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                       />
                     </div>
                     <div>
@@ -1109,10 +1181,15 @@ export const HousesManagement = () => {
                       <input
                         type="number"
                         step="0.000001"
+                        min="-180"
+                        max="180"
+                        placeholder="e.g. 74.358700"
                         value={addHouseForm.lng}
-                        onChange={(e) => setAddHouseForm({ ...addHouseForm, lng: e.target.value })}
-                        required
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                        onChange={(e) => {
+                          setAddHouseForm({ ...addHouseForm, lng: e.target.value });
+                          if (formErrors.lng) setFormErrors((prev) => ({ ...prev, lng: '' }));
+                        }}
+                        className={`w-full px-3 py-2 border rounded-xl font-mono font-bold ${formErrors.lng ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
                       />
                     </div>
                   </div>
@@ -1121,6 +1198,22 @@ export const HousesManagement = () => {
 
               {addHouseTab === 'ENGINEER' && (
                 <div className="space-y-4">
+                  <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-emerald-950 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <span className="font-bold text-emerald-800">Owner:</span> {addHouseForm.ownerName} ({addHouseForm.ownerCnic})
+                    </div>
+                    <div>
+                      <span className="font-bold text-emerald-800">Location:</span> {addHouseForm.district}, {addHouseForm.division}
+                    </div>
+                    <div>
+                      <span className="font-bold text-emerald-800">Project Type:</span>{' '}
+                      {PROJECT_TYPES.find((p) => p.value === addHouseForm.projectType)?.label || addHouseForm.projectType}
+                    </div>
+                    <div className="ltr-isolate">
+                      <span className="font-bold text-emerald-800">GPS:</span> {addHouseForm.lat}, {addHouseForm.lng}
+                    </div>
+                  </div>
+
                   <div>
                     <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">Assigned Field Engineer</label>
                     <select
@@ -1148,24 +1241,18 @@ export const HousesManagement = () => {
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+              <div className="flex items-center justify-between pt-4 border-t border-slate-200 flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   {addHouseTab !== 'BASIC' && (
                     <button
                       type="button"
-                      onClick={() => setAddHouseTab(addHouseTab === 'ENGINEER' ? 'LOCATION' : 'BASIC')}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 font-bold cursor-pointer"
+                      onClick={() => {
+                        setFormErrors({});
+                        setAddHouseTab(addHouseTab === 'ENGINEER' ? 'LOCATION' : 'BASIC');
+                      }}
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 font-bold cursor-pointer hover:bg-slate-50"
                     >
                       Back
-                    </button>
-                  )}
-                  {addHouseTab !== 'ENGINEER' && (
-                    <button
-                      type="button"
-                      onClick={() => setAddHouseTab(addHouseTab === 'BASIC' ? 'LOCATION' : 'ENGINEER')}
-                      className="px-3.5 py-2 rounded-xl bg-slate-100 font-bold cursor-pointer"
-                    >
-                      Next Step
                     </button>
                   )}
                 </div>
@@ -1174,18 +1261,43 @@ export const HousesManagement = () => {
                   <button
                     type="button"
                     onClick={() => setIsAddHouseModalOpen(false)}
-                    className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold cursor-pointer hover:bg-slate-50"
                   >
                     Cancel
                   </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-md cursor-pointer flex items-center gap-1.5"
-                  >
-                    <CheckCircle className="h-4 w-4" />
-                    <span>{isSubmitting ? 'Saving...' : 'Save House to Database'}</span>
-                  </button>
+
+                  {addHouseTab === 'BASIC' && (
+                    <button
+                      type="button"
+                      onClick={handleSaveStep1AndNext}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-md cursor-pointer flex items-center gap-1.5"
+                    >
+                      <CheckCircle className="h-4 w-4" />
+                      <span>{isRTL ? 'محفوظ کریں اور اگلا مرحلہ ←' : 'Save & Next →'}</span>
+                    </button>
+                  )}
+
+                  {addHouseTab === 'LOCATION' && (
+                    <button
+                      type="button"
+                      onClick={handleSaveStep2AndNext}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-md cursor-pointer flex items-center gap-1.5"
+                    >
+                      <CheckCircle className="h-4 w-4" />
+                      <span>{isRTL ? 'محفوظ کریں اور اگلا مرحلہ ←' : 'Save & Next →'}</span>
+                    </button>
+                  )}
+
+                  {addHouseTab === 'ENGINEER' && (
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      <CheckCircle className="h-4 w-4" />
+                      <span>{isSubmitting ? 'Saving...' : 'Save House to Database'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </form>
@@ -1197,15 +1309,17 @@ export const HousesManagement = () => {
       {isUploadExcelModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
           <div className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-6 py-4 bg-gradient-to-r from-blue-700 to-indigo-700 text-white flex items-center justify-between">
+            <div className="px-6 py-4 bg-gradient-to-r from-blue-700 to-indigo-700 text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <FileSpreadsheet className="h-6 w-6 text-blue-200" />
+                <FileSpreadsheet className="h-6 w-6 text-blue-200 shrink-0" />
                 <div>
                   <h2 className="text-base font-black">Bulk House Upload (CSV / Excel)</h2>
-                  <p className="text-xs text-blue-100">Admin registration columns only (Division, District, Project Type, GPS, Engineer)</p>
+                  <p className="text-xs text-blue-100">
+                    Template columns only — any extra columns in uploaded Excel/CSV files are set to null and ignored.
+                  </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleDownloadTemplate}
@@ -1220,12 +1334,36 @@ export const HousesManagement = () => {
               </div>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-5 flex-1">
+            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="text-[11px] font-black text-slate-700 uppercase tracking-wider">
+                  Download Template Columns (Allowed Import Columns)
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {BULK_TEMPLATE_COLUMNS.map((col) => (
+                    <span
+                      key={col}
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-800"
+                    >
+                      {col}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Any columns outside these 8 headers in an uploaded CSV/Excel file will automatically be set to <code className="font-mono font-bold text-slate-700">null</code> and skipped while valid rows are imported.
+                </p>
+              </div>
+
               {importSummary ? (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-xs">
                     Import Complete: {importSummary.successful_count || 0} created, {importSummary.duplicate_count || 0} duplicates, {importSummary.failed_count || 0} failed.
                   </div>
+                  {importSummary.ignored_columns?.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+                      Extra columns set to null (ignored): {importSummary.ignored_columns.join(', ')}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
@@ -1234,27 +1372,38 @@ export const HousesManagement = () => {
                     className="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-8 text-center cursor-pointer bg-slate-50"
                   >
                     <Upload className="h-8 w-8 text-blue-600 mx-auto mb-2" />
-                    <p className="text-xs font-bold text-slate-800">{selectedFile ? selectedFile.name : 'Click to select .csv or .xlsx file'}</p>
+                    <p className="text-xs font-bold text-slate-800">
+                      {isParsingFile ? 'Parsing file...' : selectedFile ? selectedFile.name : 'Click to select .csv or .xlsx file'}
+                    </p>
                     <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" onChange={handleFileChange} className="hidden" />
                   </div>
 
+                  {ignoredColumns.length > 0 && (
+                    <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
+                      Extra columns outside template (set to null & ignored): {ignoredColumns.join(', ')}
+                    </div>
+                  )}
+
                   {parsedRows.length > 0 && (
                     <div className="border border-slate-200 rounded-2xl overflow-x-auto">
-                      <table className="w-full text-xs">
+                      <table className="w-full text-xs min-w-[920px]">
                         <thead>
                           <tr className="bg-slate-50 border-b text-slate-500 font-bold">
+                            <th className="p-2.5 text-left">Check</th>
+                            <th className="p-2.5 text-left">House ID & Type</th>
+                            <th className="p-2.5 text-left">Owner Info</th>
+                            <th className="p-2.5 text-left">Location</th>
+                            <th className="p-2.5 text-left">Assigned Engineer</th>
+                            <th className="p-2.5 text-left">Milestone Progress</th>
+                            <th className="p-2.5 text-left">Compliance (P/E/Q)</th>
                             <th className="p-2.5 text-left">Status</th>
-                            <th className="p-2.5 text-left">Owner</th>
-                            <th className="p-2.5 text-left">CNIC</th>
-                            <th className="p-2.5 text-left">Division / District</th>
-                            <th className="p-2.5 text-left">Project Type</th>
-                            <th className="p-2.5 text-left">Engineer</th>
+                            <th className="p-2.5 text-left">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y">
-                          {parsedRows.slice(0, 20).map((row) => (
+                          {parsedRows.slice(0, 25).map((row) => (
                             <tr key={row.rowIndex}>
-                              <td className="p-2.5">
+                              <td className="p-2.5 whitespace-nowrap">
                                 {row.isValid ? (
                                   <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Ready</span>
                                 ) : (
@@ -1263,11 +1412,14 @@ export const HousesManagement = () => {
                                   </span>
                                 )}
                               </td>
-                              <td className="p-2.5 font-bold">{row.ownerName}</td>
-                              <td className="p-2.5 font-mono">{row.cnic}</td>
-                              <td className="p-2.5">{row.division} / {row.district}</td>
-                              <td className="p-2.5">{row.projectType}</td>
-                              <td className="p-2.5">{row.engineer}</td>
+                              <td className="p-2.5 font-bold">{row.houseIdType}</td>
+                              <td className="p-2.5 font-semibold">{row.ownerInfo}</td>
+                              <td className="p-2.5">{row.location}</td>
+                              <td className="p-2.5">{row.assignedEngineer}</td>
+                              <td className="p-2.5">{row.milestoneProgress}</td>
+                              <td className="p-2.5">{row.compliancePEQ}</td>
+                              <td className="p-2.5">{row.status}</td>
+                              <td className="p-2.5 text-slate-400">{row.actions || '—'}</td>
                             </tr>
                           ))}
                         </tbody>

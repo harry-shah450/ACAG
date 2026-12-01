@@ -234,6 +234,13 @@ class ESSInspectionListCreateView(APIView):
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
+        if ESSInspection.objects.filter(project=project).exists():
+            return error_response(
+                code='DUPLICATE_ESS_INSPECTION',
+                message=f'ESS checklist has already been filled for {project.case_id}. Duplicate submission is not allowed.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
         answers = request.data.get('answers') or {}
         if not isinstance(answers, dict) or len(answers) == 0:
             return error_response(
