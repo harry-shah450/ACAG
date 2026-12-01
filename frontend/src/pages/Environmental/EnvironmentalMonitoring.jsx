@@ -845,10 +845,12 @@ export const EnvironmentalMonitoring = () => {
                 </div>
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                    Official Notice Dispatched to House Owner
+                    Official Notice Dispatched to House Owner (مالک مکان کو جاری کردہ سرکاری نوٹس)
                   </span>
                   <h3 className="text-lg font-black text-slate-900">
-                    {dispatchedNoticeModal.isPassed ? 'Site Inspection Clearance Certificate' : 'Notice of Rejected Items & Safety Rectification'}
+                    {dispatchedNoticeModal.isPassed
+                      ? 'Site Inspection Clearance Certificate (سائٹ معائنہ کلیئرنس سرٹیفکیٹ)'
+                      : 'Notice of Rejected Items & Safety Rectification (مسترد اشیاء اور حفاظتی اصلاح کا نوٹس)'}
                   </h3>
                 </div>
               </div>
@@ -863,19 +865,19 @@ export const EnvironmentalMonitoring = () => {
             {/* Recipient Details Box */}
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
-                <span className="text-slate-400 block font-bold text-[10px] uppercase">Beneficiary Name</span>
+                <span className="text-slate-400 block font-bold text-[10px] uppercase">Beneficiary Name (نام)</span>
                 <span className="font-black text-slate-900">{dispatchedNoticeModal.ownerName}</span>
               </div>
               <div>
-                <span className="text-slate-400 block font-bold text-[10px] uppercase">Case ID</span>
+                <span className="text-slate-400 block font-bold text-[10px] uppercase">Case ID (کیس آئی ڈی)</span>
                 <span className="font-black text-blue-600">{dispatchedNoticeModal.caseId}</span>
               </div>
               <div>
-                <span className="text-slate-400 block font-bold text-[10px] uppercase">Contact Phone</span>
+                <span className="text-slate-400 block font-bold text-[10px] uppercase">Contact Phone (فون نمبر)</span>
                 <span className="font-black text-slate-800">{dispatchedNoticeModal.ownerPhone}</span>
               </div>
               <div>
-                <span className="text-slate-400 block font-bold text-[10px] uppercase">Inspection Score</span>
+                <span className="text-slate-400 block font-bold text-[10px] uppercase">Inspection Score (معائنہ سکور)</span>
                 <span className={`font-black ${dispatchedNoticeModal.score >= 90 ? 'text-emerald-600' : 'text-rose-600'}`}>
                   {dispatchedNoticeModal.score}%
                 </span>
@@ -888,9 +890,9 @@ export const EnvironmentalMonitoring = () => {
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-black uppercase tracking-wider text-rose-700 flex items-center gap-1.5">
                     <XCircle className="h-4 w-4" />
-                    <span>Rejected Items Sent to Owner for Rectification ({dispatchedNoticeModal.rejectedItems.length}):</span>
+                    <span>Rejected Items Sent to Owner for Rectification (مسترد شدہ نکات) ({dispatchedNoticeModal.rejectedItems.length}):</span>
                   </h4>
-                  <span className="text-[11px] font-bold text-slate-500">Must fix before next visit</span>
+                  <span className="text-[11px] font-bold text-slate-500">Must fix before next visit (اگلے دورے سے پہلے درست کریں)</span>
                 </div>
 
                 <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
@@ -945,14 +947,14 @@ export const EnvironmentalMonitoring = () => {
                 className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition flex items-center gap-2"
               >
                 <Download className="h-4 w-4 text-blue-600" />
-                <span>Download Official Notice PDF</span>
+                <span>Download Official Notice PDF (نوٹس پی ڈی ایف ڈاؤن لوڈ کریں)</span>
               </button>
               <button
                 type="button"
                 onClick={() => setDispatchedNoticeModal(null)}
                 className="px-6 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black hover:bg-slate-800 transition"
               >
-                Close & Complete
+                Close & Complete (بند کریں)
               </button>
             </div>
           </div>

@@ -805,15 +805,15 @@ export const EngineerManagement = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Academic Credentials Card */}
                 <div className="p-4 rounded-2xl bg-orange-50/50 border border-orange-100/80 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-black text-orange-950 uppercase tracking-wider">
-                    <GraduationCap className="h-4 w-4 text-orange-600 shrink-0" />
-                    <span>Academic Qualifications</span>
+                  <div className="flex items-center gap-2 text-xs font-black text-orange-950 uppercase tracking-wider justify-between">
+                    <span className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-orange-600 shrink-0" /><span>Academic Qualifications</span></span>
+                    <span className="text-[11px] font-bold text-orange-700 normal-case">(تعلیمی قابلیت)</span>
                   </div>
 
                   <div className="space-y-2 text-xs">
                     <div>
                       <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                        16-Year Degree (Graduation / BS)
+                        16-Year Degree / BS (16 سالہ ڈگری)
                       </span>
                       <span className="font-bold text-slate-900 block mt-0.5">
                         {selectedEngineerForDetails.degree16 || 'Civil Engineering'}
@@ -822,7 +822,7 @@ export const EngineerManagement = () => {
 
                     <div className="pt-2 border-t border-orange-100/60">
                       <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                        18-Year Degree (Postgraduate / MS / M.Sc)
+                        18-Year Degree / MS (18 سالہ ڈگری)
                       </span>
                       <span className="font-bold text-slate-900 block mt-0.5">
                         {selectedEngineerForDetails.degree18 ? (
@@ -837,15 +837,15 @@ export const EngineerManagement = () => {
 
                 {/* Administrative Jurisdiction Card */}
                 <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100/80 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-black text-blue-950 uppercase tracking-wider">
-                    <Building2 className="h-4 w-4 text-blue-600 shrink-0" />
-                    <span>Administrative Allocation</span>
+                  <div className="flex items-center gap-2 text-xs font-black text-blue-950 uppercase tracking-wider justify-between">
+                    <span className="flex items-center gap-2"><Building2 className="h-4 w-4 text-blue-600 shrink-0" /><span>Administrative Allocation</span></span>
+                    <span className="text-[11px] font-bold text-blue-700 normal-case">(انتظامی تعیناتی)</span>
                   </div>
 
                   <div className="space-y-2 text-xs">
                     <div>
                       <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                        Assigned Division
+                        Assigned Division (متعلقہ ڈویژن)
                       </span>
                       <span className="font-bold text-slate-900 block mt-0.5">
                         {selectedEngineerForDetails.assignedDivision || 'Lahore'}
@@ -854,7 +854,7 @@ export const EngineerManagement = () => {
 
                     <div className="pt-2 border-t border-blue-100/60">
                       <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                        Assigned District
+                        Assigned District (متعلقہ ضلع)
                       </span>
                       <span className="font-bold text-slate-900 block mt-0.5 flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5 text-blue-600 shrink-0" />
@@ -866,15 +866,15 @@ export const EngineerManagement = () => {
 
                 {/* Contact & CNIC Identity Card */}
                 <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-black text-slate-900 uppercase tracking-wider">
-                    <ShieldCheck className="h-4 w-4 text-slate-700 shrink-0" />
-                    <span>Identity & Contact</span>
+                  <div className="flex items-center gap-2 text-xs font-black text-slate-900 uppercase tracking-wider justify-between">
+                    <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-slate-700 shrink-0" /><span>Identity & Contact</span></span>
+                    <span className="text-[11px] font-bold text-slate-500 normal-case">(شناخت اور رابطہ)</span>
                   </div>
 
                   <div className="space-y-2 text-xs">
                     <div>
                       <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                        National CNIC Number
+                        National CNIC Number (شناختی کارڈ نمبر)
                       </span>
                       <span className="font-mono font-black text-slate-900 block mt-0.5">
                         {selectedEngineerForDetails.cnic || '3520261379223'}
@@ -884,7 +884,7 @@ export const EngineerManagement = () => {
                     <div className="pt-2 border-t border-slate-200/60 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
                         <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                          Official Email
+                          Official Email (سرکاری ای میل)
                         </span>
                         <a
                           href={`mailto:${selectedEngineerForDetails.email}`}
@@ -896,7 +896,7 @@ export const EngineerManagement = () => {
                       </div>
                       <div>
                         <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-                          Contact Phone
+                          Contact Phone (فون نمبر)
                         </span>
                         <a
                           href={`tel:${selectedEngineerForDetails.contact}`}
@@ -911,32 +911,32 @@ export const EngineerManagement = () => {
 
                 {/* Operational Performance Summary Card */}
                 <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100/80 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-black text-emerald-950 uppercase tracking-wider">
-                    <ClipboardCheck className="h-4 w-4 text-emerald-700 shrink-0" />
-                    <span>Field Operations & Performance</span>
+                  <div className="flex items-center gap-2 text-xs font-black text-emerald-950 uppercase tracking-wider justify-between">
+                    <span className="flex items-center gap-2"><ClipboardCheck className="h-4 w-4 text-emerald-700 shrink-0" /><span>Field Operations & Performance</span></span>
+                    <span className="text-[11px] font-bold text-emerald-700 normal-case">(کارکردگی)</span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="p-2 bg-white rounded-xl border border-emerald-100 shadow-2xs text-center">
-                      <span className="text-[9.5px] font-bold text-slate-400 block">Assigned Sites</span>
+                      <span className="text-[9.5px] font-bold text-slate-400 block">Assigned Sites (گھر)</span>
                       <span className="font-mono font-black text-slate-900 text-sm">
                         {selectedEngineerForDetails.assignedHousesCount} Houses
                       </span>
                     </div>
                     <div className="p-2 bg-white rounded-xl border border-emerald-100 shadow-2xs text-center">
-                      <span className="text-[9.5px] font-bold text-slate-400 block">Inspections</span>
+                      <span className="text-[9.5px] font-bold text-slate-400 block">Inspections (معائنے)</span>
                       <span className="font-mono font-black text-emerald-700 text-sm">
                         {selectedEngineerForDetails.completedVisits} Done
                       </span>
                     </div>
                     <div className="p-2 bg-white rounded-xl border border-emerald-100 shadow-2xs text-center">
-                      <span className="text-[9.5px] font-bold text-slate-400 block">Labour Trained</span>
+                      <span className="text-[9.5px] font-bold text-slate-400 block">Labour Trained (تربیت یافتہ)</span>
                       <span className="font-mono font-black text-purple-900 text-sm">
                         {selectedEngineerForDetails.workersTrained} Workers
                       </span>
                     </div>
                     <div className="p-2 bg-white rounded-xl border border-emerald-100 shadow-2xs text-center">
-                      <span className="text-[9.5px] font-bold text-slate-400 block">Safety Score</span>
+                      <span className="text-[9.5px] font-bold text-slate-400 block">Safety Score (حفاظتی سکور)</span>
                       <span className="font-mono font-black text-emerald-800 text-sm">
                         {selectedEngineerForDetails.safetyComplianceScore}%
                       </span>
@@ -998,7 +998,7 @@ export const EngineerManagement = () => {
                       : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
                   }`}
                 >
-                  {selectedEngineerForDetails.status === 'Active' ? 'Deactivate Account' : 'Activate Account'}
+                  {selectedEngineerForDetails.status === 'Active' ? 'Deactivate Account (غیر فعال کریں)' : 'Activate Account (فعال کریں)'}
                 </button>
               </div>
 
@@ -1013,7 +1013,7 @@ export const EngineerManagement = () => {
                   className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 >
                   <Award className="h-3.5 w-3.5 text-amber-400" />
-                  <span>Scorecard</span>
+                  <span>Scorecard (اسکور کارڈ)</span>
                 </button>
 
                 <button
@@ -1026,7 +1026,7 @@ export const EngineerManagement = () => {
                   }}
                   className="px-4 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-xs font-bold transition cursor-pointer"
                 >
-                  + Assign House
+                  + Assign House (گھر تفویض کریں)
                 </button>
 
                 <button
@@ -1034,7 +1034,7 @@ export const EngineerManagement = () => {
                   onClick={() => setSelectedEngineerForDetails(null)}
                   className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold transition cursor-pointer"
                 >
-                  Close
+                  Close (بند کریں)
                 </button>
               </div>
             </div>
@@ -1050,12 +1050,13 @@ export const EngineerManagement = () => {
           <div className="relative bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in">
             {/* Modal Header */}
             <div className="flex items-start justify-between p-5 md:p-6 border-b border-slate-100 shrink-0 bg-white">
-              <div>
-                <h3 className="text-base font-black text-slate-900">
-                  Register Field Junior Engineer
+              <div className="flex-1 pr-3">
+                <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2">
+                  <span>Register Field Junior Engineer</span>
+                  <span className="text-xs font-bold text-slate-500">(نیا جونیئر انجینئر درج کریں)</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Enter engineer profile credentials & regional allocation (ID & Timestamp auto-assigned)
+                  Enter engineer profile credentials & regional allocation (انجینئر کی تفصیلات اور علاقہ درج کریں)
                 </p>
               </div>
               <button
@@ -1073,8 +1074,9 @@ export const EngineerManagement = () => {
                 {/* Row 1: Sr No & Full Name */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      Serial No (sr_no)
+                    <label className="flex items-center justify-between gap-1 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>Serial No</span>
+                      <span className="font-semibold text-slate-500 normal-case">(سیریل نمبر)</span>
                     </label>
                     <input
                       type="number"
@@ -1087,8 +1089,9 @@ export const EngineerManagement = () => {
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      Full Name (name)
+                    <label className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>Full Name</span>
+                      <span className="font-semibold text-slate-500 normal-case">(مکمل نام)</span>
                     </label>
                     <input
                       type="text"
@@ -1104,8 +1107,9 @@ export const EngineerManagement = () => {
                 {/* Row 2: CNIC, Phone & Email */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      CNIC (cnic)
+                    <label className="flex items-center justify-between gap-1 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>CNIC</span>
+                      <span className="font-semibold text-slate-500 normal-case">(شناختی کارڈ)</span>
                     </label>
                     <input
                       type="text"
@@ -1118,8 +1122,9 @@ export const EngineerManagement = () => {
                   </div>
 
                   <div>
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      Phone (phone)
+                    <label className="flex items-center justify-between gap-1 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>Phone</span>
+                      <span className="font-semibold text-slate-500 normal-case">(فون)</span>
                     </label>
                     <input
                       type="text"
@@ -1132,8 +1137,9 @@ export const EngineerManagement = () => {
                   </div>
 
                   <div>
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      Email (email)
+                    <label className="flex items-center justify-between gap-1 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>Email</span>
+                      <span className="font-semibold text-slate-500 normal-case">(ای میل)</span>
                     </label>
                     <input
                       type="email"
@@ -1149,8 +1155,9 @@ export const EngineerManagement = () => {
                 {/* Row 3: Degrees (16-year & 18-year) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      16-Year Degree (degree_16)
+                    <label className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>16-Year Degree</span>
+                      <span className="font-semibold text-slate-500 normal-case">(16 سالہ ڈگری)</span>
                     </label>
                     <input
                       type="text"
@@ -1163,8 +1170,9 @@ export const EngineerManagement = () => {
                   </div>
 
                   <div>
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      18-Year Degree (degree_18)
+                    <label className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>18-Year Degree</span>
+                      <span className="font-semibold text-slate-500 normal-case">(18 سالہ ڈگری)</span>
                     </label>
                     <input
                       type="text"
@@ -1179,8 +1187,9 @@ export const EngineerManagement = () => {
                 {/* Row 4: Division & Assigned District */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      Administrative Division (division)
+                    <label className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>Administrative Division</span>
+                      <span className="font-semibold text-slate-500 normal-case">(ڈویژن)</span>
                     </label>
                     <select
                       value={newEngineerForm.division}
@@ -1204,8 +1213,9 @@ export const EngineerManagement = () => {
                   </div>
 
                   <div>
-                    <label className="text-[10.5px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      Assigned District (assigned_district)
+                    <label className="flex items-center justify-between gap-2 text-[10.5px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>Assigned District</span>
+                      <span className="font-semibold text-slate-500 normal-case">(متعلقہ ضلع)</span>
                     </label>
                     <select
                       value={newEngineerForm.assigned_district}
@@ -1230,7 +1240,7 @@ export const EngineerManagement = () => {
                       onChange={(e) => setNewEngineerForm({ ...newEngineerForm, is_active: e.target.checked })}
                       className="h-4 w-4 rounded text-orange-600 focus:ring-orange-500 border-slate-300"
                     />
-                    <span>Active Status (is_active: true)</span>
+                    <span>Active Status (فعال حیثیت)</span>
                   </label>
 
                   <span className="text-[11px] text-slate-400 italic">
@@ -1246,13 +1256,13 @@ export const EngineerManagement = () => {
                   onClick={() => setIsAddEngineerModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100 transition cursor-pointer"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-md shadow-orange-500/25 transition cursor-pointer"
                 >
-                  Register Junior Engineer
+                  Register Junior Engineer (انجینئر رجسٹر کریں)
                 </button>
               </div>
             </form>
@@ -1292,13 +1302,13 @@ export const EngineerManagement = () => {
               {/* Scorecard Metrics Grid */}
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-100">
-                  <span className="text-[10px] font-extrabold text-emerald-800 uppercase">Inspection Compliance</span>
+                  <span className="text-[10px] font-extrabold text-emerald-800 uppercase">Inspection Compliance (معائنہ تعمیل)</span>
                   <div className="text-2xl font-black text-emerald-950 mt-0.5">{selectedEngineerForScorecard.safetyComplianceScore}%</div>
                   <span className="text-[10px] text-emerald-700 font-medium">Top Tier Field Officer</span>
                 </div>
 
                 <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-100">
-                  <span className="text-[10px] font-extrabold text-amber-800 uppercase">Quality Rating</span>
+                  <span className="text-[10px] font-extrabold text-amber-800 uppercase">Quality Rating (معیار کی درجہ بندی)</span>
                   <div className="text-2xl font-black text-amber-950 mt-0.5 flex items-center gap-1">
                     <Star className="h-5 w-5 fill-amber-500 text-amber-500" />
                     <span>{selectedEngineerForScorecard.rating} / 5.0</span>
@@ -1307,12 +1317,12 @@ export const EngineerManagement = () => {
                 </div>
 
                 <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200">
-                  <span className="text-[10px] font-extrabold text-slate-400 uppercase">Visits Completed</span>
+                  <span className="text-[10px] font-extrabold text-slate-400 uppercase">Visits Completed (مکمل دورے)</span>
                   <div className="text-xl font-black text-slate-900 mt-0.5 font-mono">{selectedEngineerForScorecard.completedVisits} Visits</div>
                 </div>
 
                 <div className="p-3.5 bg-purple-50 rounded-2xl border border-purple-100">
-                  <span className="text-[10px] font-extrabold text-purple-800 uppercase">Workers Trained</span>
+                  <span className="text-[10px] font-extrabold text-purple-800 uppercase">Workers Trained (تربیت یافتہ مزدور)</span>
                   <div className="text-xl font-black text-purple-900 mt-0.5 font-mono">{selectedEngineerForScorecard.workersTrained} Trained</div>
                 </div>
               </div>
@@ -1339,7 +1349,7 @@ export const EngineerManagement = () => {
                 onClick={() => setSelectedEngineerForScorecard(null)}
                 className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition cursor-pointer"
               >
-                Close Scorecard
+                Close Scorecard (بند کریں)
               </button>
             </div>
           </div>
@@ -1355,8 +1365,9 @@ export const EngineerManagement = () => {
             {/* Modal Header */}
             <div className="flex items-center justify-between p-5 md:p-6 border-b border-slate-100 shrink-0 bg-white">
               <div>
-                <h3 className="text-sm font-black text-slate-900">
-                  Assign House to {assignHousesModalEngineer.name}
+                <h3 className="text-sm font-black text-slate-900 flex items-center justify-between gap-2">
+                  <span>Assign House to {assignHousesModalEngineer.name}</span>
+                  <span className="text-xs font-bold text-slate-500">(گھر تفویض کریں)</span>
                 </h3>
                 <p className="text-xs text-slate-500 font-mono">{assignHousesModalEngineer.pecNo}</p>
               </div>
@@ -1372,8 +1383,9 @@ export const EngineerManagement = () => {
               {/* Scrollable Form Body */}
               <div className="p-5 md:p-6 overflow-y-auto space-y-4 flex-1">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
-                    Select House from Directory
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    <span>Select House from Directory</span>
+                    <span className="font-semibold text-slate-500 normal-case">(گھر منتخب کریں)</span>
                   </label>
                   <select
                     value={selectedHouseToAssign}
@@ -1397,13 +1409,13 @@ export const EngineerManagement = () => {
                   onClick={() => setAssignHousesModalEngineer(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100 transition cursor-pointer"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
                 >
-                  Assign to Engineer
+                  Assign to Engineer (تفویض کریں)
                 </button>
               </div>
             </form>

@@ -239,17 +239,20 @@ export const HandoverDashboard = () => {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={`${t('manageHandover')} - ${selectedHandover?.project?.case_id}`}
+        title={`${t('manageHandover')}${isRTL ? '' : ' (حوالگی کا انتظام)'} - ${selectedHandover?.project?.case_id}`}
       >
         <div className="space-y-5 text-xs">
           <div>
-            <h3 className="font-bold text-slate-800 mb-2">{t('utilitiesChecklist')}</h3>
+            <h3 className="font-bold text-slate-800 mb-2 flex items-center justify-between">
+              <span>{t('utilitiesChecklist')}</span>
+              {!isRTL && <span className="font-semibold text-slate-500">(بنیادی سہولیات کی فہرست)</span>}
+            </h3>
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { id: 'electricity_connected', label: t('electricity') },
-                { id: 'gas_connected', label: t('gas') },
-                { id: 'water_connected', label: t('water') },
-                { id: 'drainage_connected', label: t('drainage') },
+                { id: 'electricity_connected', label: `${t('electricity')}${isRTL ? '' : ' (بجلی)'}` },
+                { id: 'gas_connected', label: `${t('gas')}${isRTL ? '' : ' (گیس)'}` },
+                { id: 'water_connected', label: `${t('water')}${isRTL ? '' : ' (پانی)'}` },
+                { id: 'drainage_connected', label: `${t('drainage')}${isRTL ? '' : ' (نکاسی آب)'}` },
               ].map((u) => (
                 <label key={u.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
                   <span className="font-semibold text-slate-700">{u.label}</span>
@@ -268,12 +271,15 @@ export const HandoverDashboard = () => {
               disabled={saving}
               className="mt-3 w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl"
             >
-              {t('save')}
+              {t('save')}{isRTL ? '' : ' (محفوظ کریں)'}
             </button>
           </div>
 
           <div className="pt-4 border-t border-slate-100">
-            <h3 className="font-bold text-slate-800 mb-2">{t('dualSignatures')}</h3>
+            <h3 className="font-bold text-slate-800 mb-2 flex items-center justify-between">
+              <span>{t('dualSignatures')}</span>
+              {!isRTL && <span className="font-semibold text-slate-500">(دوہرے دستخط)</span>}
+            </h3>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
@@ -285,7 +291,7 @@ export const HandoverDashboard = () => {
                     : 'bg-white border-blue-200 text-blue-900 hover:bg-blue-50 cursor-pointer'
                 }`}
               >
-                {selectedHandover?.beneficiary_signature ? '✓ Beneficiary Signed' : t('signBeneficiary')}
+                {selectedHandover?.beneficiary_signature ? '✓ Beneficiary Signed (دستخط ہو گئے)' : `${t('signBeneficiary')}${isRTL ? '' : ' (مالک کے دستخط)'}`}
               </button>
 
               <button
@@ -298,7 +304,7 @@ export const HandoverDashboard = () => {
                     : 'bg-white border-teal-200 text-teal-900 hover:bg-teal-50 cursor-pointer'
                 }`}
               >
-                {selectedHandover?.field_engineer_signature ? '✓ Engineer Signed' : t('signEngineer')}
+                {selectedHandover?.field_engineer_signature ? '✓ Engineer Signed (دستخط ہو گئے)' : `${t('signEngineer')}${isRTL ? '' : ' (انجینئر کے دستخط)'}`}
               </button>
             </div>
           </div>

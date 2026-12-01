@@ -289,9 +289,12 @@ export const AIHazardDetection = () => {
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-black text-slate-900">{selectedHazard.hazardName}</h3>
-                <p className="text-xs text-slate-400 font-mono">{selectedHazard.id} • Site: {selectedHazard.houseId}</p>
+              <div className="flex-1 pr-3">
+                <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2">
+                  <span>{selectedHazard.hazardName}</span>
+                  <span className="text-sm font-bold text-slate-500">(خطرے کی تفصیلات)</span>
+                </h3>
+                <p className="text-xs text-slate-400 font-mono">{selectedHazard.id} • Site (مقام): {selectedHazard.houseId}</p>
               </div>
               <button
                 onClick={() => setSelectedHazard(null)}
@@ -307,19 +310,19 @@ export const AIHazardDetection = () => {
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-500">AI Classification Tag:</span>
+                <span className="text-slate-500">AI Classification Tag (AI درجہ بندی):</span>
                 <span className="font-black text-slate-900">{selectedHazard.hazardName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Model Certainty Score:</span>
+                <span className="text-slate-500">Model Certainty Score (ماڈل اعتماد سکور):</span>
                 <span className="font-mono font-black text-emerald-700">{selectedHazard.confidence}%</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">House Location:</span>
+                <span className="text-slate-500">House Location (گھر کا پتہ):</span>
                 <span className="font-bold text-slate-900">{selectedHazard.houseAddress}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Assigned Field Engineer:</span>
+                <span className="text-slate-500">Assigned Field Engineer (متعلقہ انجینئر):</span>
                 <span className="font-bold text-orange-700">{selectedHazard.engineerAssigned}</span>
               </div>
             </div>
@@ -330,7 +333,7 @@ export const AIHazardDetection = () => {
                 onClick={() => setSelectedHazard(null)}
                 className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
               >
-                Close Inspector
+                Close Inspector (بند کریں)
               </button>
             </div>
           </div>

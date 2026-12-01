@@ -469,7 +469,10 @@ export const UserManagement = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200">
             <div className="flex justify-between items-center pb-4 border-b border-slate-100">
-              <h3 className="text-base font-black text-slate-900">Add New User Account</h3>
+              <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2 flex-1 pr-3">
+                <span>Add New User Account</span>
+                <span className="text-sm font-bold text-slate-500">(نیا صارف اکاؤنٹ شامل کریں)</span>
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsAddUserModalOpen(false)}
@@ -488,7 +491,7 @@ export const UserManagement = () => {
             <form onSubmit={handleAddUserSubmit} className="mt-4 space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-black text-slate-600 uppercase">Username</label>
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Username</span><span className="font-semibold text-slate-500 normal-case">(صارف نام)</span></label>
                   <input
                     type="text"
                     required
@@ -499,21 +502,21 @@ export const UserManagement = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-black text-slate-600 uppercase">Role</label>
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Role</span><span className="font-semibold text-slate-500 normal-case">(کردار)</span></label>
                   <select
                     value={newUserForm.role}
                     onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
                     className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
                   >
-                    <option value="ADMIN">Admin (Super Administrator)</option>
-                    <option value="SUB_ADMIN">Sub-Admin</option>
+                    <option value="ADMIN">Admin — Super Administrator (ایڈمن)</option>
+                    <option value="SUB_ADMIN">Sub-Admin (سب ایڈمن)</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-black text-slate-600 uppercase">Email</label>
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Email</span><span className="font-semibold text-slate-500 normal-case">(ای میل)</span></label>
                   <input
                     type="email"
                     required
@@ -524,7 +527,7 @@ export const UserManagement = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-black text-slate-600 uppercase">Phone</label>
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Phone</span><span className="font-semibold text-slate-500 normal-case">(فون)</span></label>
                   <input
                     type="text"
                     placeholder="+92 300 1234567"
@@ -537,7 +540,7 @@ export const UserManagement = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-black text-slate-600 uppercase">Password</label>
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Password</span><span className="font-semibold text-slate-500 normal-case">(پاس ورڈ)</span></label>
                   <div className="relative mt-1">
                     <Lock className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
                     <input
@@ -553,22 +556,22 @@ export const UserManagement = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-black text-slate-600 uppercase">Territory / Division</label>
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Territory / Division</span><span className="font-semibold text-slate-500 normal-case">(علاقہ / ڈویژن)</span></label>
                   <select
                     value={newUserForm.division}
                     onChange={(e) => setNewUserForm({ ...newUserForm, division: e.target.value })}
                     className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
                   >
-                    <option value="All Punjab (Apex HQ)">All Punjab (Apex HQ)</option>
-                    <option value="Lahore">Lahore Division</option>
-                    <option value="Rawalpindi">Rawalpindi Division</option>
-                    <option value="Faisalabad">Faisalabad Division</option>
-                    <option value="Multan">Multan Division</option>
-                    <option value="Gujranwala">Gujranwala Division</option>
-                    <option value="Bahawalpur">Bahawalpur Division</option>
-                    <option value="Sargodha">Sargodha Division</option>
-                    <option value="Sahiwal">Sahiwal Division</option>
-                    <option value="DG Khan">DG Khan Division</option>
+                    <option value="All Punjab (Apex HQ)">All Punjab — Apex HQ (پورا پنجاب)</option>
+                    <option value="Lahore">Lahore Division (لاہور ڈویژن)</option>
+                    <option value="Rawalpindi">Rawalpindi Division (راولپنڈی ڈویژن)</option>
+                    <option value="Faisalabad">Faisalabad Division (فیصل آباد ڈویژن)</option>
+                    <option value="Multan">Multan Division (ملتان ڈویژن)</option>
+                    <option value="Gujranwala">Gujranwala Division (گوجرانوالہ ڈویژن)</option>
+                    <option value="Bahawalpur">Bahawalpur Division (بہاولپور ڈویژن)</option>
+                    <option value="Sargodha">Sargodha Division (سرگودھا ڈویژن)</option>
+                    <option value="Sahiwal">Sahiwal Division (ساہیوال ڈویژن)</option>
+                    <option value="DG Khan">DG Khan Division (ڈی جی خان ڈویژن)</option>
                   </select>
                 </div>
               </div>
@@ -579,13 +582,13 @@ export const UserManagement = () => {
                   onClick={() => setIsAddUserModalOpen(false)}
                   className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 text-xs font-bold text-white bg-[#C2410C] hover:bg-[#9A3412] rounded-xl shadow-xs cursor-pointer"
                 >
-                  Create Account
+                  Create Account (اکاؤنٹ بنائیں)
                 </button>
               </div>
             </form>
@@ -601,7 +604,7 @@ export const UserManagement = () => {
               <div className="flex items-center gap-3">
                 <img src={selectedUserDetail.avatar} alt={selectedUserDetail.name} className="h-12 w-12 rounded-2xl object-cover" />
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">{selectedUserDetail.name}</h3>
+                  <h3 className="text-sm font-black text-slate-900">{selectedUserDetail.name} <span className="font-semibold text-slate-500">(صارف کی تفصیل)</span></h3>
                   <span className="text-xs text-slate-400 font-bold">@{selectedUserDetail.username}</span>
                 </div>
               </div>
@@ -616,23 +619,23 @@ export const UserManagement = () => {
 
             <div className="py-4 space-y-3 text-xs">
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Assigned Role</span>
+                <span className="text-slate-500 font-medium">Assigned Role (تفویض کردہ کردار)</span>
                 <span className="font-bold text-slate-900">{formatRoleLabel(selectedUserDetail.role)}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Email Address</span>
+                <span className="text-slate-500 font-medium">Email Address (ای میل پتہ)</span>
                 <span className="font-bold text-slate-900">{selectedUserDetail.email}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Phone Number</span>
+                <span className="text-slate-500 font-medium">Phone Number (فون نمبر)</span>
                 <span className="font-bold text-slate-900">{selectedUserDetail.phone}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Territory / Division</span>
+                <span className="text-slate-500 font-medium">Territory / Division (علاقہ / ڈویژن)</span>
                 <span className="font-bold text-slate-900">{selectedUserDetail.division}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Account Status</span>
+                <span className="text-slate-500 font-medium">Account Status (اکاؤنٹ کی حیثیت)</span>
                 <span className="font-bold text-emerald-600">{selectedUserDetail.status}</span>
               </div>
             </div>
@@ -643,7 +646,7 @@ export const UserManagement = () => {
                 onClick={() => setSelectedUserDetail(null)}
                 className="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
               >
-                Close
+                Close (بند کریں)
               </button>
             </div>
           </div>

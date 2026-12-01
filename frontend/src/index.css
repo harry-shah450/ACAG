@@ -24,6 +24,27 @@ html, body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Unified Project Typography: Heading 1 & 2 share the exact same size and font; all other text uses one font */
+body, p, span, div, h3, h4, h5, h6, a, button, input, select, textarea, th, td, label, code, pre, .font-mono {
+  font-family: var(--font-sans) !important;
+}
+
+h1, h2 {
+  font-family: var(--font-sans) !important;
+  font-size: 1.25rem !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em;
+}
+
+[dir="rtl"] h1,
+[dir="rtl"] h2 {
+  font-family: var(--font-urdu) !important;
+  font-size: 1.25rem !important;
+  line-height: 1.85 !important;
+  font-weight: 700 !important;
+}
+
 #root {
   overflow-x: hidden;
   width: 100%;
@@ -61,8 +82,9 @@ html, body {
 [dir="rtl"] th,
 [dir="rtl"] input,
 [dir="rtl"] select,
-[dir="rtl"] textarea {
-  font-family: var(--font-urdu);
+[dir="rtl"] textarea,
+[dir="rtl"] .font-mono {
+  font-family: var(--font-urdu) !important;
 }
 
 [dir="rtl"] h1,

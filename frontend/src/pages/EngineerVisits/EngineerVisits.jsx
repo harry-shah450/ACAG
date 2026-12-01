@@ -378,8 +378,9 @@ export const EngineerVisits = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-black text-slate-900">
-                Schedule Field Engineer Visit
+              <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2 flex-1 pr-3">
+                <span>Schedule Field Engineer Visit</span>
+                <span className="text-xs font-bold text-slate-500">(انجینئر کا دورہ طے کریں)</span>
               </h3>
               <button
                 onClick={() => setIsScheduleModalOpen(false)}
@@ -392,8 +393,9 @@ export const EngineerVisits = () => {
             <form onSubmit={handleScheduleSubmit} className="space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Select House
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Select House</span>
+                    <span className="font-semibold text-slate-500 normal-case">(گھر منتخب کریں)</span>
                   </label>
                   <select
                     value={scheduleForm.houseId}
@@ -410,8 +412,9 @@ export const EngineerVisits = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Select Field Engineer
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Select Field Engineer</span>
+                    <span className="font-semibold text-slate-500 normal-case">(انجینئر منتخب کریں)</span>
                   </label>
                   <select
                     value={scheduleForm.engineerId}
@@ -428,8 +431,9 @@ export const EngineerVisits = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Visit Date
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Visit Date</span>
+                    <span className="font-semibold text-slate-500 normal-case">(دورے کی تاریخ)</span>
                   </label>
                   <input
                     type="date"
@@ -441,8 +445,9 @@ export const EngineerVisits = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Visit Time
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Visit Time</span>
+                    <span className="font-semibold text-slate-500 normal-case">(وقت)</span>
                   </label>
                   <input
                     type="text"
@@ -456,25 +461,27 @@ export const EngineerVisits = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Visit Type
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Visit Type</span>
+                  <span className="font-semibold text-slate-500 normal-case">(معائنے کی قسم)</span>
                 </label>
                 <select
                   value={scheduleForm.visitType}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, visitType: e.target.value })}
                   className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600"
                 >
-                  <option value="Construction Inspection">Construction Inspection</option>
-                  <option value="Progress Verification">Progress Verification</option>
-                  <option value="Safety Inspection">Safety Inspection</option>
-                  <option value="Labour Training">Labour Training</option>
-                  <option value="Final Inspection">Final Inspection</option>
+                  <option value="Construction Inspection">Construction Inspection (تعمیراتی معائنہ)</option>
+                  <option value="Progress Verification">Progress Verification (پیش رفت کی تصدیق)</option>
+                  <option value="Safety Inspection">Safety Inspection (حفاظتی معائنہ)</option>
+                  <option value="Labour Training">Labour Training (مزدوروں کی تربیت)</option>
+                  <option value="Final Inspection">Final Inspection (حتمی معائنہ)</option>
                 </select>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Purpose / Focus
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Purpose / Focus</span>
+                  <span className="font-semibold text-slate-500 normal-case">(مقصد)</span>
                 </label>
                 <input
                   type="text"
@@ -486,8 +493,9 @@ export const EngineerVisits = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Engineer Field Notes
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Engineer Field Notes</span>
+                  <span className="font-semibold text-slate-500 normal-case">(انجینئر کے لیے ہدایات)</span>
                 </label>
                 <textarea
                   value={scheduleForm.notes}
@@ -504,13 +512,13 @@ export const EngineerVisits = () => {
                   onClick={() => setIsScheduleModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-md transition"
                 >
-                  Schedule Visit
+                  Schedule Visit (دورہ طے کریں)
                 </button>
               </div>
             </form>
@@ -532,7 +540,7 @@ export const EngineerVisits = () => {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-black text-slate-900">Visit Report: {selectedVisitReport.id}</h2>
+                    <h2 className="text-lg font-black text-slate-900">Visit Report (معائنہ رپورٹ): {selectedVisitReport.id}</h2>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-800">
                       {selectedVisitReport.visitType}
                     </span>
@@ -554,19 +562,19 @@ export const EngineerVisits = () => {
             {/* Visit Details Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Field Engineer</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase">Field Engineer (فیلڈ انجینئر)</span>
                 <div className="font-extrabold text-slate-900 mt-0.5">{selectedVisitReport.engineerName}</div>
               </div>
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Date & Time</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase">Date & Time (تاریخ اور وقت)</span>
                 <div className="font-extrabold text-slate-900 mt-0.5">{selectedVisitReport.visitDate} ({selectedVisitReport.visitTime})</div>
               </div>
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Reported Progress</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase">Reported Progress (پیش رفت)</span>
                 <div className="font-black text-emerald-600 mt-0.5">{selectedVisitReport.progressPctReported}%</div>
               </div>
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-bold uppercase">Workers Present</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase">Workers Present (موجود مزدور)</span>
                 <div className="font-black text-purple-700 mt-0.5">{selectedVisitReport.workersPresent} Workers</div>
               </div>
             </div>
@@ -577,7 +585,7 @@ export const EngineerVisits = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-purple-700" />
-                    <h3 className="text-xs font-black text-purple-950">On-Site Labour Training Conducted</h3>
+                    <h3 className="text-xs font-black text-purple-950">On-Site Labour Training Conducted (مزدوروں کی حفاظتی تربیت)</h3>
                   </div>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-purple-200 text-purple-900">
                     Duration: {selectedVisitReport.trainingProvided.durationMinutes} mins
@@ -598,32 +606,32 @@ export const EngineerVisits = () => {
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="h-4 w-4 text-slate-700" />
-                  <h3 className="text-xs font-black text-slate-900">Safety Compliance Checklist</h3>
+                  <h3 className="text-xs font-black text-slate-900">Safety Compliance Checklist (حفاظتی چیک لسٹ)</h3>
                 </div>
                 {selectedVisitReport.safetyChecklist ? (
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between items-center">
-                      <span>Helmets & Boots Worn:</span>
+                      <span>Helmets & Boots Worn (ہیلمٹ اور جوتے):</span>
                       {selectedVisitReport.safetyChecklist.helmetsWorn ? (
-                        <span className="text-emerald-700 font-bold flex items-center gap-0.5"><Check className="h-3.5 w-3.5" /> Pass</span>
+                        <span className="text-emerald-700 font-bold flex items-center gap-0.5"><Check className="h-3.5 w-3.5" /> Pass (پاس)</span>
                       ) : (
-                        <span className="text-rose-700 font-bold flex items-center gap-0.5"><X className="h-3.5 w-3.5" /> Fail</span>
+                        <span className="text-rose-700 font-bold flex items-center gap-0.5"><X className="h-3.5 w-3.5" /> Fail (فیل)</span>
                       )}
                     </div>
                     <div className="flex justify-between items-center">
-                      <span>Safety Harness at Height:</span>
+                      <span>Safety Harness at Height (حفاظتی بیلٹ):</span>
                       {selectedVisitReport.safetyChecklist.safetyHarness ? (
-                        <span className="text-emerald-700 font-bold flex items-center gap-0.5"><Check className="h-3.5 w-3.5" /> Pass</span>
+                        <span className="text-emerald-700 font-bold flex items-center gap-0.5"><Check className="h-3.5 w-3.5" /> Pass (پاس)</span>
                       ) : (
-                        <span className="text-rose-700 font-bold flex items-center gap-0.5"><X className="h-3.5 w-3.5" /> Fail</span>
+                        <span className="text-rose-700 font-bold flex items-center gap-0.5"><X className="h-3.5 w-3.5" /> Fail (فیل)</span>
                       )}
                     </div>
                     <div className="flex justify-between items-center">
-                      <span>Scaffolding Stability:</span>
+                      <span>Scaffolding Stability (مچان کی مضبوطی):</span>
                       {selectedVisitReport.safetyChecklist.properScaffolding ? (
-                        <span className="text-emerald-700 font-bold flex items-center gap-0.5"><Check className="h-3.5 w-3.5" /> Pass</span>
+                        <span className="text-emerald-700 font-bold flex items-center gap-0.5"><Check className="h-3.5 w-3.5" /> Pass (پاس)</span>
                       ) : (
-                        <span className="text-rose-700 font-bold flex items-center gap-0.5"><X className="h-3.5 w-3.5" /> Fail</span>
+                        <span className="text-rose-700 font-bold flex items-center gap-0.5"><X className="h-3.5 w-3.5" /> Fail (فیل)</span>
                       )}
                     </div>
                   </div>
@@ -636,20 +644,20 @@ export const EngineerVisits = () => {
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
                 <div className="flex items-center gap-2">
                   <CloudSun className="h-4 w-4 text-slate-700" />
-                  <h3 className="text-xs font-black text-slate-900">Site Environmental Conditions</h3>
+                  <h3 className="text-xs font-black text-slate-900">Site Environmental Conditions (ماحولیاتی صورتحال)</h3>
                 </div>
                 {selectedVisitReport.environmentalConditions ? (
                   <div className="space-y-1 text-xs text-slate-700">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Temperature:</span>
+                      <span className="text-slate-500">Temperature (درجہ حرارت):</span>
                       <span className="font-bold">{selectedVisitReport.environmentalConditions.temperature}°C</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Humidity / Wind:</span>
+                      <span className="text-slate-500">Humidity / Wind (نمی / ہوا):</span>
                       <span className="font-bold">{selectedVisitReport.environmentalConditions.humidity} • {selectedVisitReport.environmentalConditions.windSpeed}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Rainfall Risk:</span>
+                      <span className="text-slate-500">Rainfall Risk (بارش کا خطرہ):</span>
                       <span className="font-bold text-amber-800">{selectedVisitReport.environmentalConditions.rainRisk}</span>
                     </div>
                   </div>
@@ -679,7 +687,7 @@ export const EngineerVisits = () => {
 
             {/* Photos & Engineer Remarks */}
             <div className="space-y-3">
-              <h3 className="text-xs font-black text-slate-900">Field Evidence Photos & Remarks</h3>
+              <h3 className="text-xs font-black text-slate-900">Field Evidence Photos & Remarks (تصاویر اور ریمارکس)</h3>
               <div className="grid grid-cols-2 gap-3">
                 {selectedVisitReport.photos?.map((photo, i) => (
                   <div key={i} className="rounded-xl overflow-hidden border border-slate-200 h-40">
@@ -688,7 +696,7 @@ export const EngineerVisits = () => {
                 ))}
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-800">
-                <strong className="text-slate-900 block mb-1">Engineer Remarks:</strong>
+                <strong className="text-slate-900 block mb-1">Engineer Remarks (انجینئر کے ریمارکس):</strong>
                 {selectedVisitReport.engineerRemarks || 'No additional remarks entered.'}
               </div>
             </div>
@@ -701,7 +709,7 @@ export const EngineerVisits = () => {
                   onClick={() => setSelectedVisitReport(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
                 >
-                  Close
+                  Close (بند کریں)
                 </button>
 
                 <button
@@ -711,7 +719,7 @@ export const EngineerVisits = () => {
                   title="Download verified official site inspection certificate PDF with stamps"
                 >
                   <Download className="h-3.5 w-3.5 text-orange-600" />
-                  <span>Download Certificate (PDF)</span>
+                  <span>Download Certificate (سرٹیفکیٹ ڈاؤن لوڈ کریں)</span>
                 </button>
               </div>
 
@@ -722,7 +730,7 @@ export const EngineerVisits = () => {
                   className="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Request Re-Inspection</span>
+                  <span>Request Re-Inspection (دوبارہ معائنہ)</span>
                 </button>
 
                 {!selectedVisitReport.adminApproved && (
@@ -735,7 +743,7 @@ export const EngineerVisits = () => {
                     className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5" />
-                    <span>Approve Inspection Report</span>
+                    <span>Approve Inspection Report (رپورٹ منظور کریں)</span>
                   </button>
                 )}
               </div>
@@ -751,8 +759,9 @@ export const EngineerVisits = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-black text-rose-700">
-                Request Re-Inspection: {reInspectionModalVisit.id}
+              <h3 className="text-sm font-black text-rose-700 flex items-center justify-between gap-2 flex-1 pr-3">
+                <span>Request Re-Inspection: {reInspectionModalVisit.id}</span>
+                <span className="text-xs font-bold">(دوبارہ معائنے کی درخواست)</span>
               </h3>
               <button
                 onClick={() => setReInspectionModalVisit(null)}
@@ -764,8 +773,9 @@ export const EngineerVisits = () => {
 
             <form onSubmit={handleReInspectionSubmit} className="space-y-4">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
-                  Reason for Re-Inspection / Non-Compliance
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <span>Reason for Re-Inspection / Non-Compliance</span>
+                  <span className="font-semibold text-slate-500 normal-case">(دوبارہ معائنے کی وجہ)</span>
                 </label>
                 <textarea
                   value={reInspectionReason}
@@ -783,13 +793,13 @@ export const EngineerVisits = () => {
                   onClick={() => setReInspectionModalVisit(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md transition"
                 >
-                  Send Re-Inspection Order
+                  Send Re-Inspection Order (حکم بھیجیں)
                 </button>
               </div>
             </form>

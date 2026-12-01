@@ -1143,19 +1143,19 @@ export const HousesManagement = () => {
             {/* Quick KPI Overview Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-black uppercase">Owner</span>
+                <span className="text-[10px] text-slate-400 font-black uppercase">Owner (مالک)</span>
                 <div className="text-xs font-black text-slate-900 mt-0.5">{selectedHouse.ownerName}</div>
                 <div className="text-[10px] text-slate-500 font-mono">{selectedHouse.ownerCnic}</div>
               </div>
 
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-black uppercase">Stage & Progress</span>
+                <span className="text-[10px] text-slate-400 font-black uppercase">Stage & Progress (مرحلہ اور پیش رفت)</span>
                 <div className="text-xs font-black text-slate-900 mt-0.5">{selectedHouse.stage}</div>
                 <div className="text-[10px] text-emerald-600 font-bold">{selectedHouse.progressPct}% Completed</div>
               </div>
 
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-black uppercase">Loan Disbursed</span>
+                <span className="text-[10px] text-slate-400 font-black uppercase">Loan Disbursed (جاری کردہ قرض)</span>
                 <div className="text-xs font-black text-slate-900 mt-0.5">
                   PKR {(selectedHouse.loanDisbursed / 1000).toLocaleString()}k
                 </div>
@@ -1163,7 +1163,7 @@ export const HousesManagement = () => {
               </div>
 
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 font-black uppercase">Assigned Engineer</span>
+                <span className="text-[10px] text-slate-400 font-black uppercase">Assigned Engineer (متعلقہ انجینئر)</span>
                 <div className="text-xs font-black text-slate-900 mt-0.5 truncate">{selectedHouse.engineerName}</div>
                 <div className="text-[10px] text-orange-700 font-bold">Field Incharge</div>
               </div>
@@ -1184,22 +1184,22 @@ export const HousesManagement = () => {
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col justify-between">
                 <div>
-                  <h3 className="text-xs font-black text-slate-900 mb-2">Location & Coordinates</h3>
+                  <h3 className="text-xs font-black text-slate-900 mb-2">Location & Coordinates (مقام اور نقاط)</h3>
                   <div className="space-y-1.5 text-xs text-slate-700">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Division / District:</span>
+                      <span className="text-slate-500">Division / District (ڈویژن / ضلع):</span>
                       <span className="font-bold">{selectedHouse.division} / {selectedHouse.district}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Tehsil:</span>
+                      <span className="text-slate-500">Tehsil (تحصیل):</span>
                       <span className="font-bold">{selectedHouse.tehsil}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">GPS Coordinates:</span>
+                      <span className="text-slate-500">GPS Coordinates (جی پی ایس نقاط):</span>
                       <span className="font-mono font-bold text-orange-800">{selectedHouse.lat}, {selectedHouse.lng}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Weather & Env Risk:</span>
+                      <span className="text-slate-500">Weather & Env Risk (موسم اور خطرہ):</span>
                       <span className="font-bold text-amber-800">{selectedHouse.weather} ({selectedHouse.temperature}°C) • Risk: {selectedHouse.environmentalRisk}</span>
                     </div>
                   </div>
@@ -1213,7 +1213,7 @@ export const HousesManagement = () => {
                     }}
                     className="w-full py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-extrabold text-xs rounded-xl transition"
                   >
-                    View on Full GIS Map
+                    View on Full GIS Map (مکمل جی آئی ایس نقشہ دیکھیں)
                   </button>
                 </div>
               </div>
@@ -1222,7 +1222,7 @@ export const HousesManagement = () => {
             {/* Workers & Labour Training Section */}
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-black text-slate-900">Assigned Labour & Safety Training</h3>
+                <h3 className="text-xs font-black text-slate-900">Assigned Labour & Safety Training (مزدور اور حفاظتی تربیت)</h3>
                 <span className="text-[11px] font-bold text-purple-700">
                   {selectedHouse.trainedWorkersCount} of {selectedHouse.workersCount} Workers Trained
                 </span>
@@ -1239,7 +1239,7 @@ export const HousesManagement = () => {
                 onClick={() => setSelectedHouse(null)}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
               >
-                Close
+                Close (بند کریں)
               </button>
 
               <button
@@ -1255,7 +1255,7 @@ export const HousesManagement = () => {
                 }}
                 className="px-4 py-2 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-xs font-bold hover:bg-orange-100 transition cursor-pointer"
               >
-                Schedule Visit
+                Schedule Visit (دورہ طے کریں)
               </button>
 
               {selectedHouse.status === 'Pending' && (
@@ -1267,7 +1267,7 @@ export const HousesManagement = () => {
                   }}
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
                 >
-                  Approve Application
+                  Approve Application (درخواست منظور کریں)
                 </button>
               )}
             </div>
@@ -1282,8 +1282,9 @@ export const HousesManagement = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-black text-slate-900">
-                Assign Field Engineer to {assignEngineerModalHouse.id}
+              <h3 className="text-sm font-black text-slate-900 flex items-center justify-between gap-2 flex-1 pr-3">
+                <span>Assign Field Engineer to {assignEngineerModalHouse.id}</span>
+                <span className="text-xs font-bold text-slate-500">(انجینئر تفویض کریں)</span>
               </h3>
               <button
                 onClick={() => setAssignEngineerModalHouse(null)}
@@ -1295,8 +1296,9 @@ export const HousesManagement = () => {
 
             <form onSubmit={handleAssignEngineerSubmit} className="space-y-4">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
-                  Select Field Engineer (PEC Registered)
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <span>Select Field Engineer (PEC Registered)</span>
+                  <span className="font-semibold text-slate-500 normal-case">(انجینئر منتخب کریں)</span>
                 </label>
                 <select
                   value={selectedEngineerId}
@@ -1304,7 +1306,7 @@ export const HousesManagement = () => {
                   required
                   className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800 font-bold"
                 >
-                  <option value="">Select Engineer</option>
+                  <option value="">Select Engineer (انجینئر منتخب کریں)</option>
                   {engineers.map((eng) => (
                     <option key={eng.id} value={eng.id}>
                       {eng.name} ({eng.assignedDivision} • {eng.assignedHousesCount} Houses)
@@ -1314,9 +1316,9 @@ export const HousesManagement = () => {
               </div>
 
               <div className="p-3 bg-orange-50 rounded-xl border border-orange-100 text-[11px] text-orange-950 space-y-1">
-                <div className="font-bold">House Details:</div>
-                <div>Owner: {assignEngineerModalHouse.ownerName}</div>
-                <div>Location: {assignEngineerModalHouse.address}</div>
+                <div className="font-bold">House Details (گھر کی تفصیلات):</div>
+                <div>Owner (مالک): {assignEngineerModalHouse.ownerName}</div>
+                <div>Location (مقام): {assignEngineerModalHouse.address}</div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -1325,13 +1327,13 @@ export const HousesManagement = () => {
                   onClick={() => setAssignEngineerModalHouse(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-md transition"
                 >
-                  Confirm Assignment
+                  Confirm Assignment (تفویض کی تصدیق کریں)
                 </button>
               </div>
             </form>
@@ -1346,8 +1348,9 @@ export const HousesManagement = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-black text-rose-700">
-                Reject Application: {rejectModalHouse.id}
+              <h3 className="text-sm font-black text-rose-700 flex items-center justify-between gap-2 flex-1 pr-3">
+                <span>Reject Application: {rejectModalHouse.id}</span>
+                <span className="text-xs font-bold">(درخواست مسترد کریں)</span>
               </h3>
               <button
                 onClick={() => setRejectModalHouse(null)}
@@ -1359,8 +1362,9 @@ export const HousesManagement = () => {
 
             <form onSubmit={handleRejectSubmit} className="space-y-4">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1.5">
-                  Rejection Reason / Remarks
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <span>Rejection Reason / Remarks</span>
+                  <span className="font-semibold text-slate-500 normal-case">(مسترد کرنے کی وجہ)</span>
                 </label>
                 <textarea
                   value={rejectReason}
@@ -1378,13 +1382,13 @@ export const HousesManagement = () => {
                   onClick={() => setRejectModalHouse(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md transition"
                 >
-                  Confirm Rejection
+                  Confirm Rejection (مسترد کرنے کی تصدیق)
                 </button>
               </div>
             </form>
@@ -1399,11 +1403,12 @@ export const HousesManagement = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-sm font-black text-slate-900">
-                  Schedule Engineer Inspection
+              <div className="flex-1 pr-3">
+                <h3 className="text-sm font-black text-slate-900 flex items-center justify-between gap-2">
+                  <span>Schedule Engineer Inspection</span>
+                  <span className="text-xs font-bold text-slate-500">(انجینئر کا معائنہ طے کریں)</span>
                 </h3>
-                <p className="text-[11px] text-slate-500">House: {scheduleModalHouse.id} ({scheduleModalHouse.ownerName})</p>
+                <p className="text-[11px] text-slate-500">House (گھر): {scheduleModalHouse.id} ({scheduleModalHouse.ownerName})</p>
               </div>
               <button
                 onClick={() => setScheduleModalHouse(null)}
@@ -1416,8 +1421,9 @@ export const HousesManagement = () => {
             <form onSubmit={handleScheduleSubmit} className="space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Select Engineer
+                  <label className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Select Engineer</span>
+                    <span className="font-semibold text-slate-500 normal-case">(انجینئر منتخب کریں)</span>
                   </label>
                   <select
                     value={visitScheduleForm.engineerId}
@@ -1434,25 +1440,27 @@ export const HousesManagement = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Visit Type
+                  <label className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Visit Type</span>
+                    <span className="font-semibold text-slate-500 normal-case">(معائنے کی قسم)</span>
                   </label>
                   <select
                     value={visitScheduleForm.visitType}
                     onChange={(e) => setVisitScheduleForm({ ...visitScheduleForm, visitType: e.target.value })}
                     className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600"
                   >
-                    <option value="Construction Inspection">Construction Inspection</option>
-                    <option value="Progress Verification">Progress Verification</option>
-                    <option value="Safety Inspection">Safety Inspection</option>
-                    <option value="Labour Training">Labour Training</option>
-                    <option value="Final Inspection">Final Inspection</option>
+                    <option value="Construction Inspection">Construction Inspection (تعمیراتی معائنہ)</option>
+                    <option value="Progress Verification">Progress Verification (پیش رفت کی تصدیق)</option>
+                    <option value="Safety Inspection">Safety Inspection (حفاظتی معائنہ)</option>
+                    <option value="Labour Training">Labour Training (مزدوروں کی تربیت)</option>
+                    <option value="Final Inspection">Final Inspection (حتمی معائنہ)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Visit Date
+                  <label className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Visit Date</span>
+                    <span className="font-semibold text-slate-500 normal-case">(تاریخ)</span>
                   </label>
                   <input
                     type="date"
@@ -1464,8 +1472,9 @@ export const HousesManagement = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Visit Time
+                  <label className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Visit Time</span>
+                    <span className="font-semibold text-slate-500 normal-case">(وقت)</span>
                   </label>
                   <input
                     type="text"
@@ -1479,8 +1488,9 @@ export const HousesManagement = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Purpose / Focus Area
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Purpose / Focus Area</span>
+                  <span className="font-semibold text-slate-500 normal-case">(مقصد)</span>
                 </label>
                 <input
                   type="text"
@@ -1492,8 +1502,9 @@ export const HousesManagement = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Special Notes for Engineer
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Special Notes for Engineer</span>
+                  <span className="font-semibold text-slate-500 normal-case">(انجینئر کے لیے خصوصی ہدایات)</span>
                 </label>
                 <textarea
                   value={visitScheduleForm.notes}
@@ -1510,13 +1521,13 @@ export const HousesManagement = () => {
                   onClick={() => setScheduleModalHouse(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-md transition"
                 >
-                  Schedule Visit
+                  Schedule Visit (دورہ طے کریں)
                 </button>
               </div>
             </form>
@@ -1537,10 +1548,10 @@ export const HousesManagement = () => {
                 </div>
                 <div>
                   <h2 className="text-base font-black text-slate-900">
-                    Schedule Ghar Re-Visit & Audit
+                    Schedule Ghar Re-Visit & Audit (گھر کا دوبارہ معائنہ طے کریں)
                   </h2>
                   <p className="text-xs text-purple-700 font-bold">
-                    House: {reVisitModalHouse.id} ({reVisitModalHouse.ownerName})
+                    House (گھر): {reVisitModalHouse.id} ({reVisitModalHouse.ownerName})
                   </p>
                 </div>
               </div>
@@ -1561,8 +1572,9 @@ export const HousesManagement = () => {
 
             <form onSubmit={handleReVisitSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Assign Field Engineer
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Assign Field Engineer</span>
+                  <span className="font-semibold text-slate-500 normal-case">(فیلڈ انجینئر تفویض کریں)</span>
                 </label>
                 <select
                   value={reVisitForm.engineerId}
@@ -1580,8 +1592,9 @@ export const HousesManagement = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Re-Visit Date
+                  <label className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Re-Visit Date</span>
+                    <span className="font-semibold text-slate-500 normal-case">(دوبارہ معائنے کی تاریخ)</span>
                   </label>
                   <input
                     type="date"
@@ -1593,8 +1606,9 @@ export const HousesManagement = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Re-Visit Time
+                  <label className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Re-Visit Time</span>
+                    <span className="font-semibold text-slate-500 normal-case">(وقت)</span>
                   </label>
                   <input
                     type="text"
@@ -1608,8 +1622,9 @@ export const HousesManagement = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Defect Rectification Checklist / Reason
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Defect Rectification Checklist / Reason</span>
+                  <span className="font-semibold text-slate-500 normal-case">(اصلاح کی وجہ / تفصیل)</span>
                 </label>
                 <textarea
                   value={reVisitForm.reason}
@@ -1627,14 +1642,14 @@ export const HousesManagement = () => {
                   onClick={() => setReVisitModalHouse(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-xs font-extrabold shadow-md transition flex items-center gap-1.5"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Confirm Re-Visit Schedule</span>
+                  <span>Confirm Re-Visit Schedule (دوبارہ معائنے کی تصدیق)</span>
                 </button>
               </div>
             </form>
@@ -1657,7 +1672,7 @@ export const HousesManagement = () => {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base sm:text-lg font-black tracking-tight">
-                      Add New House Record
+                      Add New House Record (نیا گھر شامل کریں)
                     </h2>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
                       <Sparkles className="h-3 w-3 text-emerald-400" />
@@ -1682,11 +1697,11 @@ export const HousesManagement = () => {
             {/* Step / Section Navigation Tabs */}
             <div className="flex items-center gap-1 p-2 bg-slate-50 border-b border-slate-200 overflow-x-auto shrink-0 text-xs font-bold">
               {[
-                { id: 'BASIC', label: '1. Owner Info', icon: Users },
-                { id: 'SPECS', label: '2. Physical Specs', icon: Building2 },
-                { id: 'LOCATION', label: '3. Location & GIS', icon: MapPin },
-                { id: 'CONSTRUCTION', label: '4. Stage & Engineer', icon: HardHat },
-                { id: 'FINANCE', label: '5. Loan & Safety', icon: CreditCard },
+                { id: 'BASIC', label: '1. Owner Info (مالک کی معلومات)', icon: Users },
+                { id: 'SPECS', label: '2. Physical Specs (بنیادی تفصیلات)', icon: Building2 },
+                { id: 'LOCATION', label: '3. Location & GIS (مقام اور جی آئی ایس)', icon: MapPin },
+                { id: 'CONSTRUCTION', label: '4. Stage & Engineer (مرحلہ اور انجینئر)', icon: HardHat },
+                { id: 'FINANCE', label: '5. Loan & Safety (قرض اور حفاظت)', icon: CreditCard },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const isActive = addHouseTab === tab.id;
@@ -1741,8 +1756,9 @@ export const HousesManagement = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                     {/* Owner Name */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Owner / Beneficiary Name <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Owner / Beneficiary Name <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(مالک کا نام)</span>
                       </label>
                       <input
                         type="text"
@@ -1761,8 +1777,9 @@ export const HousesManagement = () => {
 
                     {/* Owner CNIC */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Owner CNIC Number <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Owner CNIC Number <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(شناختی کارڈ نمبر)</span>
                       </label>
                       <input
                         type="text"
@@ -1779,8 +1796,9 @@ export const HousesManagement = () => {
 
                     {/* Phone Number */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Contact / Mobile Number <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Contact / Mobile Number <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(موبائل نمبر)</span>
                       </label>
                       <input
                         type="text"
@@ -1799,8 +1817,9 @@ export const HousesManagement = () => {
 
                     {/* Email */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Email Address (Optional)
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Email Address (Optional)</span>
+                        <span className="font-semibold text-slate-500 normal-case">(ای میل پتہ)</span>
                       </label>
                       <input
                         type="email"
@@ -1813,8 +1832,9 @@ export const HousesManagement = () => {
 
                     {/* Division */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Administrative Division <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Administrative Division <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(ڈویژن)</span>
                       </label>
                       <select
                         value={addHouseForm.division}
@@ -1829,8 +1849,9 @@ export const HousesManagement = () => {
 
                     {/* District */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        District (Punjab) <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>District (Punjab) <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(ضلع)</span>
                       </label>
                       <select
                         value={addHouseForm.district}
@@ -1845,8 +1866,9 @@ export const HousesManagement = () => {
 
                     {/* Tehsil */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Tehsil
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Tehsil</span>
+                        <span className="font-semibold text-slate-500 normal-case">(تحصیل)</span>
                       </label>
                       <input
                         type="text"
@@ -1859,8 +1881,9 @@ export const HousesManagement = () => {
 
                     {/* Union Council */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Union Council (UC)
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Union Council (UC)</span>
+                        <span className="font-semibold text-slate-500 normal-case">(یونین کونسل)</span>
                       </label>
                       <input
                         type="text"
@@ -1874,8 +1897,9 @@ export const HousesManagement = () => {
 
                   {/* Complete Address */}
                   <div>
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                      Complete Property / Street Address <span className="text-rose-500">*</span>
+                    <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                      <span>Complete Property / Street Address <span className="text-rose-500">*</span></span>
+                      <span className="font-semibold text-slate-500 normal-case">(مکمل پتہ)</span>
                     </label>
                     <textarea
                       value={addHouseForm.address}
@@ -1905,8 +1929,9 @@ export const HousesManagement = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
                     {/* Plot Size (Marla) */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Plot Size (Marla) <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Plot Size (Marla) <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(پلاٹ کا رقبہ)</span>
                       </label>
                       <input
                         type="number"
@@ -1936,8 +1961,9 @@ export const HousesManagement = () => {
 
                     {/* Covered Area (Sq Ft) */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Covered Area (Sq Ft) <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Covered Area (Sq Ft) <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(تعمیر شدہ رقبہ)</span>
                       </label>
                       <input
                         type="number"
@@ -1953,40 +1979,43 @@ export const HousesManagement = () => {
 
                     {/* Floors */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Number of Floors
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Number of Floors</span>
+                        <span className="font-semibold text-slate-500 normal-case">(منزلیں)</span>
                       </label>
                       <select
                         value={addHouseForm.floors}
                         onChange={(e) => setAddHouseForm({ ...addHouseForm, floors: Number(e.target.value) })}
                         className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:bg-white focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
                       >
-                        <option value={1}>Single Storey (Ground Floor)</option>
-                        <option value={2}>Double Storey (G + 1)</option>
-                        <option value={3}>Triple Storey (G + 2)</option>
+                        <option value={1}>Single Storey — Ground (ایک منزل)</option>
+                        <option value={2}>Double Storey — G+1 (دو منزلہ)</option>
+                        <option value={3}>Triple Storey — G+2 (تین منزلہ)</option>
                       </select>
                     </div>
 
                     {/* Project / Property Type */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Site Initial Status
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Site Initial Status</span>
+                        <span className="font-semibold text-slate-500 normal-case">(ابتدائی حیثیت)</span>
                       </label>
                       <select
                         value={addHouseForm.projectType}
                         onChange={(e) => setAddHouseForm({ ...addHouseForm, projectType: e.target.value })}
                         className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:bg-white focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600"
                       >
-                        <option value="UNDER_CONSTRUCTION">Under Construction</option>
-                        <option value="VACANT_PLOT">Vacant Plot (New Construction)</option>
-                        <option value="COMPLETED_HOME">Completed Home</option>
+                        <option value="UNDER_CONSTRUCTION">Under Construction (زیر تعمیر)</option>
+                        <option value="VACANT_PLOT">Vacant Plot (خالی پلاٹ)</option>
+                        <option value="COMPLETED_HOME">Completed Home (مکمل گھر)</option>
                       </select>
                     </div>
 
                     {/* Construction Start Date */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Construction Start Date
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Construction Start Date</span>
+                        <span className="font-semibold text-slate-500 normal-case">(شروع کی تاریخ)</span>
                       </label>
                       <input
                         type="date"
@@ -1998,8 +2027,9 @@ export const HousesManagement = () => {
 
                     {/* Expected Completion Date */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Expected Completion Date
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Expected Completion Date</span>
+                        <span className="font-semibold text-slate-500 normal-case">(متوقع تکمیل)</span>
                       </label>
                       <input
                         type="date"
@@ -2031,7 +2061,7 @@ export const HousesManagement = () => {
                         className="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold hover:bg-blue-100 transition flex items-center gap-1 cursor-pointer"
                       >
                         <Compass className="h-3.5 w-3.5" />
-                        <span>Detect Live GPS</span>
+                        <span>Detect Live GPS (لائیو جی پی ایس)</span>
                       </button>
                       <button
                         type="button"
@@ -2039,7 +2069,7 @@ export const HousesManagement = () => {
                         className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 transition flex items-center gap-1 cursor-pointer"
                       >
                         <MapPin className="h-3.5 w-3.5" />
-                        <span>Set District Center</span>
+                        <span>Set District Center (ضلع کا مرکز)</span>
                       </button>
                     </div>
                   </div>
@@ -2047,8 +2077,9 @@ export const HousesManagement = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                     {/* Latitude */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Latitude Coordinate (-90 to +90) <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Latitude Coordinate <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(عرض بلد)</span>
                       </label>
                       <input
                         type="number"
@@ -2070,8 +2101,9 @@ export const HousesManagement = () => {
 
                     {/* Longitude */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Longitude Coordinate (-180 to +180) <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Longitude Coordinate <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(طول بلد)</span>
                       </label>
                       <input
                         type="number"
@@ -2128,8 +2160,9 @@ export const HousesManagement = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                     {/* Assigned Engineer */}
                     <div className="sm:col-span-2">
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Assigned Field Engineer <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Assigned Field Engineer <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(فیلڈ انجینئر)</span>
                       </label>
                       <select
                         value={addHouseForm.engineerId}
@@ -2147,8 +2180,9 @@ export const HousesManagement = () => {
 
                     {/* Current Construction Stage */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Current Construction Stage (ACAG 15 Milestones) <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Current Construction Stage <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(تعمیر کا مرحلہ)</span>
                       </label>
                       <select
                         value={addHouseForm.stage}
@@ -2175,8 +2209,9 @@ export const HousesManagement = () => {
 
                     {/* Overall House Status */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Overall House Status <span className="text-rose-500">*</span>
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Overall House Status <span className="text-rose-500">*</span></span>
+                        <span className="font-semibold text-slate-500 normal-case">(گھر کی مجموعی حیثیت)</span>
                       </label>
                       <select
                         value={addHouseForm.status}
@@ -2215,8 +2250,9 @@ export const HousesManagement = () => {
 
                     {/* Stage Start Date */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Stage Start Date
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Stage Start Date</span>
+                        <span className="font-semibold text-slate-500 normal-case">(مرحلے کے آغاز کی تاریخ)</span>
                       </label>
                       <input
                         type="date"
@@ -2228,8 +2264,9 @@ export const HousesManagement = () => {
 
                     {/* Next Inspection Date */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Next Scheduled Inspection Date
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Next Scheduled Inspection Date</span>
+                        <span className="font-semibold text-slate-500 normal-case">(اگلے معائنے کی تاریخ)</span>
                       </label>
                       <input
                         type="date"
@@ -2258,8 +2295,9 @@ export const HousesManagement = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
                     {/* Loan Status */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Loan Status
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Loan Status</span>
+                        <span className="font-semibold text-slate-500 normal-case">(قرض کی حیثیت)</span>
                       </label>
                       <select
                         value={addHouseForm.loanStatus}
@@ -2274,8 +2312,9 @@ export const HousesManagement = () => {
 
                     {/* Approved Loan Amount (PKR) */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Approved Loan Amount (PKR)
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Approved Loan Amount (PKR)</span>
+                        <span className="font-semibold text-slate-500 normal-case">(منظور شدہ رقم)</span>
                       </label>
                       <input
                         type="number"
@@ -2289,8 +2328,9 @@ export const HousesManagement = () => {
 
                     {/* Disbursed Amount (PKR) */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Disbursed Loan Amount (PKR)
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Disbursed Loan Amount (PKR)</span>
+                        <span className="font-semibold text-slate-500 normal-case">(جاری کردہ رقم)</span>
                       </label>
                       <input
                         type="number"
@@ -2304,8 +2344,9 @@ export const HousesManagement = () => {
 
                     {/* Remaining Loan Balance (Calculated) */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Remaining Loan Balance (PKR)
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Remaining Loan Balance</span>
+                        <span className="font-semibold text-slate-500 normal-case">(باقی قرض)</span>
                       </label>
                       <div className="px-3 py-2 text-xs bg-emerald-50 border border-emerald-200 rounded-xl font-mono font-black text-emerald-800">
                         PKR {Math.max(0, Number(addHouseForm.loanApproved || 0) - Number(addHouseForm.loanDisbursed || 0)).toLocaleString()}
@@ -2314,8 +2355,9 @@ export const HousesManagement = () => {
 
                     {/* Loan Application Date */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Loan Application Date
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Loan Application Date</span>
+                        <span className="font-semibold text-slate-500 normal-case">(درخواست کی تاریخ)</span>
                       </label>
                       <input
                         type="date"
@@ -2327,8 +2369,9 @@ export const HousesManagement = () => {
 
                     {/* Safety Status */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Site Safety Condition
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Site Safety Condition</span>
+                        <span className="font-semibold text-slate-500 normal-case">(حفاظتی حالت)</span>
                       </label>
                       <select
                         value={addHouseForm.safetyStatus}
@@ -2343,8 +2386,9 @@ export const HousesManagement = () => {
 
                     {/* Open Safety Issues */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Open Safety Issues Count
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Open Safety Issues Count</span>
+                        <span className="font-semibold text-slate-500 normal-case">(زیر التوا حفاظتی مسائل)</span>
                       </label>
                       <input
                         type="number"
@@ -2358,8 +2402,9 @@ export const HousesManagement = () => {
 
                     {/* Last Safety Inspection Date */}
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Last Safety Inspection Date
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Last Safety Inspection Date</span>
+                        <span className="font-semibold text-slate-500 normal-case">(آخری حفاظتی معائنہ)</span>
                       </label>
                       <input
                         type="date"
@@ -2373,8 +2418,9 @@ export const HousesManagement = () => {
                   {/* Safety & General Remarks */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        Safety Remarks / HSE Checklist Notes
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>Safety Remarks / HSE Notes</span>
+                        <span className="font-semibold text-slate-500 normal-case">(حفاظتی ریمارکس)</span>
                       </label>
                       <textarea
                         value={addHouseForm.safetyRemarks}
@@ -2386,8 +2432,9 @@ export const HousesManagement = () => {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                        General Inspection / Admin Remarks
+                      <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                        <span>General Admin Remarks</span>
+                        <span className="font-semibold text-slate-500 normal-case">(عمومی ریمارکس)</span>
                       </label>
                       <textarea
                         value={addHouseForm.remarks}
@@ -2415,7 +2462,7 @@ export const HousesManagement = () => {
                       }}
                       className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
                     >
-                      ← Back
+                      ← Back (واپس)
                     </button>
                   )}
 
@@ -2430,7 +2477,7 @@ export const HousesManagement = () => {
                       }}
                       className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200 transition cursor-pointer"
                     >
-                      Next Step →
+                      Next Step (اگلا مرحلہ) →
                     </button>
                   )}
                 </div>
@@ -2441,7 +2488,7 @@ export const HousesManagement = () => {
                     onClick={() => setIsAddHouseModalOpen(false)}
                     className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
                   >
-                    Cancel
+                    Cancel (منسوخ کریں)
                   </button>
 
                   <button
@@ -2454,12 +2501,12 @@ export const HousesManagement = () => {
                     {isSubmitting ? (
                       <>
                         <div className="h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Saving House to Database...</span>
+                        <span>Saving House (محفوظ ہو رہا ہے)...</span>
                       </>
                     ) : (
                       <>
                         <CheckCircle className="h-4 w-4" />
-                        <span>Save House to Database</span>
+                        <span>Save House to Database (گھر محفوظ کریں)</span>
                       </>
                     )}
                   </button>
@@ -2484,7 +2531,7 @@ export const HousesManagement = () => {
                 </div>
                 <div>
                   <h2 className="text-base sm:text-lg font-black tracking-tight flex items-center gap-2">
-                    <span>Bulk House Upload (Excel / CSV)</span>
+                    <span>Bulk House Upload — Excel / CSV (ایکسل / سی ایس وی سے گھر اپ لوڈ کریں)</span>
                     <span className="text-[10px] uppercase font-extrabold bg-blue-500/40 text-blue-100 px-2 py-0.5 rounded-full border border-blue-400/30">
                       Auto-ID Generation
                     </span>
@@ -2503,7 +2550,7 @@ export const HousesManagement = () => {
                   title="Download CSV / Excel template"
                 >
                   <FileDown className="h-4 w-4 text-blue-200" />
-                  <span className="hidden sm:inline">Download Template</span>
+                  <span className="hidden sm:inline">Download Template (نمونہ ڈاؤن لوڈ)</span>
                 </button>
 
                 <button
@@ -2955,7 +3002,7 @@ export const HousesManagement = () => {
                       }}
                       className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
                     >
-                      Cancel
+                      Cancel (منسوخ کریں)
                     </button>
                   </div>
 
@@ -2973,13 +3020,13 @@ export const HousesManagement = () => {
                       {isImporting ? (
                         <>
                           <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          <span>Importing Records to Database...</span>
+                          <span>Importing Records (درآمد ہو رہا ہے)...</span>
                         </>
                       ) : (
                         <>
                           <Sparkles className="h-4 w-4" />
                           <span>
-                            Start Bulk Import ({parsedRows.filter((r) => r.isValid).length} Valid Records)
+                            Start Bulk Import (اپ لوڈ شروع کریں) ({parsedRows.filter((r) => r.isValid).length})
                           </span>
                         </>
                       )}

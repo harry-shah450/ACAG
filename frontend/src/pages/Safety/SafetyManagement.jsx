@@ -425,11 +425,12 @@ export const SafetyManagement = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-black text-slate-900">
-                  Log Safety Incident / Defect
+              <div className="flex-1 pr-3">
+                <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2">
+                  <span>Log Safety Incident / Defect</span>
+                  <span className="text-sm font-bold text-slate-500">(حفاظتی خرابی / واقعہ درج کریں)</span>
                 </h3>
-                <p className="text-xs text-slate-500">Field HSE Non-Compliance Record</p>
+                <p className="text-xs text-slate-500">Field HSE Non-Compliance Record (سائٹ حفاظتی خلاف ورزی کا ریکارڈ)</p>
               </div>
               <button
                 onClick={() => setIsLogViolationModalOpen(false)}
@@ -442,8 +443,9 @@ export const SafetyManagement = () => {
             <form onSubmit={handleLogViolationSubmit} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Select House Site
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Select House Site</span>
+                    <span className="font-semibold text-slate-500 normal-case">(گھر منتخب کریں)</span>
                   </label>
                   <select
                     value={violationForm.houseId}
@@ -460,44 +462,47 @@ export const SafetyManagement = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Severity Level
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Severity Level</span>
+                    <span className="font-semibold text-slate-500 normal-case">(شدت کی سطح)</span>
                   </label>
                   <select
                     value={violationForm.severity}
                     onChange={(e) => setViolationForm({ ...violationForm, severity: e.target.value })}
                     className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
                   >
-                    <option value="Critical">Critical (Immediate Stop Work)</option>
-                    <option value="High">High Severity</option>
-                    <option value="Medium">Medium Severity</option>
-                    <option value="Low">Low / Advisory</option>
+                    <option value="Critical">Critical — Immediate Stop Work (انتہائی سنگین / فوری کام بند)</option>
+                    <option value="High">High Severity (زیادہ سنگین)</option>
+                    <option value="Medium">Medium Severity (درمیانی شدت)</option>
+                    <option value="Low">Low / Advisory (کم / ہدایتی)</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Safety Issue Type
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Safety Issue Type</span>
+                    <span className="font-semibold text-slate-500 normal-case">(حفاظتی مسئلے کی قسم)</span>
                   </label>
                   <select
                     value={violationForm.issueType}
                     onChange={(e) => setViolationForm({ ...violationForm, issueType: e.target.value })}
                     className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
                   >
-                    <option value="Worker without helmet">Worker without helmet</option>
-                    <option value="Missing PPE">Missing PPE</option>
-                    <option value="Unsafe scaffolding">Unsafe scaffolding</option>
-                    <option value="Electrical hazard">Electrical hazard</option>
-                    <option value="Working at height without harness">Working at height without harness</option>
-                    <option value="Unsafe material storage">Unsafe material storage</option>
+                    <option value="Worker without helmet">Worker without helmet (بغیر ہیلمٹ مزدور)</option>
+                    <option value="Missing PPE">Missing PPE (حفاظتی سامان غائب)</option>
+                    <option value="Unsafe scaffolding">Unsafe scaffolding (غیر محفوظ مچان)</option>
+                    <option value="Electrical hazard">Electrical hazard (بجلی کا خطرہ)</option>
+                    <option value="Working at height without harness">Working at height without harness (بغیر بیلٹ بلندی پر کام)</option>
+                    <option value="Unsafe material storage">Unsafe material storage (سامان کی غیر محفوظ ذخیرہ اندوزی)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                    Assigned Field Officer
+                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    <span>Assigned Field Officer</span>
+                    <span className="font-semibold text-slate-500 normal-case">(متعلقہ فیلڈ افسر)</span>
                   </label>
                   <select
                     value={violationForm.assignedEngineer}
@@ -512,8 +517,9 @@ export const SafetyManagement = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Incident Description
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Incident Description</span>
+                  <span className="font-semibold text-slate-500 normal-case">(واقعے کی تفصیل)</span>
                 </label>
                 <textarea
                   value={violationForm.description}
@@ -531,13 +537,13 @@ export const SafetyManagement = () => {
                   onClick={() => setIsLogViolationModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
                 >
-                  Log Incident
+                  Log Incident (واقعہ درج کریں)
                 </button>
               </div>
             </form>
@@ -550,8 +556,9 @@ export const SafetyManagement = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-black text-emerald-800">
-                Mark Issue Resolved: {resolveModalIssue.id}
+              <h3 className="text-base font-black text-emerald-800 flex items-center justify-between gap-2 flex-1 pr-3">
+                <span>Mark Issue Resolved: {resolveModalIssue.id}</span>
+                <span className="text-xs font-bold text-emerald-700">(مسئلہ حل قرار دیں)</span>
               </h3>
               <button
                 onClick={() => setResolveModalIssue(null)}
@@ -563,8 +570,9 @@ export const SafetyManagement = () => {
 
             <form onSubmit={handleResolveSubmit} className="space-y-3.5">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Corrective Action Notes
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Corrective Action Notes</span>
+                  <span className="font-semibold text-slate-500 normal-case">(اصلاحی اقدام کی تفصیل)</span>
                 </label>
                 <textarea
                   value={resolutionNotes}
@@ -582,13 +590,13 @@ export const SafetyManagement = () => {
                   onClick={() => setResolveModalIssue(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
                 >
-                  Confirm Resolution
+                  Confirm Resolution (حل کی تصدیق کریں)
                 </button>
               </div>
             </form>
@@ -601,8 +609,9 @@ export const SafetyManagement = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-black text-slate-900">
-                Reassign Rectification Officer
+              <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2 flex-1 pr-3">
+                <span>Reassign Rectification Officer</span>
+                <span className="text-xs font-bold text-slate-500">(افسر تبدیل کریں)</span>
               </h3>
               <button
                 onClick={() => setAssignEngineerModalIssue(null)}
@@ -614,8 +623,9 @@ export const SafetyManagement = () => {
 
             <form onSubmit={handleAssignEngineerSubmit} className="space-y-4">
               <div>
-                <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">
-                  Select Field Engineer
+                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <span>Select Field Engineer</span>
+                  <span className="font-semibold text-slate-500 normal-case">(فیلڈ انجینئر منتخب کریں)</span>
                 </label>
                 <select
                   value={selectedEngineerName}
@@ -634,13 +644,13 @@ export const SafetyManagement = () => {
                   onClick={() => setAssignEngineerModalIssue(null)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
                 >
-                  Assign Officer
+                  Assign Officer (افسر تفویض کریں)
                 </button>
               </div>
             </form>
@@ -653,8 +663,11 @@ export const SafetyManagement = () => {
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-xl w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-black text-slate-900">{selectedIssueDetail.issueType}</h3>
+              <div className="flex-1 pr-3">
+                <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2">
+                  <span>{selectedIssueDetail.issueType}</span>
+                  <span className="text-xs font-bold text-slate-500">(ثبوت کی تصویر)</span>
+                </h3>
                 <span className="text-xs font-mono text-orange-700 font-bold">{selectedIssueDetail.houseId}</span>
               </div>
               <button
@@ -677,7 +690,7 @@ export const SafetyManagement = () => {
                 onClick={() => setSelectedIssueDetail(null)}
                 className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
               >
-                Close Evidence
+                Close Evidence (بند کریں)
               </button>
             </div>
           </div>

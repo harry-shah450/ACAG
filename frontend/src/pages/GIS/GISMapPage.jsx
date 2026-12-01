@@ -1017,7 +1017,7 @@ export const GISMapPage = () => {
                     </span>
                   </div>
                   <p className="text-xs text-orange-100 font-medium">
-                    Beneficiary: <span className="font-bold text-white">{selectedHouse.ownerName}</span> • District {selectedHouse.district}
+                    Beneficiary (مالک): <span className="font-bold text-white">{selectedHouse.ownerName}</span> • District (ضلع) {selectedHouse.district}
                   </p>
                 </div>
               </div>
@@ -1034,12 +1034,12 @@ export const GISMapPage = () => {
             {/* Navigation Tabs */}
             <div className="flex items-center gap-1 overflow-x-auto px-5 py-2 border-b border-slate-200 bg-slate-50 text-xs font-bold">
               {[
-                { id: 'SPECS', label: 'House & Specs' },
-                { id: 'OWNER', label: 'Beneficiary Info' },
-                { id: 'GIS', label: 'GIS & Coordinates' },
-                { id: 'PROGRESS', label: '15-Milestones' },
-                { id: 'FINANCE', label: 'BOP Loan & Tranches' },
-                { id: 'SAFETY', label: 'Safety & Inspection' },
+                { id: 'SPECS', label: 'House & Specs (گھر کی تفصیل)' },
+                { id: 'OWNER', label: 'Beneficiary Info (مالک کی معلومات)' },
+                { id: 'GIS', label: 'GIS & Coordinates (جی آئی ایس نقاط)' },
+                { id: 'PROGRESS', label: '15-Milestones (15 مراحل)' },
+                { id: 'FINANCE', label: 'BOP Loan & Tranches (قرض کی تفصیل)' },
+                { id: 'SAFETY', label: 'Safety & Inspection (حفاظت اور معائنہ)' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -1060,27 +1060,27 @@ export const GISMapPage = () => {
               {drawerTab === 'SPECS' && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Plot Size</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Plot Size (پلاٹ کا رقبہ)</span>
                     <span className="text-sm font-black text-slate-900">{selectedHouse.plotSizeMarla || 5} Marla</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Covered Area</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Covered Area (تعمیر شدہ رقبہ)</span>
                     <span className="text-sm font-black text-slate-900">{selectedHouse.coveredAreaSqft || 1100} sq. ft.</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Floors</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Floors (منزلیں)</span>
                     <span className="text-sm font-black text-slate-900">{selectedHouse.floors || 1} Floor(s)</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Current Construction Stage</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Current Construction Stage (تعمیر کا مرحلہ)</span>
                     <span className="text-sm font-black text-slate-900">{selectedHouse.stage || 'Foundation'}</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Overall Progress</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Overall Progress (مجموعی پیش رفت)</span>
                     <span className="text-sm font-black text-emerald-700">{selectedHouse.progressPct || 0}% Completed</span>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Assigned Engineer</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Assigned Engineer (متعلقہ انجینئر)</span>
                     <span className="text-sm font-black text-slate-900">{selectedHouse.engineerName || 'Engr. Bilal Raza'}</span>
                   </div>
                 </div>
@@ -1091,24 +1091,24 @@ export const GISMapPage = () => {
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Beneficiary Name</span>
+                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Beneficiary Name (نام)</span>
                       <span className="text-sm font-black text-slate-900">{selectedHouse.ownerName}</span>
                     </div>
                     <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                      <span className="text-slate-400 font-bold block text-[10px] uppercase">CNIC (National Identity)</span>
+                      <span className="text-slate-400 font-bold block text-[10px] uppercase">CNIC — National Identity (شناختی کارڈ)</span>
                       <span className="text-sm font-mono font-black text-slate-900">{selectedHouse.ownerCnic || '35201-XXXXXXX-X'}</span>
                     </div>
                     <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Contact Phone</span>
+                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Contact Phone (فون نمبر)</span>
                       <span className="text-sm font-black text-slate-900">{selectedHouse.ownerPhone || '+92 300 0000000'}</span>
                     </div>
                     <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Email Address</span>
+                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Email Address (ای میل پتہ)</span>
                       <span className="text-sm font-medium text-slate-900">{selectedHouse.ownerEmail || 'beneficiary@acag.gov.pk'}</span>
                     </div>
                   </div>
                   <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Property / Site Address</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Property / Site Address (گھر کا پتہ)</span>
                     <span className="text-xs font-bold text-slate-800">{selectedHouse.address || 'Site Location, Punjab'}</span>
                   </div>
                 </div>
@@ -1119,11 +1119,11 @@ export const GISMapPage = () => {
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3.5">
                     <div className="p-3 bg-blue-50/50 rounded-2xl border border-blue-100">
-                      <span className="text-blue-700 font-bold block text-[10px] uppercase">Latitude Coordinate</span>
+                      <span className="text-blue-700 font-bold block text-[10px] uppercase">Latitude Coordinate (عرض بلد)</span>
                       <span className="text-base font-mono font-black text-blue-950">{selectedHouse.lat || 31.5204}</span>
                     </div>
                     <div className="p-3 bg-blue-50/50 rounded-2xl border border-blue-100">
-                      <span className="text-blue-700 font-bold block text-[10px] uppercase">Longitude Coordinate</span>
+                      <span className="text-blue-700 font-bold block text-[10px] uppercase">Longitude Coordinate (طول بلد)</span>
                       <span className="text-base font-mono font-black text-blue-950">{selectedHouse.lng || 74.3587}</span>
                     </div>
                   </div>
@@ -1175,15 +1175,15 @@ export const GISMapPage = () => {
               {drawerTab === 'FINANCE' && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Approved Loan</span>
+                    <span className="text-slate-400 font-bold block text-[10px] uppercase">Approved Loan (منظور شدہ قرض)</span>
                     <span className="text-base font-black text-slate-900">PKR {(selectedHouse.loanApproved || 1500000).toLocaleString()}</span>
                   </div>
                   <div className="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-100">
-                    <span className="text-emerald-700 font-bold block text-[10px] uppercase">Disbursed Tranches</span>
+                    <span className="text-emerald-700 font-bold block text-[10px] uppercase">Disbursed Tranches (جاری کردہ رقم)</span>
                     <span className="text-base font-black text-emerald-700">PKR {(selectedHouse.loanDisbursed || 0).toLocaleString()}</span>
                   </div>
                   <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-100">
-                    <span className="text-amber-700 font-bold block text-[10px] uppercase">Remaining Loan</span>
+                    <span className="text-amber-700 font-bold block text-[10px] uppercase">Remaining Loan (باقی قرض)</span>
                     <span className="text-base font-black text-amber-800">
                       PKR {(Math.max(0, (selectedHouse.loanApproved || 1500000) - (selectedHouse.loanDisbursed || 0))).toLocaleString()}
                     </span>
@@ -1196,13 +1196,13 @@ export const GISMapPage = () => {
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3.5">
                     <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Site Safety Status</span>
+                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Site Safety Status (حفاظتی صورتحال)</span>
                       <span className={`text-sm font-black ${selectedHouse.safetyStatus === 'Critical' ? 'text-rose-600' : 'text-emerald-700'}`}>
                         {selectedHouse.safetyStatus || 'Safe'}
                       </span>
                     </div>
                     <div className="p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Open Safety Issues</span>
+                      <span className="text-slate-400 font-bold block text-[10px] uppercase">Open Safety Issues (زیر التوا مسائل)</span>
                       <span className="text-sm font-black text-slate-900">{selectedHouse.safetyIssuesCount || selectedHouse.openSafetyIssues || 0} Issues</span>
                     </div>
                   </div>
@@ -1223,7 +1223,7 @@ export const GISMapPage = () => {
                 onClick={() => setIsDrawerOpen(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-white transition cursor-pointer"
               >
-                Close Drawer
+                Close Drawer (بند کریں)
               </button>
 
               <button
@@ -1234,7 +1234,7 @@ export const GISMapPage = () => {
                 }}
                 className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-md flex items-center gap-1.5 transition cursor-pointer"
               >
-                <span>Manage House in Directory</span>
+                <span>Manage House in Directory (گھر کی فہرست میں دیکھیں)</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </button>
             </div>

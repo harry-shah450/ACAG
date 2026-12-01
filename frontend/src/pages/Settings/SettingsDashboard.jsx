@@ -139,7 +139,6 @@ export const SettingsDashboard = () => {
     { id: 'profile', label: 'My Profile', icon: User },
     ...(isAdmin ? [{ id: 'roles', label: 'Roles & Permissions', icon: Shield }] : []),
     { id: 'stages', label: 'Construction Stages', icon: Layers },
-    { id: 'labour', label: 'Labour Training Rules', icon: BookOpen },
     { id: 'safety', label: 'Safety Rules & PPE', icon: ShieldAlert },
     { id: 'environmental', label: 'Environmental Rules', icon: CloudSun },
     { id: 'notifications', label: 'Notification Triggers', icon: Bell },

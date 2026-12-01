@@ -578,8 +578,9 @@ export const ReportsAnalytics = () => {
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900">
-                    ACAG Daily Progress Report (DPR) Preview & PDF Export
+                  <h3 className="text-base font-black text-slate-900 flex flex-wrap items-center gap-2">
+                    <span>ACAG Daily Progress Report (DPR) Preview & PDF Export</span>
+                    <span className="text-sm font-bold text-slate-500">(روزانہ پیش رفت رپورٹ اور پی ڈی ایف)</span>
                   </h3>
                   <p className="text-xs text-slate-500">
                     Government of Punjab • HUD&PHED • Date: {new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -597,19 +598,19 @@ export const ReportsAnalytics = () => {
             {/* Quick Metrics */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Total Mapped Houses</span>
+                <span className="text-[10px] text-slate-400 font-bold uppercase block">Total Mapped Houses (کل گھر)</span>
                 <span className="text-base font-black text-slate-900">{houses.length} Units</span>
               </div>
               <div className="p-3 bg-blue-50/60 rounded-2xl border border-blue-200">
-                <span className="text-[10px] text-blue-700 font-bold uppercase block">Under Construction</span>
+                <span className="text-[10px] text-blue-700 font-bold uppercase block">Under Construction (زیر تعمیر)</span>
                 <span className="text-base font-black text-blue-900">{houses.filter((h) => h.status === 'Under Construction').length} Units</span>
               </div>
               <div className="p-3 bg-emerald-50/60 rounded-2xl border border-emerald-200">
-                <span className="text-[10px] text-emerald-700 font-bold uppercase block">Completed Handover</span>
+                <span className="text-[10px] text-emerald-700 font-bold uppercase block">Completed Handover (مکمل گھر)</span>
                 <span className="text-base font-black text-emerald-800">{houses.filter((h) => h.status === 'Completed').length} Units</span>
               </div>
               <div className="p-3 bg-amber-50/60 rounded-2xl border border-amber-200">
-                <span className="text-[10px] text-amber-700 font-bold uppercase block">Active Artisans</span>
+                <span className="text-[10px] text-amber-700 font-bold uppercase block">Active Artisans (فعال مزدور)</span>
                 <span className="text-base font-black text-amber-900">{workers.length} Workers</span>
               </div>
             </div>
@@ -619,7 +620,7 @@ export const ReportsAnalytics = () => {
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <ClipboardCheck className="h-4 w-4 text-emerald-600" />
-                  <span>Engineer Field Visits & Inspections ({visits.length})</span>
+                  <span>Engineer Field Visits & Inspections (انجینئر فیلڈ معائنے) ({visits.length})</span>
                 </h4>
                 <span className="text-[11px] text-slate-400 font-bold">Live GPS & PEC Verified</span>
               </div>
@@ -647,7 +648,7 @@ export const ReportsAnalytics = () => {
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <Users className="h-4 w-4 text-orange-600" />
-                  <span>On-Site Labour & Safety Training Roster ({workers.length})</span>
+                  <span>On-Site Labour & Safety Training Roster (مزدور اور حفاظتی تربیت) ({workers.length})</span>
                 </h4>
                 <span className="text-[11px] text-slate-400 font-bold">PPE & Module Certified</span>
               </div>
@@ -684,7 +685,7 @@ export const ReportsAnalytics = () => {
                   onClick={() => setIsDprModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="button"
@@ -692,7 +693,7 @@ export const ReportsAnalytics = () => {
                   className="px-5 py-2 rounded-xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 text-white text-xs font-black shadow-md shadow-orange-500/25 transition flex items-center gap-2 cursor-pointer"
                 >
                   <Download className="h-4 w-4" />
-                  <span>Download Official DPR (PDF)</span>
+                  <span>Download Official DPR (سرکاری پی ڈی ایف ڈاؤن لوڈ کریں)</span>
                 </button>
               </div>
             </div>

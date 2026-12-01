@@ -99,7 +99,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           (e.cnic || '').toLowerCase().includes(q)
       ).slice(0, 5) : [];
 
-      const matchedWorkers = hasPageAccess('labour') ? (workers || []).filter(
+      const matchedWorkers = false ? (workers || []).filter(
         (w) =>
           w.id.toLowerCase().includes(q) ||
           w.name.toLowerCase().includes(q) ||
@@ -123,7 +123,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           s.severity.toLowerCase().includes(q)
       ).slice(0, 2) : [];
 
-      const matchedLoans = hasPageAccess('loans') ? (loans || []).filter(
+      const matchedLoans = false ? (loans || []).filter(
         (l) =>
           l.id.toLowerCase().includes(q) ||
           l.applicant.toLowerCase().includes(q) ||
@@ -219,9 +219,9 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-emerald-500 ring-2 sm:ring-4 ring-emerald-100 animate-pulse shrink-0" />
           <div className="overflow-hidden min-w-0">
-            <h1 className="text-xs md:text-sm font-black text-slate-900 tracking-tight leading-none truncate max-w-[120px] xs:max-w-[170px] sm:max-w-none">
+            <span className="text-xs md:text-sm font-black text-slate-900 tracking-tight leading-none block truncate max-w-[120px] xs:max-w-[170px] sm:max-w-none">
               {t('brandSubtitle')}
-            </h1>
+            </span>
             <span className="text-[10px] text-slate-500 font-bold hidden sm:inline-block truncate">
               {isRTL ? 'حکومت پنجاب • ہاؤسنگ مینجمنٹ پورٹل' : 'Government of Punjab • Housing Management Portal'}
             </span>
@@ -246,7 +246,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
                 }
               }
             }}
-            placeholder={isRTL ? 'مکانات، انجینئرز، ورکرز، دورے تلاش کریں...' : 'Search houses, engineers, workers, visits, loans...'}
+            placeholder={isRTL ? 'مکانات، انجینئرز، دورے تلاش کریں...' : 'Search houses, engineers, visits, safety...'}
             className={`w-full ${isRTL ? 'pr-9 pl-3 text-right' : 'pl-9 pr-8'} py-1.5 text-xs bg-slate-50 border border-slate-200/90 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800 transition`}
           />
           {searchQuery && (

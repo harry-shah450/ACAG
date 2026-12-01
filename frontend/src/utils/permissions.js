@@ -28,13 +28,6 @@ export const PORTAL_PAGES = [
     description: 'Junior & field engineers directory and performance scorecards',
   },
   {
-    key: 'labour',
-    path: '/labour',
-    label: 'Labour Management',
-    labelUrdu: 'لیبر مینجمنٹ',
-    description: 'Worker enrollment and safety training records',
-  },
-  {
     key: 'safety',
     path: '/safety',
     label: 'Safety & HSE',
@@ -54,13 +47,6 @@ export const PORTAL_PAGES = [
     label: 'AI Hazard Detection',
     labelUrdu: 'اے آئی خطرات کی نشاندہی',
     description: 'AI computer vision inspection and hazard review queue',
-  },
-  {
-    key: 'loans',
-    path: '/loans',
-    label: 'Loan Management',
-    labelUrdu: 'قرضہ جات کا انتظام',
-    description: 'Bank of Punjab loan tranches and disbursements',
   },
   {
     key: 'gis-map',

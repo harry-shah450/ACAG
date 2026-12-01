@@ -13,11 +13,9 @@ import { Dashboard } from './pages/Dashboard';
 import { HousesManagement } from './pages/Houses/HousesManagement';
 import { EngineerVisits } from './pages/EngineerVisits/EngineerVisits';
 import { EngineerManagement } from './pages/Engineers/EngineerManagement';
-import { LabourManagement } from './pages/Labour/LabourManagement';
 import { SafetyManagement } from './pages/Safety/SafetyManagement';
 import { EnvironmentalMonitoring } from './pages/Environmental/EnvironmentalMonitoring';
 import { AIHazardDetection } from './pages/AIHazard/AIHazardDetection';
-import { LoanManagement } from './pages/Loans/LoanManagement';
 import { GISMapPage } from './pages/GIS/GISMapPage';
 import { ReportsAnalytics } from './pages/Reports/ReportsAnalytics';
 import { UserManagement } from './pages/Users/UserManagement';
@@ -96,11 +94,9 @@ export default function App() {
                 <Route path="houses" element={<ProtectedRoute pageKey="houses"><HousesManagement /></ProtectedRoute>} />
                 <Route path="engineer-visits" element={<ProtectedRoute pageKey="engineer-visits"><EngineerVisits /></ProtectedRoute>} />
                 <Route path="engineers" element={<ProtectedRoute pageKey="engineers"><EngineerManagement /></ProtectedRoute>} />
-                <Route path="labour" element={<ProtectedRoute pageKey="labour"><LabourManagement /></ProtectedRoute>} />
                 <Route path="safety" element={<ProtectedRoute pageKey="safety"><SafetyManagement /></ProtectedRoute>} />
                 <Route path="environmental" element={<ProtectedRoute pageKey="environmental"><EnvironmentalMonitoring /></ProtectedRoute>} />
                 <Route path="ai-hazards" element={<ProtectedRoute pageKey="ai-hazards"><AIHazardDetection /></ProtectedRoute>} />
-                <Route path="loans" element={<ProtectedRoute pageKey="loans"><LoanManagement /></ProtectedRoute>} />
                 <Route path="gis-map" element={<ProtectedRoute pageKey="gis-map"><GISMapPage /></ProtectedRoute>} />
                 <Route path="reports" element={<ProtectedRoute pageKey="reports"><ReportsAnalytics /></ProtectedRoute>} />
                 <Route path="users" element={<ProtectedRoute pageKey="users"><UserManagement /></ProtectedRoute>} />

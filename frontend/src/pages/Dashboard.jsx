@@ -8,7 +8,6 @@ import {
   Building2,
   Activity,
   HardHat,
-  Users,
   ShieldAlert,
   AlertTriangle,
   Plus,
@@ -26,7 +25,6 @@ import {
   ClipboardCheck,
   Download,
   Home,
-  Landmark,
   BarChart3,
   PieChart,
   X
@@ -36,7 +34,6 @@ const TAB_SECTIONS = [
   'kpis',
   'stages',
   'status',
-  'loans',
   'gis',
   'alerts',
   'visits',
@@ -51,7 +48,9 @@ const DashboardDropdownTab = ({
   subtitle,
   badge,
   icon: Icon,
-  solidBgClass,
+  tabBgClass,
+  iconBgClass,
+  badgeClass,
   isRTL,
   className = '',
   children,
@@ -59,27 +58,27 @@ const DashboardDropdownTab = ({
   return (
     <div
       className={`rounded-2xl overflow-hidden border transition-all duration-200 ${
-        isOpen ? 'border-slate-200 bg-white shadow-sm' : 'border-transparent shadow-sm'
+        isOpen ? 'border-slate-200 bg-white shadow-sm' : 'border-slate-200/80 bg-white shadow-2xs'
       } ${className}`}
     >
       <button
         type="button"
         onClick={() => onToggle(id)}
         aria-expanded={isOpen}
-        className={`w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-white transition-colors duration-200 cursor-pointer ${solidBgClass} ${
+        className={`w-full px-5 py-4 flex items-center justify-between gap-4 transition-colors duration-200 cursor-pointer ${tabBgClass} ${
           isRTL ? 'text-right' : 'text-left'
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="h-9 w-9 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
-            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${iconBgClass}`}>
+            <Icon className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm font-black tracking-tight text-white">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900 leading-snug">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-[11px] text-white/80 font-medium">
+              <p className="text-xs text-slate-600 font-medium mt-0.5">
                 {subtitle}
               </p>
             )}
@@ -88,13 +87,13 @@ const DashboardDropdownTab = ({
 
         <div className="flex items-center gap-2.5 shrink-0">
           {badge && (
-            <span className="px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-extrabold bg-black/20 text-white whitespace-nowrap ltr-isolate">
+            <span className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap ltr-isolate ${badgeClass}`}>
               {badge}
             </span>
           )}
-          <span className="h-7 w-7 rounded-lg bg-white/15 flex items-center justify-center">
+          <span className="h-8 w-8 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-center text-slate-600">
             <ChevronDown
-              className={`h-4 w-4 text-white transition-transform duration-200 ${
+              className={`h-4 w-4 transition-transform duration-200 ${
                 isOpen ? 'rotate-180' : ''
               }`}
             />
@@ -102,7 +101,9 @@ const DashboardDropdownTab = ({
         </div>
       </button>
 
-      {isOpen && <div className="p-4 sm:p-5 bg-white">{children}</div>}
+      {isOpen && (
+        <div className="p-5 bg-white border-t border-slate-100">{children}</div>
+      )}
     </div>
   );
 };
@@ -123,8 +124,6 @@ export const Dashboard = () => {
   } = useDashboardData();
 
   const [selectedMapHouse, setSelectedMapHouse] = useState(null);
-
-  // All sections start collapsed so only the elegant solid tabs are visible initially
   const [openTabs, setOpenTabs] = useState({});
 
   const toggleTab = (id) => {
@@ -145,14 +144,13 @@ export const Dashboard = () => {
     setOpenTabs(updated);
   };
 
-  // Compute live statistics
+  // Live statistics
   const totalHousesCount = houses.length;
   const pendingApplicationsCount = houses.filter((h) => h.status === 'Pending').length;
   const underConstructionCount = houses.filter((h) => h.status === 'Under Construction').length;
   const completedHousesCount = houses.filter((h) => h.status === 'Completed').length;
   const pendingInspectionsCount = visits.filter((v) => v.status === 'Scheduled').length;
   const totalEngineersCount = engineers.length;
-  const totalWorkersCount = workers.length;
   const openSafetyIssuesCount = safetyIssues.filter((s) => s.status === 'Open').length;
 
   // Construction Stage counts
@@ -166,12 +164,10 @@ export const Dashboard = () => {
     { stage: 'Completed', count: houses.filter((h) => h.stage === 'Completed').length, color: 'bg-emerald-700' },
   ];
 
-  // Overall program construction percentage
   const avgProgramProgress = Math.round(
     houses.reduce((acc, h) => acc + (h.progressPct || 0), 0) / (houses.length || 1)
   );
 
-  // Status donut distribution
   const statusCounts = {
     pending: houses.filter((h) => h.status === 'Pending').length,
     approved: houses.filter((h) => h.status === 'Approved').length,
@@ -191,17 +187,17 @@ export const Dashboard = () => {
   return (
     <div className="space-y-4">
       {/* =========================================================================
-          HEADER: Program Title + Primary Action Buttons
+          HEADER: Title + Clean Single-Row Action Bar
          ========================================================================= */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 pb-1">
-        <div>
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-800 uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
               ACAG Government Administrative MIS
             </span>
-            <span className="text-xs text-slate-400">• Punjab Region</span>
+            <span className="text-xs text-slate-400 font-medium">• Punjab Region</span>
           </div>
-          <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight mt-1">
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-1.5">
             {t('dashboardOverview')}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -209,13 +205,13 @@ export const Dashboard = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={toggleAllTabs}
-            className="px-3 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-[11px] sm:text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0" />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-slate-600" />
             <span>
               {anyTabOpen
                 ? isRTL
@@ -239,56 +235,58 @@ export const Dashboard = () => {
                 loans,
                 date: new Date().toISOString().split('T')[0],
                 scope: 'Punjab Province (All Divisions)',
-                generatedBy: user?.username || 'Muhammad Admin (Super Admin)',
+                generatedBy: user?.username || 'Admin',
               });
             }}
-            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 text-[11px] sm:text-xs font-bold shadow-2xs hover:bg-slate-50 transition flex items-center justify-center gap-1.5 cursor-pointer"
-            title="Download full multi-page Daily Progress Report (PDF)"
+            className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-bold hover:bg-slate-50 transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            title="Download Daily Progress Report (PDF)"
           >
-            <Download className="h-3.5 w-3.5 text-orange-600 shrink-0" />
+            <Download className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
             <span>Download DPR</span>
           </button>
 
           <button
             type="button"
             onClick={() => navigate('/engineer-visits')}
-            className="px-3.5 py-2 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-[11px] sm:text-xs font-extrabold shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
-            <Plus className="h-3.5 w-3.5 shrink-0" />
+            <Plus className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
             <span>{t('newProjectBtn')}</span>
           </button>
         </div>
       </div>
 
       {/* =========================================================================
-          TAB 1: KEY PROGRAM STATISTICS (8 KPI Cards)
+          TAB 1: KEY PROGRAM STATISTICS (7 KPI Cards)
          ========================================================================= */}
       <DashboardDropdownTab
         id="kpis"
         isOpen={!!openTabs.kpis}
         onToggle={toggleTab}
         icon={Building2}
-        solidBgClass="bg-[#0D5C3A] hover:bg-[#0A4A2E]"
-        title={isRTL ? 'کلیدی اعداد و شمار (کے پی آئیز)' : 'Key Program Statistics'}
+        tabBgClass="bg-emerald-50 hover:bg-emerald-100/70"
+        iconBgClass="bg-emerald-100 text-emerald-700"
+        badgeClass="bg-white text-emerald-800 border border-emerald-200"
+        title={isRTL ? 'کلیدی اعداد و شمار' : 'Key Program Statistics'}
         subtitle={
           isRTL
-            ? 'مکانات، درخواستیں، انجینئرز، لیبر اور سیفٹی خلاصہ'
-            : 'Houses, Applications, Engineers, Labour & Safety Summary'
+            ? 'مکانات، درخواستیں، معائنے، انجینئرز اور سیفٹی خلاصہ'
+            : 'Houses, Applications, Inspections, Engineers & Safety Summary'
         }
         badge={isRTL ? `${totalHousesCount} مکانات • ${totalEngineersCount} انجینئرز` : `${totalHousesCount} Houses • ${totalEngineersCount} Engineers`}
         isRTL={isRTL}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 sm:gap-3 min-w-0">
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3 min-w-0">
           {/* 1. Total Houses */}
           <div
             onClick={() => navigate('/houses')}
-            className="bg-slate-50/70 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-blue-300 transition duration-200 cursor-pointer group min-w-0"
+            className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-blue-300 transition duration-200 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="h-7 w-7 rounded-lg bg-blue-100 text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition flex items-center justify-center shrink-0">
                 <Building2 className="h-4 w-4" />
               </div>
-              <span className="text-[9px] font-black text-emerald-600 flex items-center shrink-0 ltr-isolate">
+              <span className="text-[10px] font-bold text-emerald-600 flex items-center shrink-0 ltr-isolate">
                 +14% <ArrowUpRight className="h-2.5 w-2.5" />
               </span>
             </div>
@@ -305,13 +303,13 @@ export const Dashboard = () => {
           {/* 2. Pending Applications */}
           <div
             onClick={() => navigate('/houses?tab=APPLICATIONS')}
-            className="bg-slate-50/70 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-amber-300 transition duration-200 cursor-pointer group min-w-0"
+            className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-amber-300 transition duration-200 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="h-7 w-7 rounded-lg bg-amber-100 text-amber-700 group-hover:bg-amber-500 group-hover:text-white transition flex items-center justify-center shrink-0">
                 <Clock className="h-4 w-4" />
               </div>
-              <span className="text-[9px] font-black text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded shrink-0">
+              <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded shrink-0">
                 {isRTL ? 'جائزہ درکار' : 'Review'}
               </span>
             </div>
@@ -328,13 +326,13 @@ export const Dashboard = () => {
           {/* 3. Houses Under Construction */}
           <div
             onClick={() => navigate('/houses?tab=UNDER_CONSTRUCTION')}
-            className="bg-slate-50/70 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-indigo-300 transition duration-200 cursor-pointer group min-w-0"
+            className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-indigo-300 transition duration-200 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="h-7 w-7 rounded-lg bg-indigo-100 text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white transition flex items-center justify-center shrink-0">
                 <Activity className="h-4 w-4" />
               </div>
-              <span className="text-[9px] font-black text-indigo-600 shrink-0">
+              <span className="text-[10px] font-bold text-indigo-600 shrink-0">
                 {isRTL ? 'فعال' : 'Active'}
               </span>
             </div>
@@ -351,13 +349,13 @@ export const Dashboard = () => {
           {/* 4. Completed Houses */}
           <div
             onClick={() => navigate('/houses?tab=COMPLETED')}
-            className="bg-slate-50/70 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-emerald-300 transition duration-200 cursor-pointer group min-w-0"
+            className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-emerald-300 transition duration-200 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="h-7 w-7 rounded-lg bg-emerald-100 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition flex items-center justify-center shrink-0">
                 <CheckCircle2 className="h-4 w-4" />
               </div>
-              <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded shrink-0">
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded shrink-0">
                 {isRTL ? 'تیار' : 'Ready'}
               </span>
             </div>
@@ -374,13 +372,13 @@ export const Dashboard = () => {
           {/* 5. Pending Inspections */}
           <div
             onClick={() => navigate('/engineer-visits?filter=SCHEDULED')}
-            className="bg-slate-50/70 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-orange-300 transition duration-200 cursor-pointer group min-w-0"
+            className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-orange-300 transition duration-200 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="h-7 w-7 rounded-lg bg-orange-100 text-orange-700 group-hover:bg-orange-600 group-hover:text-white transition flex items-center justify-center shrink-0">
                 <ClipboardCheck className="h-4 w-4" />
               </div>
-              <span className="text-[9px] font-black text-orange-600 shrink-0">
+              <span className="text-[10px] font-bold text-orange-600 shrink-0">
                 {isRTL ? 'قطار میں' : 'Queue'}
               </span>
             </div>
@@ -397,13 +395,13 @@ export const Dashboard = () => {
           {/* 6. Total Engineers */}
           <div
             onClick={() => navigate('/engineers')}
-            className="bg-slate-50/70 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-purple-300 transition duration-200 cursor-pointer group min-w-0"
+            className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-purple-300 transition duration-200 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="h-7 w-7 rounded-lg bg-purple-100 text-purple-700 group-hover:bg-purple-600 group-hover:text-white transition flex items-center justify-center shrink-0">
                 <HardHat className="h-4 w-4" />
               </div>
-              <span className="text-[9px] font-black text-slate-500 shrink-0">
+              <span className="text-[10px] font-bold text-slate-500 shrink-0">
                 {isRTL ? 'پی ای سی رجسٹرڈ' : 'PEC Reg.'}
               </span>
             </div>
@@ -417,39 +415,16 @@ export const Dashboard = () => {
             </div>
           </div>
 
-          {/* 7. Total Workers */}
-          <div
-            onClick={() => navigate('/labour')}
-            className="bg-slate-50/70 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-teal-300 transition duration-200 cursor-pointer group min-w-0"
-          >
-            <div className="flex items-center justify-between gap-1">
-              <div className="h-7 w-7 rounded-lg bg-teal-100 text-teal-700 group-hover:bg-teal-600 group-hover:text-white transition flex items-center justify-center shrink-0">
-                <Users className="h-4 w-4" />
-              </div>
-              <span className="text-[9px] font-black text-teal-700 bg-teal-100 px-1.5 py-0.5 rounded shrink-0">
-                {isRTL ? 'اندراج شدہ' : 'Enrolled'}
-              </span>
-            </div>
-            <div className="mt-3 min-w-0">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block truncate">
-                {t('totalWorkers')}
-              </span>
-              <span className="text-xl font-black text-teal-900 mt-0.5 block ltr-isolate">
-                {totalWorkersCount}
-              </span>
-            </div>
-          </div>
-
-          {/* 8. Open Safety Issues */}
+          {/* 7. Open Safety Issues */}
           <div
             onClick={() => navigate('/safety')}
-            className="bg-slate-50/70 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-rose-300 transition duration-200 cursor-pointer group min-w-0"
+            className="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex flex-col justify-between hover:bg-white hover:shadow-md hover:border-rose-300 transition duration-200 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
               <div className="h-7 w-7 rounded-lg bg-rose-100 text-rose-700 group-hover:bg-rose-600 group-hover:text-white transition flex items-center justify-center shrink-0">
                 <ShieldAlert className="h-4 w-4" />
               </div>
-              <span className="text-[9px] font-black text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded shrink-0">
+              <span className="text-[10px] font-bold text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded shrink-0">
                 {isRTL ? 'زیادہ خطرہ' : 'High Risk'}
               </span>
             </div>
@@ -466,94 +441,99 @@ export const Dashboard = () => {
       </DashboardDropdownTab>
 
       {/* =========================================================================
-          ROW 2: CONSTRUCTION STAGES + HOUSE STATUS + BOP HOUSING LOAN SCHEME
+          TAB 2: CONSTRUCTION STAGE OVERVIEW
          ========================================================================= */}
-      <div className="space-y-4">
-        {/* TAB 2: Construction Stage Overview */}
-        <DashboardDropdownTab
-          id="stages"
-          isOpen={!!openTabs.stages}
-          onToggle={toggleTab}
-          icon={BarChart3}
-          solidBgClass="bg-[#1E3A5F] hover:bg-[#172E4C]"
-          title={isRTL ? 'تعمیراتی مراحل کا جائزہ' : 'Construction Stage Overview'}
-          subtitle={
-            isRTL
-              ? `پروگرام کی مجموعی تکمیل: ${avgProgramProgress}%`
-              : `Program Completion Index: ${avgProgramProgress}%`
-          }
-          badge={`${avgProgramProgress}% ${isRTL ? 'اوسط' : 'Avg'}`}
-          isRTL={isRTL}
-        >
-          <div className="space-y-2.5 py-1">
-            {stageStats.map((item, idx) => {
-              const stageLabelUrdu =
-                {
-                  Foundation: 'بنیاد',
-                  Structure: 'ڈھانچہ و چنائی',
-                  Roof: 'چھت و سلیب',
-                  Electrical: 'برقی وائرنگ',
-                  Plumbing: 'پلمبنگ و سینیٹری',
-                  Finishing: 'فنشنگ و روغن',
-                  Completed: 'مکمل شدہ',
-                }[item.stage] || item.stage;
+      <DashboardDropdownTab
+        id="stages"
+        isOpen={!!openTabs.stages}
+        onToggle={toggleTab}
+        icon={BarChart3}
+        tabBgClass="bg-sky-50 hover:bg-sky-100/70"
+        iconBgClass="bg-sky-100 text-sky-700"
+        badgeClass="bg-white text-sky-800 border border-sky-200"
+        title={isRTL ? 'تعمیراتی مراحل کا جائزہ' : 'Construction Stage Overview'}
+        subtitle={
+          isRTL
+            ? `پروگرام کی مجموعی تکمیل: ${avgProgramProgress}%`
+            : `Program Completion Index: ${avgProgramProgress}%`
+        }
+        badge={`${avgProgramProgress}% ${isRTL ? 'اوسط پیش رفت' : 'Avg Progress'}`}
+        isRTL={isRTL}
+      >
+        <div className="space-y-2.5 py-1">
+          {stageStats.map((item, idx) => {
+            const stageLabelUrdu =
+              {
+                Foundation: 'بنیاد',
+                Structure: 'ڈھانچہ و چنائی',
+                Roof: 'چھت و سلیب',
+                Electrical: 'برقی وائرنگ',
+                Plumbing: 'پلمبنگ و سینیٹری',
+                Finishing: 'فنشنگ و روغن',
+                Completed: 'مکمل شدہ',
+              }[item.stage] || item.stage;
 
-              return (
-                <div key={idx} className="space-y-1">
-                  <div className="flex justify-between text-xs font-bold text-slate-800">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`h-2 w-2 rounded-full ${item.color} shrink-0`} />
-                      <span>{isRTL ? stageLabelUrdu : item.stage}</span>
-                    </div>
-                    <span className="text-slate-900 font-extrabold flex items-center gap-1">
-                      <span className="font-mono ltr-isolate">{item.count}</span>
-                      <span className="text-[11px] text-slate-500 font-normal">
-                        {isRTL ? 'مکانات' : 'Houses'}
-                      </span>
+            return (
+              <div key={idx} className="space-y-1">
+                <div className="flex justify-between text-xs font-bold text-slate-800">
+                  <div className="flex items-center gap-1.5">
+                    <span className={`h-2 w-2 rounded-full ${item.color} shrink-0`} />
+                    <span>{isRTL ? stageLabelUrdu : item.stage}</span>
+                  </div>
+                  <span className="text-slate-900 font-extrabold flex items-center gap-1">
+                    <span className="ltr-isolate">{item.count}</span>
+                    <span className="text-[11px] text-slate-500 font-normal">
+                      {isRTL ? 'مکانات' : 'Houses'}
                     </span>
-                  </div>
-                  <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      style={{ width: `${(item.count / (houses.length || 1)) * 100}%` }}
-                      className={`h-full rounded-full ${item.color} transition-all duration-500 min-w-[6px]`}
-                    />
-                  </div>
+                  </span>
                 </div>
-              );
-            })}
-          </div>
+                <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    style={{ width: `${(item.count / (houses.length || 1)) * 100}%` }}
+                    className={`h-full rounded-full ${item.color} transition-all duration-500 min-w-[6px]`}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
 
-          <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-slate-500">
-            <span>
-              {isRTL
-                ? 'معیاری اے سی اے جی 7 مراحل کی پیش رفت'
-                : 'Standard ACAG 7-Stage Milestone Progression'}
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate('/houses')}
-              className="text-orange-700 hover:text-orange-900 font-extrabold flex items-center gap-0.5 cursor-pointer"
-            >
-              <span>{isRTL ? 'تمام مکانات دیکھیں' : 'View Houses'}</span>
-              <ChevronRight className={`h-3 w-3 ${isRTL ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
-        </DashboardDropdownTab>
+        <div className="pt-3 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500">
+          <span>
+            {isRTL
+              ? 'معیاری اے سی اے جی 7 مراحل کی پیش رفت'
+              : 'Standard ACAG 7-Stage Milestone Progression'}
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/houses')}
+            className="text-sky-700 hover:text-sky-900 font-bold flex items-center gap-0.5 cursor-pointer"
+          >
+            <span>{isRTL ? 'تمام مکانات دیکھیں' : 'View Houses'}</span>
+            <ChevronRight className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+      </DashboardDropdownTab>
 
-        {/* TAB 3: House Status Donut */}
-        <DashboardDropdownTab
-          id="status"
-          isOpen={!!openTabs.status}
-          onToggle={toggleTab}
-          icon={PieChart}
-          solidBgClass="bg-[#312E81] hover:bg-[#27246B]"
-          title={isRTL ? 'مکانات کی صورتحال' : 'House Status'}
-          subtitle={isRTL ? 'مراحل کی مجموعی تقسیم' : 'Lifecycle Distribution'}
-          badge={`${totalHousesCount} ${isRTL ? 'کل' : 'Total'}`}
-          isRTL={isRTL}
-        >
-          <div className="py-1 flex flex-col items-center justify-center">
-            <div className="relative h-32 w-32 flex items-center justify-center">
+      {/* =========================================================================
+          TAB 3: HOUSE STATUS
+         ========================================================================= */}
+      <DashboardDropdownTab
+        id="status"
+        isOpen={!!openTabs.status}
+        onToggle={toggleTab}
+        icon={PieChart}
+        tabBgClass="bg-indigo-50 hover:bg-indigo-100/70"
+        iconBgClass="bg-indigo-100 text-indigo-700"
+        badgeClass="bg-white text-indigo-800 border border-indigo-200"
+        title={isRTL ? 'مکانات کی صورتحال' : 'House Status'}
+        subtitle={isRTL ? 'مراحل کی مجموعی تقسیم' : 'Lifecycle Distribution'}
+        badge={`${totalHousesCount} ${isRTL ? 'کل' : 'Total'}`}
+        isRTL={isRTL}
+      >
+        <div className="py-1 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-4 flex justify-center">
+            <div className="relative h-36 w-36 flex items-center justify-center">
               <svg className="h-full w-full -rotate-90" viewBox="0 0 36 36">
                 <circle cx="18" cy="18" r="14" fill="none" stroke="#f1f5f9" strokeWidth="4.2" />
                 {statusCounts.completed > 0 && (
@@ -621,396 +601,322 @@ export const Dashboard = () => {
                 <span className="text-xl font-black text-slate-900 leading-none ltr-isolate">
                   {totalHousesCount}
                 </span>
-                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">
                   {isRTL ? 'کل' : 'Total'}
                 </span>
               </div>
             </div>
-
-            <div className="w-full mt-2 space-y-0.5 text-xs">
-              {[
-                { key: 'completed', label: isRTL ? 'مکمل شدہ' : 'Completed', count: statusCounts.completed, color: 'bg-emerald-500', tab: 'COMPLETED' },
-                { key: 'construction', label: isRTL ? 'زیر تعمیر' : 'Under Const.', count: statusCounts.construction, color: 'bg-blue-500', tab: 'UNDER_CONSTRUCTION' },
-                { key: 'revisit', label: isRTL ? 'دوبارہ معائنہ مطلوب' : 'Re-Visit Req.', count: statusCounts.revisit, color: 'bg-purple-500', tab: 'REVISIT' },
-                { key: 'approved', label: isRTL ? 'منظور شدہ' : 'Approved', count: statusCounts.approved, color: 'bg-amber-500', tab: 'APPROVED' },
-                { key: 'rejected', label: isRTL ? 'مسترد شدہ' : 'Rejected', count: statusCounts.rejected, color: 'bg-rose-500', tab: 'REJECTED' },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => navigate(`/houses?tab=${item.tab}`)}
-                  className="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-slate-50 transition duration-150 cursor-pointer group"
-                >
-                  <span className="flex items-center gap-2 text-xs font-bold text-slate-600 group-hover:text-slate-900">
-                    <span className={`h-2 w-2 rounded-full ${item.color}`} />
-                    <span>{item.label}</span>
-                  </span>
-                  <span className="font-mono font-black text-xs text-slate-900 group-hover:text-orange-700 transition ltr-isolate">
-                    {item.count}
-                  </span>
-                </button>
-              ))}
-            </div>
           </div>
-        </DashboardDropdownTab>
 
-        {/* TAB 4: Bank of Punjab Housing Loan Scheme */}
-        <DashboardDropdownTab
-          id="loans"
-          isOpen={!!openTabs.loans}
-          onToggle={toggleTab}
-          icon={Landmark}
-          solidBgClass="bg-[#C2410C] hover:bg-[#9A3412]"
-          title={isRTL ? 'ہاؤسنگ لون اسکیم' : 'Housing Loan Scheme'}
-          subtitle={isRTL ? 'بینک آف پنجاب • فی مکان 15 لاکھ' : 'Bank of Punjab • Total Per House'}
-          badge={isRTL ? '15 لاکھ روپے' : 'PKR 1.5M'}
-          isRTL={isRTL}
-        >
-          <div className="space-y-2.5">
-            {/* 1st Tranche Card */}
-            <div className="p-3 bg-slate-50 hover:bg-orange-50/50 rounded-xl border border-slate-100 transition flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg bg-orange-600 text-white font-black text-xs flex items-center justify-center shrink-0">
-                  {isRTL ? '1' : '1st'}
-                </div>
-                <div>
-                  <div className="text-xs font-black text-slate-900">
-                    {isRTL ? 'پہلی قسط (50%)' : '1st Tranche (50%)'}
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    {isRTL ? 'بنیاد اور ڈھانچہ' : 'Foundation & Structure'}
-                  </div>
-                </div>
-              </div>
-              <div className={isRTL ? 'text-left' : 'text-right'}>
-                <div className="text-xs font-black text-orange-700">
-                  {isRTL ? '7.5 لاکھ روپے' : 'PKR 7.5 Lakh'}
-                </div>
-                <span className="text-[10px] font-bold text-slate-400">
-                  {isRTL ? 'منظوری پر' : 'On Approval'}
+          <div className="md:col-span-8 space-y-1.5 text-xs">
+            {[
+              { key: 'completed', label: isRTL ? 'مکمل شدہ' : 'Completed', count: statusCounts.completed, color: 'bg-emerald-500', tab: 'COMPLETED' },
+              { key: 'construction', label: isRTL ? 'زیر تعمیر' : 'Under Construction', count: statusCounts.construction, color: 'bg-blue-500', tab: 'UNDER_CONSTRUCTION' },
+              { key: 'revisit', label: isRTL ? 'دوبارہ معائنہ مطلوب' : 'Re-Visit Required', count: statusCounts.revisit, color: 'bg-purple-500', tab: 'REVISIT' },
+              { key: 'approved', label: isRTL ? 'منظور شدہ' : 'Approved', count: statusCounts.approved, color: 'bg-amber-500', tab: 'APPROVED' },
+              { key: 'rejected', label: isRTL ? 'مسترد شدہ' : 'Rejected', count: statusCounts.rejected, color: 'bg-rose-500', tab: 'REJECTED' },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => navigate(`/houses?tab=${item.tab}`)}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 hover:bg-indigo-50/60 border border-slate-100 transition duration-150 cursor-pointer group"
+              >
+                <span className="flex items-center gap-2.5 text-xs font-bold text-slate-700 group-hover:text-slate-900">
+                  <span className={`h-2.5 w-2.5 rounded-full ${item.color}`} />
+                  <span>{item.label}</span>
                 </span>
-              </div>
-            </div>
-
-            {/* 2nd Tranche Card */}
-            <div className="p-3 bg-slate-50 hover:bg-emerald-50/50 rounded-xl border border-slate-100 transition flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">
-                  {isRTL ? '2' : '2nd'}
-                </div>
-                <div>
-                  <div className="text-xs font-black text-slate-900">
-                    {isRTL ? 'دوسری قسط (50%)' : '2nd Tranche (50%)'}
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    {isRTL ? 'چھت اور فنشنگ' : 'Roof Slab & Finishing'}
-                  </div>
-                </div>
-              </div>
-              <div className={isRTL ? 'text-left' : 'text-right'}>
-                <div className="text-xs font-black text-emerald-700">
-                  {isRTL ? '7.5 لاکھ روپے' : 'PKR 7.5 Lakh'}
-                </div>
-                <span className="text-[10px] font-bold text-slate-400">
-                  {isRTL ? 'معائنے کے بعد' : 'On Inspection'}
+                <span className="font-bold text-xs text-slate-900 group-hover:text-indigo-700 transition ltr-isolate">
+                  {item.count}
                 </span>
-              </div>
-            </div>
+              </button>
+            ))}
           </div>
-
-          <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
-            <span className="text-slate-400 font-medium">
-              {isRTL ? 'انجینئرز سے تصدیق شدہ مراحل' : 'Milestone Verified by Engineers'}
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate('/loans')}
-              className="text-orange-700 hover:text-orange-900 font-bold flex items-center gap-0.5 cursor-pointer"
-            >
-              <span>{isRTL ? 'قرضہ جات دیکھیں' : 'View Loans'}</span>
-              <ChevronRight className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
-        </DashboardDropdownTab>
-      </div>
+        </div>
+      </DashboardDropdownTab>
 
       {/* =========================================================================
-          ROW 3: GIS OVERVIEW MAP & LIVE ALERTS HUB
+          TAB 4: PUNJAB GIS GEOSPATIAL GRID
          ========================================================================= */}
-      <div className="space-y-4">
-        {/* TAB 5: GIS Overview Map */}
-        <DashboardDropdownTab
-          id="gis"
-          isOpen={!!openTabs.gis}
-          onToggle={toggleTab}
-          icon={MapPin}
-          solidBgClass="bg-[#0F172A] hover:bg-[#1E293B]"
-          title={isRTL ? 'پنجاب جی آئی ایس جیو اسپیتیل گرڈ' : 'Punjab GIS Geospatial Grid'}
-          subtitle={
-            isRTL
-              ? 'پنجاب بھر کے پراجیکٹس کی لائیو لوکیشن اور صورتحال'
-              : 'Live Punjab Project Geo-pins with real-time status'
-          }
-          badge={`${houses.length} ${isRTL ? 'سائٹس' : 'Sites'}`}
-          isRTL={isRTL}
-        >
-          <div className="flex justify-end mb-3">
-            <button
-              type="button"
-              onClick={() => navigate('/gis-map')}
-              className="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-              <span>{isRTL ? 'مکمل نقشہ' : 'Full GIS Map'}</span>
-            </button>
+      <DashboardDropdownTab
+        id="gis"
+        isOpen={!!openTabs.gis}
+        onToggle={toggleTab}
+        icon={MapPin}
+        tabBgClass="bg-slate-100 hover:bg-slate-200/70"
+        iconBgClass="bg-white text-slate-700 border border-slate-200"
+        badgeClass="bg-white text-slate-800 border border-slate-200"
+        title={isRTL ? 'پنجاب جی آئی ایس جیو اسپیتیل گرڈ' : 'Punjab GIS Geospatial Grid'}
+        subtitle={
+          isRTL
+            ? 'پنجاب بھر کے پراجیکٹس کی لائیو لوکیشن اور صورتحال'
+            : 'Live Punjab Project Geo-pins with real-time status'
+        }
+        badge={`${houses.length} ${isRTL ? 'سائٹس' : 'Sites'}`}
+        isRTL={isRTL}
+      >
+        <div className="flex justify-end mb-3">
+          <button
+            type="button"
+            onClick={() => navigate('/gis-map')}
+            className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            <span>{isRTL ? 'مکمل نقشہ' : 'Full GIS Map'}</span>
+          </button>
+        </div>
+
+        <div className="relative bg-slate-900 rounded-2xl p-4 min-h-[280px] border border-slate-800 overflow-hidden flex items-center justify-center">
+          <div className="absolute inset-0 opacity-25 bg-[radial-gradient(#94a3b8_1px,transparent_1px)] [background-size:20px_20px]" />
+
+          <div className="relative w-full max-w-lg h-60">
+            {houses.slice(0, 7).map((h, i) => {
+              const posStyles = [
+                { top: '16%', left: '42%' },
+                { top: '34%', left: '65%' },
+                { top: '46%', left: '76%' },
+                { top: '48%', left: '46%' },
+                { top: '72%', left: '32%' },
+                { top: '82%', left: '44%' },
+                { top: '26%', left: '26%' },
+              ][i] || { top: '50%', left: '50%' };
+
+              const isSelected = selectedMapHouse?.id === h.id;
+
+              return (
+                <div
+                  key={h.id}
+                  style={posStyles}
+                  onClick={() => setSelectedMapHouse(isSelected ? null : h)}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group z-20"
+                  title={`${h.district} (${h.id})`}
+                >
+                  <span className="absolute -inset-1 rounded-full bg-emerald-500/30 animate-ping opacity-75" />
+                  <div
+                    className={`relative h-7 w-7 rounded-full text-white text-[10px] font-black flex items-center justify-center shadow-lg border-2 border-white transition-all duration-200 group-hover:scale-125 ${getMarkerColor(
+                      h
+                    )} ${isSelected ? 'scale-125 ring-4 ring-emerald-400' : ''}`}
+                  >
+                    <span className="ltr-isolate">{h.progressPct}%</span>
+                  </div>
+                  <span className="text-[10px] font-bold bg-slate-900/90 text-white px-2 py-0.5 rounded-md border border-slate-700 mt-1 block whitespace-nowrap text-center shadow-md">
+                    {h.district}
+                  </span>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="relative bg-slate-950 rounded-2xl p-4 min-h-[290px] border border-slate-800 overflow-hidden flex items-center justify-center">
-            <div className="absolute inset-0 opacity-25 bg-[radial-gradient(#f97316_1px,transparent_1px)] [background-size:20px_20px]" />
-
-            <div className="relative w-full max-w-lg h-60">
-              {houses.slice(0, 7).map((h, i) => {
-                const posStyles = [
-                  { top: '16%', left: '42%' },
-                  { top: '34%', left: '65%' },
-                  { top: '46%', left: '76%' },
-                  { top: '48%', left: '46%' },
-                  { top: '72%', left: '32%' },
-                  { top: '82%', left: '44%' },
-                  { top: '26%', left: '26%' },
-                ][i] || { top: '50%', left: '50%' };
-
-                const isSelected = selectedMapHouse?.id === h.id;
-
-                return (
-                  <div
-                    key={h.id}
-                    style={posStyles}
-                    onClick={() => setSelectedMapHouse(isSelected ? null : h)}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group z-20"
-                    title={`${h.district} (${h.id})`}
-                  >
-                    <span className="absolute -inset-1 rounded-full bg-orange-500/30 animate-ping opacity-75" />
-                    <div
-                      className={`relative h-7 w-7 rounded-full text-white text-[10px] font-black flex items-center justify-center shadow-lg border-2 border-white transition-all duration-200 group-hover:scale-125 ${getMarkerColor(
-                        h
-                      )} ${isSelected ? 'scale-125 ring-4 ring-orange-400' : ''}`}
-                    >
-                      <span className="ltr-isolate">{h.progressPct}%</span>
-                    </div>
-                    <span className="text-[9px] font-black bg-slate-900/90 text-white px-1.5 py-0.5 rounded-md border border-slate-700 mt-1 block whitespace-nowrap text-center shadow-md">
-                      {h.district}
+          {selectedMapHouse && (
+            <div className="absolute bottom-3 left-3 right-3 bg-slate-900/95 backdrop-blur-md p-3 rounded-2xl border border-slate-700/80 shadow-2xl z-30 flex items-center justify-between gap-3 text-white">
+              <div className="flex items-center gap-3 overflow-hidden">
+                <div className="h-10 w-10 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center justify-center font-black shrink-0">
+                  <Home className="h-5 w-5" />
+                </div>
+                <div className="truncate">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-emerald-300 ltr-isolate">
+                      {selectedMapHouse.id}
+                    </span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-white/10 text-slate-200">
+                      {selectedMapHouse.stage}
                     </span>
                   </div>
-                );
-              })}
-            </div>
-
-            {selectedMapHouse && (
-              <div className="absolute bottom-3 left-3 right-3 bg-slate-900/95 backdrop-blur-md p-3 rounded-2xl border border-slate-700/80 shadow-2xl z-30 flex items-center justify-between gap-3 text-white">
-                <div className="flex items-center gap-3 overflow-hidden">
-                  <div className="h-10 w-10 rounded-xl bg-orange-500/20 text-orange-400 border border-orange-500/40 flex items-center justify-center font-black shrink-0">
-                    <Home className="h-5 w-5" />
+                  <div className="text-xs font-bold text-white truncate">
+                    {selectedMapHouse.ownerName} • {selectedMapHouse.district}
                   </div>
-                  <div className="truncate">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-black text-orange-400 ltr-isolate">
-                        {selectedMapHouse.id}
-                      </span>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold bg-white/10 text-slate-300">
-                        {selectedMapHouse.stage}
-                      </span>
-                    </div>
-                    <div className="text-xs font-bold text-white truncate">
-                      {selectedMapHouse.ownerName} • {selectedMapHouse.district}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/houses?highlight=${selectedMapHouse.id}`)}
-                    className="px-3 py-1.5 bg-[#C2410C] hover:bg-[#9A3412] text-white text-[11px] font-extrabold rounded-xl transition cursor-pointer"
-                  >
-                    {isRTL ? 'تفصیلات دیکھیں ←' : 'View Details →'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedMapHouse(null)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
-                    title={isRTL ? 'بند کریں' : 'Close'}
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
                 </div>
               </div>
-            )}
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 text-[11px] font-bold text-slate-600">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> {isRTL ? 'مکمل شدہ' : 'Completed'}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> {isRTL ? 'زیر تعمیر' : 'Under Construction'}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> {isRTL ? 'زیر التواء منظوری' : 'Pending Approval'}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-600" /> {isRTL ? 'زیادہ سیفٹی خطرہ' : 'High Safety Risk'}
-            </span>
-          </div>
-        </DashboardDropdownTab>
-
-        {/* TAB 6: Live Alerts & Hazards Hub */}
-        <DashboardDropdownTab
-          id="alerts"
-          isOpen={!!openTabs.alerts}
-          onToggle={toggleTab}
-          icon={ShieldAlert}
-          solidBgClass="bg-[#9F1239] hover:bg-[#881337]"
-          title={isRTL ? 'لائیو الرٹس و خطرات کا مرکز' : 'Live Alerts & Hazards Hub'}
-          subtitle={
-            isRTL
-              ? 'ریئل ٹائم سیفٹی خلاف ورزیاں اور ماحولیاتی انتباہات'
-              : 'Real-time safety violations & climate alerts'
-          }
-          badge={`${openSafetyIssuesCount} ${isRTL ? 'فعال' : 'Active'}`}
-          isRTL={isRTL}
-        >
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-extrabold text-slate-700 uppercase tracking-wider">
-                  {isRTL ? 'سیفٹی واقعات و مسائل' : 'Safety Incidents'}
-                </span>
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => navigate('/safety')}
-                  className="font-bold text-orange-700 hover:text-orange-900 transition flex items-center gap-0.5 cursor-pointer"
+                  onClick={() => navigate(`/houses?highlight=${selectedMapHouse.id}`)}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition cursor-pointer"
                 >
-                  <span>{isRTL ? 'تمام دیکھیں' : 'Manage'}</span>
-                  <ChevronRight className={`h-3 w-3 ${isRTL ? 'rotate-180' : ''}`} />
+                  {isRTL ? 'تفصیلات دیکھیں ←' : 'View Details →'}
                 </button>
-              </div>
-
-              <div className="space-y-2">
-                {safetyIssues.slice(0, 2).map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => navigate('/safety')}
-                    className="p-2.5 rounded-2xl bg-rose-50/50 hover:bg-rose-50 border border-rose-200/60 transition cursor-pointer flex items-start gap-2.5"
-                  >
-                    <div className="h-7 w-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-bold text-slate-900 truncate">{item.issueType}</span>
-                        <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-rose-200/70 text-rose-900 shrink-0">
-                          {item.severity}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">{item.description}</p>
-                      <div className="text-[9.5px] text-slate-400 font-mono mt-1 ltr-isolate">
-                        {item.houseId} • {item.assignedEngineer}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-                {safetyIssues.length === 0 && (
-                  <p className="text-xs text-slate-400 py-1">
-                    {isRTL ? 'کوئی فعال سیفٹی مسئلہ نہیں ہے۔' : 'No active safety incidents reported.'}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-extrabold text-slate-700 uppercase tracking-wider">
-                  {isRTL ? 'ماحولیاتی و موسمی انتباہات' : 'Environmental Advisories'}
-                </span>
                 <button
                   type="button"
-                  onClick={() => navigate('/environmental')}
-                  className="font-bold text-amber-700 hover:text-amber-900 transition flex items-center gap-0.5 cursor-pointer"
+                  onClick={() => setSelectedMapHouse(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
+                  title={isRTL ? 'بند کریں' : 'Close'}
                 >
-                  <span>{isRTL ? 'مانیٹر کریں' : 'Monitor'}</span>
-                  <ChevronRight className={`h-3 w-3 ${isRTL ? 'rotate-180' : ''}`} />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-
-              <div className="grid grid-cols-1 gap-2">
-                <div
-                  onClick={() => navigate('/environmental')}
-                  className="p-2.5 rounded-2xl bg-amber-50/60 hover:bg-amber-50 border border-amber-200/70 transition cursor-pointer flex items-start gap-2.5"
-                >
-                  <div className="h-7 w-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
-                    <ThermometerSun className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900 truncate">
-                        {isRTL ? 'شدید گرمی اور ہیٹ ویو الرٹ' : 'High Temperature & Heatwave'}
-                      </span>
-                      <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-md bg-amber-200 text-amber-900 ltr-isolate">
-                        42°C
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
-                      {isRTL
-                        ? 'بہاولپور اور رحیم یار خان: ہر 45 منٹ بعد پانی پینے کا وقفہ لازمی۔'
-                        : 'Bahawalpur & RYK: Mandatory hydration breaks every 45 mins.'}
-                    </p>
-                  </div>
-                </div>
-
-                <div
-                  onClick={() => navigate('/environmental')}
-                  className="p-2.5 rounded-2xl bg-sky-50/60 hover:bg-sky-50 border border-sky-200/70 transition cursor-pointer flex items-start gap-2.5"
-                >
-                  <div className="h-7 w-7 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center shrink-0 mt-0.5">
-                    <Droplets className="h-3.5 w-3.5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900 truncate">
-                        {isRTL ? 'مون سون بارشوں کی پیشگوئی' : 'Monsoon Rain Forecast'}
-                      </span>
-                      <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-md bg-sky-200 text-sky-900">
-                        {isRTL ? 'سیالکوٹ' : 'Sialkot'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 line-clamp-1 mt-0.5">
-                      {isRTL
-                        ? 'سیالکوٹ: کنکریٹ سلیب کا کام 24 گھنٹے کے لیے موخر۔'
-                        : 'ACAG-S-9911: Concrete slab pouring paused for 24 hours.'}
-                    </p>
-                  </div>
-                </div>
-              </div>
             </div>
-          </div>
-        </DashboardDropdownTab>
-      </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 text-xs font-bold text-slate-600">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> {isRTL ? 'مکمل شدہ' : 'Completed'}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> {isRTL ? 'زیر تعمیر' : 'Under Construction'}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> {isRTL ? 'زیر التواء منظوری' : 'Pending Approval'}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-600" /> {isRTL ? 'زیادہ سیفٹی خطرہ' : 'High Safety Risk'}
+          </span>
+        </div>
+      </DashboardDropdownTab>
 
       {/* =========================================================================
-          TAB 7: RECENT FIELD ENGINEER VISITS & INSPECTIONS
+          TAB 5: LIVE ALERTS & HAZARDS HUB
+         ========================================================================= */}
+      <DashboardDropdownTab
+        id="alerts"
+        isOpen={!!openTabs.alerts}
+        onToggle={toggleTab}
+        icon={ShieldAlert}
+        tabBgClass="bg-rose-50 hover:bg-rose-100/70"
+        iconBgClass="bg-rose-100 text-rose-700"
+        badgeClass="bg-white text-rose-800 border border-rose-200"
+        title={isRTL ? 'لائیو الرٹس و خطرات کا مرکز' : 'Live Alerts & Hazards Hub'}
+        subtitle={
+          isRTL
+            ? 'ریئل ٹائم سیفٹی خلاف ورزیاں اور ماحولیاتی انتباہات'
+            : 'Real-time safety violations & climate alerts'
+        }
+        badge={`${openSafetyIssuesCount} ${isRTL ? 'فعال' : 'Active'}`}
+        isRTL={isRTL}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-700 uppercase tracking-wider">
+                {isRTL ? 'سیفٹی واقعات و مسائل' : 'Safety Incidents'}
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate('/safety')}
+                className="font-bold text-rose-700 hover:text-rose-900 transition flex items-center gap-0.5 cursor-pointer"
+              >
+                <span>{isRTL ? 'تمام دیکھیں' : 'Manage'}</span>
+                <ChevronRight className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {safetyIssues.slice(0, 2).map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => navigate('/safety')}
+                  className="p-3 rounded-2xl bg-rose-50/50 hover:bg-rose-50 border border-rose-200/70 transition cursor-pointer flex items-start gap-2.5"
+                >
+                  <div className="h-7 w-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-slate-900 truncate">{item.issueType}</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-900 shrink-0">
+                        {item.severity}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">{item.description}</p>
+                    <div className="text-[11px] text-slate-400 mt-1 ltr-isolate">
+                      {item.houseId} • {item.assignedEngineer}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              {safetyIssues.length === 0 && (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-500">
+                  {isRTL ? 'کوئی فعال سیفٹی مسئلہ نہیں ہے۔' : 'No active safety incidents reported.'}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-700 uppercase tracking-wider">
+                {isRTL ? 'ماحولیاتی و موسمی انتباہات' : 'Environmental Advisories'}
+              </span>
+              <button
+                type="button"
+                onClick={() => navigate('/environmental')}
+                className="font-bold text-amber-700 hover:text-amber-900 transition flex items-center gap-0.5 cursor-pointer"
+              >
+                <span>{isRTL ? 'مانیٹر کریں' : 'Monitor'}</span>
+                <ChevronRight className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2">
+              <div
+                onClick={() => navigate('/environmental')}
+                className="p-3 rounded-2xl bg-amber-50/60 hover:bg-amber-50 border border-amber-200/70 transition cursor-pointer flex items-start gap-2.5"
+              >
+                <div className="h-7 w-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                  <ThermometerSun className="h-3.5 w-3.5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-900 truncate">
+                      {isRTL ? 'شدید گرمی اور ہیٹ ویو الرٹ' : 'High Temperature & Heatwave'}
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 ltr-isolate">
+                      42°C
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
+                    {isRTL
+                      ? 'بہاولپور اور رحیم یار خان: ہر 45 منٹ بعد پانی پینے کا وقفہ لازمی۔'
+                      : 'Bahawalpur & RYK: Mandatory hydration breaks every 45 mins.'}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                onClick={() => navigate('/environmental')}
+                className="p-3 rounded-2xl bg-sky-50/60 hover:bg-sky-50 border border-sky-200/70 transition cursor-pointer flex items-start gap-2.5"
+              >
+                <div className="h-7 w-7 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center shrink-0 mt-0.5">
+                  <Droplets className="h-3.5 w-3.5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-900 truncate">
+                      {isRTL ? 'مون سون بارشوں کی پیشگوئی' : 'Monsoon Rain Forecast'}
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-100 text-sky-900">
+                      {isRTL ? 'سیالکوٹ' : 'Sialkot'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
+                    {isRTL
+                      ? 'سیالکوٹ: کنکریٹ سلیب کا کام 24 گھنٹے کے لیے موخر۔'
+                      : 'ACAG-S-9911: Concrete slab pouring paused for 24 hours.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </DashboardDropdownTab>
+
+      {/* =========================================================================
+          TAB 6: RECENT FIELD ENGINEER VISITS & INSPECTIONS
          ========================================================================= */}
       <DashboardDropdownTab
         id="visits"
         isOpen={!!openTabs.visits}
         onToggle={toggleTab}
         icon={ClipboardCheck}
-        solidBgClass="bg-[#115E59] hover:bg-[#0F4C48]"
+        tabBgClass="bg-teal-50 hover:bg-teal-100/70"
+        iconBgClass="bg-teal-100 text-teal-700"
+        badgeClass="bg-white text-teal-800 border border-teal-200"
         title={isRTL ? 'فیلڈ انجینئرز کے حالیہ معائناتی دورے' : 'Recent Field Engineer Visits & Inspections'}
         subtitle={
           isRTL
-            ? 'کوالٹی چیک پوائنٹس، سیفٹی آڈٹس اور ورکرز کی ٹریننگ'
-            : 'Quality checkpoints, safety audits, and labour training sessions'
+            ? 'کوالٹی چیک پوائنٹس اور سیفٹی آڈٹس'
+            : 'Quality checkpoints and safety audits'
         }
         badge={`${visits.length} ${isRTL ? 'دورے' : 'Visits'}`}
         isRTL={isRTL}
@@ -1019,7 +925,7 @@ export const Dashboard = () => {
           <button
             type="button"
             onClick={() => navigate('/engineer-visits')}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+            className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
           >
             {isRTL ? 'تمام دورے دیکھیں' : 'Manage All Visits'}
           </button>
@@ -1028,7 +934,7 @@ export const Dashboard = () => {
         <div className="overflow-x-auto w-full min-w-0">
           <table className="w-full text-xs min-w-[620px]">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-extrabold uppercase tracking-wider">
+              <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-bold uppercase tracking-wider">
                 <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان' : 'House'}</th>
                 <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Engineer'}</th>
                 <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورے کی نوعیت' : 'Visit Type'}</th>
@@ -1042,7 +948,6 @@ export const Dashboard = () => {
                 const visitTypeUrdu =
                   {
                     'Safety Inspection': 'سیفٹی معائنہ',
-                    'Labour Training': 'لیبر ٹریننگ',
                     'Final Inspection': 'حتمی معائنہ',
                     'Construction Inspection': 'تعمیراتی معائنہ',
                     'Progress Verification': 'پیش رفت کی تصدیق',
@@ -1051,36 +956,26 @@ export const Dashboard = () => {
                 return (
                   <tr key={v.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3 px-4">
-                      <div className="font-mono font-black text-orange-700 ltr-isolate">{v.houseId}</div>
+                      <div className="font-bold text-emerald-700 ltr-isolate">{v.houseId}</div>
                       <div className="text-[11px] text-slate-500">{v.houseAddress}</div>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-800">{v.engineerName}</td>
                     <td className="py-3 px-4">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                          v.visitType === 'Safety Inspection'
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : v.visitType === 'Labour Training'
-                            ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                            : v.visitType === 'Final Inspection'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-blue-50 text-blue-700 border border-blue-200'
-                        }`}
-                      >
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                         {isRTL ? visitTypeUrdu : v.visitType}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-slate-600 font-medium">
                       <div className="ltr-isolate">{v.visitDate}</div>
-                      <div className="text-[10px] text-slate-400 ltr-isolate">{v.visitTime}</div>
+                      <div className="text-[11px] text-slate-400 ltr-isolate">{v.visitTime}</div>
                     </td>
                     <td className="py-3 px-4">
                       {v.status === 'Completed' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                           <Check className="h-3 w-3" /> {isRTL ? 'مکمل' : 'Completed'}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                           <Clock className="h-3 w-3" /> {isRTL ? 'شیڈول شدہ' : 'Scheduled'}
                         </span>
                       )}
@@ -1089,7 +984,7 @@ export const Dashboard = () => {
                       <button
                         type="button"
                         onClick={() => navigate(`/engineer-visits?visitId=${v.id}`)}
-                        className="px-2.5 py-1 bg-white border border-slate-200 hover:border-orange-300 text-slate-700 text-[11px] font-bold rounded-lg transition shadow-2xs cursor-pointer"
+                        className="px-2.5 py-1 bg-white border border-slate-200 hover:border-teal-300 text-slate-700 text-xs font-bold rounded-lg transition cursor-pointer"
                       >
                         {isRTL ? 'رپورٹ دیکھیں' : 'Inspect Report'}
                       </button>
@@ -1110,14 +1005,16 @@ export const Dashboard = () => {
       </DashboardDropdownTab>
 
       {/* =========================================================================
-          TAB 8: RECENT ADMIN & SYSTEM ACTIVITY
+          TAB 7: RECENT ADMIN & SYSTEM ACTIVITY
          ========================================================================= */}
       <DashboardDropdownTab
         id="activity"
         isOpen={!!openTabs.activity}
         onToggle={toggleTab}
         icon={Activity}
-        solidBgClass="bg-[#334155] hover:bg-[#1E293B]"
+        tabBgClass="bg-amber-50 hover:bg-amber-100/70"
+        iconBgClass="bg-amber-100 text-amber-800"
+        badgeClass="bg-white text-amber-900 border border-amber-200"
         title={isRTL ? 'حالیہ انتظامی و سسٹم سرگرمیاں' : 'Recent Admin & System Activity'}
         subtitle={
           isRTL
@@ -1131,7 +1028,7 @@ export const Dashboard = () => {
           <button
             type="button"
             onClick={() => navigate('/settings?tab=audit')}
-            className="text-xs font-bold text-orange-700 hover:text-orange-900 cursor-pointer"
+            className="text-xs font-bold text-amber-800 hover:text-amber-950 cursor-pointer"
           >
             {isRTL ? 'مکمل آڈٹ لاگز دیکھیں ←' : 'Full Audit Logs →'}
           </button>
@@ -1144,13 +1041,13 @@ export const Dashboard = () => {
                 key={log.id}
                 className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5"
               >
-                <div className="h-2 w-2 rounded-full bg-orange-600 mt-1.5 shrink-0" />
+                <div className="h-2 w-2 rounded-full bg-amber-600 mt-1.5 shrink-0" />
                 <div className="flex-1 overflow-hidden">
-                  <div className="text-xs font-black text-slate-900 truncate">{log.action}</div>
-                  <div className="text-[11px] text-slate-600 font-medium truncate">
+                  <div className="text-xs font-bold text-slate-900 truncate">{log.action}</div>
+                  <div className="text-xs text-slate-600 truncate">
                     {log.module} • {log.houseId}
                   </div>
-                  <div className="text-[9.5px] text-slate-400 mt-1 font-mono ltr-isolate">
+                  <div className="text-[11px] text-slate-400 mt-1 ltr-isolate">
                     {log.timestamp} • by {log.user}
                   </div>
                 </div>
