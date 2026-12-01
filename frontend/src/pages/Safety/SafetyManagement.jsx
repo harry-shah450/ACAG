@@ -22,8 +22,74 @@ import {
   Clock,
   ArrowRight,
   Sparkles,
-  Download
+  Download,
+  ChevronDown,
+  ChevronsUpDown,
+  BarChart3
 } from 'lucide-react';
+
+const CompactSafetyTab = ({
+  id,
+  isOpen,
+  onToggle,
+  title,
+  subtitle,
+  badge,
+  icon: Icon,
+  iconClass,
+  badgeClass,
+  accentClass,
+  isRTL,
+  children,
+}) => (
+  <div
+    className={`rounded-xl overflow-hidden border bg-white transition-all duration-150 ${
+      isOpen
+        ? 'border-slate-300/90 shadow-xs'
+        : 'border-slate-200/80 shadow-2xs hover:border-slate-300/80'
+    }`}
+  >
+    <button
+      type="button"
+      onClick={() => onToggle(id)}
+      aria-expanded={isOpen}
+      className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition-colors duration-150 cursor-pointer border-l-[3px] ${accentClass} ${
+        isRTL ? 'text-right border-l-0 border-r-[3px]' : 'text-left'
+      }`}
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        <span className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${iconClass}`}>
+          <Icon className="h-3.5 w-3.5" />
+        </span>
+        <h2 className="text-xl font-bold tracking-tight text-slate-900 truncate">
+          {title}
+        </h2>
+        {subtitle && (
+          <span className="hidden md:inline text-xs text-slate-400 font-normal truncate">
+            — {subtitle}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        {badge && (
+          <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap ${badgeClass}`}>
+            <span className="ltr-isolate">{badge}</span>
+          </span>
+        )}
+        <ChevronDown
+          className={`h-4 w-4 text-slate-400 transition-transform duration-150 ${
+            isOpen ? 'rotate-180 text-slate-700' : ''
+          }`}
+        />
+      </div>
+    </button>
+
+    {isOpen && (
+      <div className="p-4 sm:p-5 bg-slate-50/35 border-t border-slate-100">{children}</div>
+    )}
+  </div>
+);
 
 export const SafetyManagement = () => {
   const { t, isRTL } = useLanguage();
@@ -39,6 +105,17 @@ export const SafetyManagement = () => {
   const [activeSeverity, setActiveSeverity] = useState('ALL');
   const [activeStatus, setActiveStatus] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [openSections, setOpenSections] = useState({ kpis: true, incidents: true });
+
+  const toggleSection = (id) => {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const anySectionOpen = openSections.kpis || openSections.incidents;
+  const toggleAllSections = () => {
+    const next = !anySectionOpen;
+    setOpenSections({ kpis: next, incidents: next });
+  };
 
   // Modals
   const [isLogViolationModalOpen, setIsLogViolationModalOpen] = useState(false);
@@ -125,18 +202,18 @@ export const SafetyManagement = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
-              {isRTL ? 'سیفٹی اور ماحولیاتی تحفظ (HSE)' : 'Safety & HSE Management'}
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-100 text-rose-800">
+      <div className="bg-white rounded-2xl px-5 py-4 border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200/80 uppercase tracking-wider">
               {isRTL ? 'زیرو ٹالرینس پروٹوکول' : 'Zero Tolerance Protocol'}
             </span>
           </div>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-1">
+            {isRTL ? 'سیفٹی اور ماحولیاتی تحفظ (HSE)' : 'Safety & HSE Management'}
+          </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             {isRTL
               ? 'سائٹ پر حفاظتی خطرات، مزدوروں کے حفاظتی سامان کی جانچ اور فوری اصلاحی احکامات'
@@ -144,7 +221,20 @@ export const SafetyManagement = () => {
           </p>
         </div>
 
-        <div className="flex items-center flex-wrap gap-2">
+        <div className="flex items-center flex-wrap gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleAllSections}
+            className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <ChevronsUpDown className="h-3.5 w-3.5 text-slate-500" />
+            <span>
+              {anySectionOpen
+                ? isRTL ? 'سب چھپائیں' : 'Collapse All'
+                : isRTL ? 'سب کھولیں' : 'Expand All'}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -155,270 +245,306 @@ export const SafetyManagement = () => {
                 dateRange: 'All Open & Closed'
               });
             }}
-            className="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-800 text-xs font-bold shadow-2xs hover:bg-slate-50 transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Download className="h-4 w-4 text-rose-600" />
-            <span>{isRTL ? 'سیفٹی رپورٹ پی ڈی ایف' : 'Export Safety Dossier (PDF)'}</span>
+            <Download className="h-3.5 w-3.5 text-rose-600" />
+            <span>{isRTL ? 'سیفٹی رپورٹ پی ڈی ایف' : 'Export Safety Dossier'}</span>
           </button>
 
           <button
+            type="button"
             onClick={() => setIsLogViolationModalOpen(true)}
-            className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-600 via-orange-600 to-rose-700 hover:from-rose-700 hover:to-orange-700 text-white text-xs font-extrabold shadow-md shadow-rose-500/25 flex items-center gap-2 transition cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             <span>{isRTL ? 'سیفٹی مسئلہ درج کریں' : 'Log Safety Incident'}</span>
           </button>
         </div>
       </div>
 
-      {/* Top 4 KPI Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 min-w-0">
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-700 border border-amber-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <AlertTriangle className="h-6 w-6" />
+      {/* Slim Dropdown 1: Top 4 KPI Metrics */}
+      <CompactSafetyTab
+        id="kpis"
+        isOpen={!!openSections.kpis}
+        onToggle={toggleSection}
+        icon={BarChart3}
+        accentClass="border-l-rose-500"
+        iconClass="bg-rose-50 text-rose-700"
+        badgeClass="bg-rose-50 text-rose-800 border border-rose-200/70"
+        title={isRTL ? 'حفاظتی اعداد و شمار' : 'HSE Safety Overview'}
+        subtitle={isRTL ? 'فعال خطرات، بندش کے احکامات اور تعمیل' : 'Open incidents, stop-work & compliance index'}
+        badge={`${totalOpen} ${isRTL ? 'فعال' : 'Active'}`}
+        isRTL={isRTL}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
+          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-amber-200 transition flex items-center gap-3.5">
+            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center shrink-0">
+              <span className="text-lg font-bold leading-none ltr-isolate">{totalOpen}</span>
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                {isRTL ? 'زیر کارروائی مسائل' : 'Open Incidents'}
+              </span>
+              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+                {isRTL ? 'فعال مسائل' : 'Active Cases'}
+              </span>
+              <span className="text-[11px] text-amber-700 font-medium block mt-0.5">
+                {isRTL ? 'فوری کارروائی درکار' : 'Field Action Required'}
+              </span>
+            </div>
           </div>
-          <div className="min-w-0">
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block truncate">
-              {isRTL ? 'زیر کارروائی مسائل' : 'Open Incidents'}
-            </span>
-            <span className="text-xl sm:text-2xl font-black text-amber-700 block truncate">
-              <span className="font-mono ltr-isolate">{totalOpen}</span> {isRTL ? 'فعال' : 'Active'}
-            </span>
-            <span className="text-[10px] text-amber-700 font-bold block truncate">
-              {isRTL ? 'فوری کارروائی درکار' : 'Field Action Required'}
-            </span>
+
+          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-rose-200 transition flex items-center gap-3.5">
+            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200/80 flex items-center justify-center shrink-0">
+              <span className="text-lg font-bold leading-none ltr-isolate">{criticalCount}</span>
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                {isRTL ? 'کام روکنے کے احکامات' : 'Stop-Work Orders'}
+              </span>
+              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+                {isRTL ? 'شدید خطرہ' : 'Critical Priority'}
+              </span>
+              <span className="text-[11px] text-rose-600 font-medium block mt-0.5">
+                {isRTL ? 'فوری خطرہ ختم کریں' : 'Immediate Hazard Clearance'}
+              </span>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-emerald-200 transition flex items-center gap-3.5">
+            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0">
+              <span className="text-lg font-bold leading-none ltr-isolate">{resolvedCount}</span>
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                {isRTL ? 'حل شدہ مسائل' : 'Rectified & Closed'}
+              </span>
+              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+                {isRTL ? 'تصدیق شدہ مسائل' : 'Resolved Issues'}
+              </span>
+              <span className="text-[11px] text-emerald-700 font-medium block mt-0.5">
+                {isRTL ? 'انجینئرز سے تصدیق شدہ' : 'Audit Verified by Engineers'}
+              </span>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-purple-200 transition flex items-center gap-3.5">
+            <div className="h-12 min-w-[4.25rem] px-2.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200/80 flex items-center justify-center shrink-0">
+              <span className="text-base font-bold leading-none ltr-isolate">94.8%</span>
+            </div>
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                {isRTL ? 'سیفٹی انڈیکس' : 'HSE Safety Index'}
+              </span>
+              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+                {isRTL ? 'تعمیل سکور' : 'Compliance Rate'}
+              </span>
+              <span className="text-[11px] text-purple-700 font-medium block mt-0.5">
+                {isRTL ? 'اعلیٰ تعمیل کا درجہ' : 'High Compliance Tier'}
+              </span>
+            </div>
           </div>
         </div>
+      </CompactSafetyTab>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-rose-50 text-rose-700 border border-rose-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <ShieldAlert className="h-6 w-6" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block truncate">
-              {isRTL ? 'کام روکنے کے احکامات' : 'Stop-Work Orders'}
-            </span>
-            <span className="text-xl sm:text-2xl font-black text-rose-700 block truncate">
-              <span className="font-mono ltr-isolate">{criticalCount}</span> {isRTL ? 'شدید خطرہ' : 'Critical'}
-            </span>
-            <span className="text-[10px] text-rose-600 font-bold block truncate">
-              {isRTL ? 'فوری خطرہ ختم کریں' : 'Immediate Hazard Clearance'}
-            </span>
-          </div>
-        </div>
+      {/* Slim Dropdown 2: Filter Toolbar + Safety Issues Grid */}
+      <CompactSafetyTab
+        id="incidents"
+        isOpen={!!openSections.incidents}
+        onToggle={toggleSection}
+        icon={ShieldAlert}
+        accentClass="border-l-amber-500"
+        iconClass="bg-amber-50 text-amber-700"
+        badgeClass="bg-slate-100 text-slate-700 border border-slate-200/80"
+        title={isRTL ? 'حفاظتی واقعات اور نقائص' : 'Safety Incidents & Defects Register'}
+        subtitle={isRTL ? 'تلاش، فلٹر اور اصلاحی کارروائیاں' : 'Filter incidents, view evidence & dispatch actions'}
+        badge={`${filteredIssues.length} ${isRTL ? 'ریکارڈ' : 'Items'}`}
+        isRTL={isRTL}
+      >
+        <div className="space-y-4">
+          {/* Filter Toolbar */}
+          <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="relative w-full sm:w-80">
+              <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-2.5 pointer-events-none`} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={isRTL ? 'خطرے کی نوعیت، مکان نمبر یا انجینئر سے تلاش کریں...' : 'Search hazard type, house ID, engineer...'}
+                className={`w-full ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-rose-500/15 focus:border-rose-400 text-slate-800 font-medium transition`}
+              />
+            </div>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block truncate">
-              {isRTL ? 'حل شدہ مسائل' : 'Rectified & Closed'}
-            </span>
-            <span className="text-xl sm:text-2xl font-black text-emerald-800 block truncate">
-              <span className="font-mono ltr-isolate">{resolvedCount}</span> {isRTL ? 'مسائل' : 'Issues'}
-            </span>
-            <span className="text-[10px] text-emerald-700 font-bold block truncate">
-              {isRTL ? 'انجینئرز سے تصدیق شدہ' : 'Audit Verified by Engineers'}
-            </span>
-          </div>
-        </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end overflow-x-auto pb-1 sm:pb-0">
+              <div className="flex items-center gap-1 shrink-0">
+                {[
+                  { id: 'ALL', label: isRTL ? 'تمام درجات' : 'All Severities' },
+                  { id: 'Critical', label: isRTL ? 'شدید خطرہ' : 'Critical' },
+                  { id: 'High', label: isRTL ? 'زیادہ خطرہ' : 'High' },
+                  { id: 'Medium', label: isRTL ? 'درمیانہ' : 'Medium' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveSeverity(tab.id)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                      activeSeverity === tab.id
+                        ? 'bg-slate-800 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-purple-50 text-purple-700 border border-purple-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block truncate">
-              {isRTL ? 'سیفٹی انڈیکس' : 'HSE Safety Index'}
-            </span>
-            <span className="text-xl sm:text-2xl font-black text-purple-900 block truncate font-mono ltr-isolate">
-              94.8%
-            </span>
-            <span className="text-[10px] text-purple-700 font-bold block truncate">
-              {isRTL ? 'اعلیٰ تعمیل کا درجہ' : 'High Compliance Tier'}
-            </span>
-          </div>
-        </div>
-      </div>
+              <div className="h-5 w-[1px] bg-slate-200 mx-1 hidden sm:block" />
 
-      {/* Filter Toolbar */}
-      <div className="bg-white p-3.5 rounded-3xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="relative w-full sm:w-80">
-          <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-2.5 pointer-events-none`} />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isRTL ? 'خطرے کی نوعیت، مکان نمبر یا انجینئر سے تلاش کریں...' : 'Search hazard type, house ID, engineer...'}
-            className={`w-full ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800 font-medium transition`}
-          />
-        </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveStatus('ALL')}
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                    activeStatus === 'ALL' ? 'bg-slate-100 text-slate-900 border border-slate-300' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {isRTL ? 'تمام' : 'All'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStatus('OPEN')}
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                    activeStatus === 'OPEN' ? 'bg-rose-50 text-rose-900 border border-rose-200' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {isRTL ? 'زیر التواء' : 'Open'} (<span className="ltr-isolate">{totalOpen}</span>)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveStatus('RESOLVED')}
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                    activeStatus === 'RESOLVED' ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {isRTL ? 'حل شدہ' : 'Resolved'} (<span className="ltr-isolate">{resolvedCount}</span>)
+                </button>
+              </div>
+            </div>
+          </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end overflow-x-auto pb-1 sm:pb-0">
-          <div className="flex items-center gap-1.5 shrink-0">
-            {[
-              { id: 'ALL', label: isRTL ? 'تمام درجات' : 'All Severities' },
-              { id: 'Critical', label: isRTL ? 'شدید خطرہ' : 'Critical' },
-              { id: 'High', label: isRTL ? 'زیادہ خطرہ' : 'High' },
-              { id: 'Medium', label: isRTL ? 'درمیانہ' : 'Medium' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveSeverity(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeSeverity === tab.id
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          {/* Safety Issues Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {filteredIssues.map((issue) => (
+              <div
+                key={issue.id}
+                className={`bg-white rounded-2xl p-4 border shadow-2xs flex flex-col justify-between space-y-3.5 hover:shadow-sm transition duration-150 ${
+                  issue.severity === 'Critical' && issue.status === 'Open'
+                    ? 'border-rose-200 ring-1 ring-rose-100'
+                    : 'border-slate-200/80'
                 }`}
               >
-                {tab.label}
-              </button>
+                <div className="space-y-2.5">
+                  {/* Header */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200 ltr-isolate">
+                      {issue.id}
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          issue.severity === 'Critical'
+                            ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                            : issue.severity === 'High'
+                            ? 'bg-orange-50 text-orange-800 border border-orange-200'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                        }`}
+                      >
+                        {issue.severity}
+                      </span>
+
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          issue.status === 'Resolved'
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            : 'bg-rose-50 text-rose-800 border border-rose-200'
+                        }`}
+                      >
+                        {issue.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Title & House */}
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 leading-snug">{issue.issueType}</h3>
+                    <div className="text-xs font-semibold text-slate-600 mt-0.5 flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                      <span className="truncate">{issue.houseId} — {issue.houseAddress}</span>
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{issue.description}</p>
+
+                  {/* Photo Evidence Preview */}
+                  {issue.photoUrl && (
+                    <div
+                      className="rounded-xl overflow-hidden h-36 border border-slate-200 relative group cursor-pointer"
+                      onClick={() => setSelectedIssueDetail(issue)}
+                    >
+                      <img src={issue.photoUrl} alt="Safety Evidence" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                      <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white font-bold text-xs gap-1.5 backdrop-blur-2xs">
+                        <Eye className="h-4 w-4" /> <span>View Evidence Photo</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom Actions & Assigned Engineer */}
+                <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400 font-medium">Assigned Officer:</span>
+                    <span className="font-bold text-slate-900 truncate max-w-[170px]">{issue.assignedEngineer}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-0.5">
+                    {issue.status === 'Open' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setResolveModalIssue(issue)}
+                          className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Check className="h-4 w-4" />
+                          <span>Mark Resolved</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAssignEngineerModalIssue(issue);
+                            setSelectedEngineerName(issue.assignedEngineer || engineers[0]?.name);
+                          }}
+                          className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer"
+                          title="Reassign Engineer"
+                        >
+                          <UserCheck className="h-4 w-4" />
+                        </button>
+                      </>
+                    ) : (
+                      <div className="w-full py-2 bg-emerald-50 text-emerald-800 text-center text-xs font-bold rounded-xl border border-emerald-200 flex items-center justify-center gap-1.5">
+                        <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                        <span>Rectified & Closed</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
-
-          <div className="h-5 w-[1px] bg-slate-200 mx-1 hidden sm:block" />
-
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              onClick={() => setActiveStatus('ALL')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition cursor-pointer ${
-                activeStatus === 'ALL' ? 'bg-orange-50 text-orange-900 border border-orange-200 font-extrabold' : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {isRTL ? 'تمام' : 'All'}
-            </button>
-            <button
-              onClick={() => setActiveStatus('OPEN')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition cursor-pointer ${
-                activeStatus === 'OPEN' ? 'bg-rose-50 text-rose-900 border border-rose-200 font-extrabold' : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {isRTL ? 'زیر التواء' : 'Open'} (<span className="ltr-isolate">{totalOpen}</span>)
-            </button>
-            <button
-              onClick={() => setActiveStatus('RESOLVED')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-xl transition cursor-pointer ${
-                activeStatus === 'RESOLVED' ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 font-extrabold' : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {isRTL ? 'حل شدہ' : 'Resolved'} (<span className="ltr-isolate">{resolvedCount}</span>)
-            </button>
-          </div>
         </div>
-      </div>
-
-      {/* Safety Issues Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-        {filteredIssues.map((issue) => (
-          <div
-            key={issue.id}
-            className={`bg-white rounded-3xl p-5 border shadow-2xs flex flex-col justify-between space-y-4 hover:shadow-md transition duration-200 ${
-              issue.severity === 'Critical' && issue.status === 'Open'
-                ? 'border-rose-300 ring-2 ring-rose-100'
-                : 'border-slate-200/80'
-            }`}
-          >
-            <div className="space-y-3">
-              {/* Header */}
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-black text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200">
-                  {issue.id}
-                </span>
-
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                      issue.severity === 'Critical'
-                        ? 'bg-rose-100 text-rose-800 border border-rose-200'
-                        : issue.severity === 'High'
-                        ? 'bg-orange-100 text-orange-800 border border-orange-200'
-                        : 'bg-amber-100 text-amber-800 border border-amber-200'
-                    }`}
-                  >
-                    {issue.severity}
-                  </span>
-
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                      issue.status === 'Resolved'
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                        : 'bg-rose-100 text-rose-800 border border-rose-200'
-                    }`}
-                  >
-                    {issue.status}
-                  </span>
-                </div>
-              </div>
-
-              {/* Title & House */}
-              <div>
-                <h3 className="text-sm font-black text-slate-900 leading-snug">{issue.issueType}</h3>
-                <div className="text-xs font-bold text-orange-700 font-mono mt-0.5 flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 text-orange-600" />
-                  <span>{issue.houseId} — {issue.houseAddress}</span>
-                </div>
-              </div>
-
-              {/* Description */}
-              <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{issue.description}</p>
-
-              {/* Photo Evidence Preview */}
-              {issue.photoUrl && (
-                <div
-                  className="rounded-2xl overflow-hidden h-36 border border-slate-200 relative group cursor-pointer shadow-2xs"
-                  onClick={() => setSelectedIssueDetail(issue)}
-                >
-                  <img src={issue.photoUrl} alt="Safety Evidence" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                  <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white font-bold text-xs gap-1.5 backdrop-blur-2xs">
-                    <Eye className="h-4 w-4" /> <span>View Evidence Photo</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Bottom Actions & Assigned Engineer */}
-            <div className="pt-3 border-t border-slate-100 space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-medium">Assigned Officer:</span>
-                <span className="font-bold text-slate-900 truncate max-w-[170px]">{issue.assignedEngineer}</span>
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                {issue.status === 'Open' ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setResolveModalIssue(issue)}
-                      className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Check className="h-4 w-4" />
-                      <span>Mark Resolved</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAssignEngineerModalIssue(issue);
-                        setSelectedEngineerName(issue.assignedEngineer || engineers[0]?.name);
-                      }}
-                      className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer"
-                      title="Reassign Engineer"
-                    >
-                      <UserCheck className="h-4 w-4" />
-                    </button>
-                  </>
-                ) : (
-                  <div className="w-full py-2 bg-emerald-50 text-emerald-800 text-center text-xs font-bold rounded-xl border border-emerald-200 flex items-center justify-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                    <span>Rectified & Closed</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      </CompactSafetyTab>
 
       {/* MODAL 1: LOG SAFETY VIOLATION */}
       {isLogViolationModalOpen && (
