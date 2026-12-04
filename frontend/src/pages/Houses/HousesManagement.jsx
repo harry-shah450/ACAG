@@ -651,7 +651,7 @@ export const HousesManagement = () => {
       {/* Houses Table */}
       <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="overflow-x-auto w-full min-w-0">
-          <table className="w-full table-auto border-collapse text-xs min-w-[960px]">
+          <table className="w-full table-auto border-collapse text-xs min-w-[1060px]">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
                 <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر و قسم' : 'House ID & Type'}</th>
@@ -681,18 +681,18 @@ export const HousesManagement = () => {
                       </span>
                     </td>
 
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <div className="font-semibold text-[#0F172A]">{h.ownerName}</div>
-                      <div className="text-[11px] text-[#475569] font-mono ltr-isolate">{h.ownerCnic}</div>
-                      <div className="text-[10.5px] text-[#64748B] ltr-isolate">{h.ownerPhone}</div>
+                      <div className="text-[11px] text-[#475569] font-mono tabular-nums ltr-isolate">{h.ownerCnic}</div>
+                      <div className="text-[10.5px] text-[#64748B] font-mono tabular-nums ltr-isolate">{h.ownerPhone}</div>
                     </td>
 
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <div className="font-semibold text-[#0F172A]">{h.district}</div>
-                      <div className="text-[11px] text-[#64748B] truncate max-w-[160px]">{h.division} • {h.tehsil}</div>
+                      <div className="text-[11px] text-[#64748B] truncate max-w-[170px]" title={`${h.division} • ${h.tehsil}`}>{h.division} • {h.tehsil}</div>
                     </td>
 
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       {h.engineerName !== 'Unassigned' ? (
                         <div className="flex items-center gap-1.5">
                           <HardHat className="h-3.5 w-3.5 text-[#064E3B] shrink-0" />
@@ -711,7 +711,7 @@ export const HousesManagement = () => {
                       )}
                     </td>
 
-                    <td className="py-2.5 px-4 min-w-[140px]">
+                    <td className="py-2.5 px-4 min-w-[140px] whitespace-nowrap">
                       <div className="flex items-center justify-between text-[11px] font-semibold text-[#0F172A] mb-1">
                         <span className="truncate max-w-[100px]">{h.phase}</span>
                         <span className="font-mono ltr-isolate">{h.progressPct}%</span>
@@ -724,7 +724,7 @@ export const HousesManagement = () => {
                       </div>
                     </td>
 
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-1">
                         {compliancePill('P', 'Plans Status', h.plansStatus)}
                         {compliancePill('E', 'Environment Status', h.environmentStatus)}
@@ -732,7 +732,7 @@ export const HousesManagement = () => {
                       </div>
                     </td>
 
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                           h.status === 'Completed'
@@ -752,7 +752,7 @@ export const HousesManagement = () => {
                       </span>
                     </td>
 
-                    <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>
+                    <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
                       <div className={`flex items-center ${isRTL ? 'justify-start' : 'justify-end'} gap-1.5`}>
                         <button
                           onClick={() => setSelectedHouse(h)}
