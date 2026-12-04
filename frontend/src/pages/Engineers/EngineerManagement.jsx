@@ -5,6 +5,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
 import { DIVISION_DISTRICTS, PUNJAB_DIVISIONS } from '../../constants/acag';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import {
   HardHat,
   Building2,
@@ -35,7 +36,7 @@ export const EngineerManagement = () => {
   const [selectedFilter, setSelectedFilter] = useState('ALL');
   const [viewMode, setViewMode] = useState('GRID');
   const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 9;
+  const ITEMS_PER_PAGE = DEFAULT_PAGE_SIZE;
 
   useEffect(() => {
     if (urlSearch !== undefined && urlSearch !== searchQuery) {
@@ -173,25 +174,10 @@ export const EngineerManagement = () => {
     return true;
   });
 
-  const totalPages = Math.ceil(filteredEngineers.length / ITEMS_PER_PAGE) || 1;
-  const safeCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
-  const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedEngineers = filteredEngineers.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-  const getPageNumbers = () => {
-    const pages = [];
-    const maxVisible = 5;
-    if (totalPages <= maxVisible) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else if (safeCurrentPage <= 3) {
-      pages.push(1, 2, 3, 4, '...', totalPages);
-    } else if (safeCurrentPage >= totalPages - 2) {
-      pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages);
-    } else {
-      pages.push(1, '...', safeCurrentPage - 1, safeCurrentPage, safeCurrentPage + 1, '...', totalPages);
-    }
-    return pages;
-  };
+  const {
+    paginatedItems: paginatedEngineers,
+    currentPage: safeCurrentPage,
+  } = paginateItems(filteredEngineers, currentPage, ITEMS_PER_PAGE);
 
   const getInitials = (name) => {
     const clean = (name || 'EN').replace(/^Engr\.\s*/i, '').trim();
@@ -479,25 +465,25 @@ export const EngineerManagement = () => {
 
       {/* TABLE VIEW */}
       {viewMode === 'TABLE' && filteredEngineers.length > 0 && (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
           <div className="overflow-x-auto w-full min-w-0">
-            <table className="w-full text-xs min-w-[850px]">
+            <table className="w-full table-auto border-collapse text-xs min-w-[920px]">
               <thead>
                 <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                  <th className="py-2.5 px-4 whitespace-nowrap text-center">#</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap text-center">#</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر کی تفصیل' : 'Engineer Details'}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'اہلیت و رجسٹریشن' : 'ID & Qualification'}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن و ضلع' : 'Division & District'}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تفویض مکانات' : 'Assigned Houses'}</th>
-                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل دورے' : 'Completed Visits'}</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap text-center">{isRTL ? 'مکمل دورے' : 'Completed Visits'}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
-                  <th className={`py-2.5 px-5 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
                 {paginatedEngineers.map((eng) => (
-                  <tr key={eng.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                    <td className="py-2.5 px-4 whitespace-nowrap text-center font-mono font-semibold text-[#64748B]">#{eng.srNo}</td>
+                  <tr key={eng.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                    <td className="py-2.5 px-3.5 whitespace-nowrap text-center font-mono font-semibold text-[#64748B]">#{eng.srNo}</td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         <div className="h-8 w-8 rounded-md bg-[#064E3B] text-white font-bold text-xs flex items-center justify-center shrink-0">
@@ -515,16 +501,16 @@ export const EngineerManagement = () => {
                       <span className="font-mono font-semibold text-[#064E3B] bg-[#ECFDF5] px-2 py-0.5 rounded border border-[#A7F3D0] block w-fit">
                         {eng.pecNo}
                       </span>
-                      <span className="text-[11px] text-[#64748B] block mt-0.5 truncate max-w-xs">{eng.degree16}</span>
+                      <span className="text-[11px] text-[#64748B] block mt-0.5 truncate max-w-[180px]">{eng.degree16}</span>
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#0F172A]">
                       {eng.assignedDivision}{eng.assignedDistrict && eng.assignedDistrict !== eng.assignedDivision ? ` • ${eng.assignedDistrict}` : ''}
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
                       <span className="font-mono font-semibold text-[#0F172A]">{eng.assignedHousesCount} Houses</span>
-                      <div className="text-[10.5px] text-[#64748B]">{eng.assignedHouses?.join(', ') || 'None'}</div>
+                      <div className="text-[10.5px] text-[#64748B] truncate max-w-[160px]">{eng.assignedHouses?.join(', ') || 'None'}</div>
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-4 whitespace-nowrap text-center">
                       <span className="font-mono font-bold text-[#15803D] text-xs">{eng.completedVisits}</span>
                     </td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
@@ -534,7 +520,7 @@ export const EngineerManagement = () => {
                         {eng.status}
                       </span>
                     </td>
-                    <td className={`py-2.5 px-5 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
+                    <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
                       <div className={`flex items-center ${isRTL ? 'justify-start' : 'justify-end'} gap-2`}>
                         <button
                           onClick={() => setSelectedEngineerForDetails(eng)}
@@ -564,51 +550,15 @@ export const EngineerManagement = () => {
 
       {/* PAGINATION BAR */}
       {filteredEngineers.length > 0 ? (
-        <div className="bg-white rounded-[8px] px-4 py-3 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-xs text-[#64748B] font-medium">
-            {isRTL ? 'کل انجینئرز:' : 'Showing'} <span className="font-bold text-[#0F172A]">{startIndex + 1}</span> –{' '}
-            <span className="font-bold text-[#0F172A]">{Math.min(startIndex + ITEMS_PER_PAGE, filteredEngineers.length)}</span> /{' '}
-            <span className="font-bold text-[#0F172A]">{filteredEngineers.length}</span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-              disabled={safeCurrentPage === 1}
-              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9] disabled:opacity-40 cursor-pointer flex items-center gap-1"
-            >
-              <ChevronLeft className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
-              <span>{isRTL ? 'پچھلا' : 'Previous'}</span>
-            </button>
-
-            <div className="flex items-center gap-1">
-              {getPageNumbers().map((page, idx) =>
-                page === '...' ? (
-                  <span key={`e-${idx}`} className="px-2 py-1 text-[#64748B] text-xs font-semibold">...</span>
-                ) : (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={`min-w-8 h-8 px-2 rounded-md text-xs font-semibold transition cursor-pointer ${
-                      safeCurrentPage === page ? 'bg-[#064E3B] text-white' : 'bg-white hover:bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                )
-              )}
-            </div>
-
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-              disabled={safeCurrentPage === totalPages}
-              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9] disabled:opacity-40 cursor-pointer flex items-center gap-1"
-            >
-              <span>{isRTL ? 'اگلا' : 'Next'}</span>
-              <ChevronRight className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
-        </div>
+        <TablePagination
+          totalItems={filteredEngineers.length}
+          currentPage={safeCurrentPage}
+          pageSize={ITEMS_PER_PAGE}
+          onPageChange={setCurrentPage}
+          isRTL={isRTL}
+          itemLabel="engineers"
+          className="rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+        />
       ) : (
         <div className="bg-white rounded-[8px] p-12 text-center border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3">
           <HardHat className="h-9 w-9 text-[#064E3B] mx-auto" />

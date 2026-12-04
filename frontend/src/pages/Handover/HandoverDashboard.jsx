@@ -7,6 +7,7 @@ import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Modal } from '../../components/common/Modal';
 import { Spinner } from '../../components/common/Spinner';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import {
   KeyRound,
   Download,
@@ -29,6 +30,7 @@ export const HandoverDashboard = () => {
 
   const [summary, setSummary] = useState(null);
   const [handovers, setHandovers] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   // Sign & Update Modal
@@ -51,7 +53,7 @@ export const HandoverDashboard = () => {
     try {
       const [sRes, hRes] = await Promise.all([
         handoverApi.getSummary(),
-        handoverApi.getHandovers(),
+        handoverApi.getHandovers({ page_size: 500 }),
       ]);
       setSummary(sRes?.data || null);
       setHandovers(hRes?.data?.results || hRes?.data || []);
@@ -188,16 +190,17 @@ export const HandoverDashboard = () => {
         {loading ? (
           <Spinner message="Loading handover status..." className="h-64" />
         ) : (
+          <>
           <div className="overflow-x-auto w-full min-w-0">
-            <table className="w-full text-xs min-w-[700px]">
+            <table className="w-full table-auto border-collapse text-xs min-w-[760px]">
               <thead>
                 <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                  <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{t('caseId')}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('applicantName')}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('utilitiesChecklist')}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('dualSignatures')}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('status')}</th>
-                  <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{t('actions')}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('caseId')}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('applicantName')}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('utilitiesChecklist')}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('dualSignatures')}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('status')}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{t('actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -207,7 +210,7 @@ export const HandoverDashboard = () => {
                       {isRTL ? 'کوئی حوالگی ریکارڈ موجود نہیں ہے۔' : 'No handover records found in database.'}
                     </td>
                   </tr>
-                ) : handovers.map((h, idx) => {
+                ) : paginateItems(handovers, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((h, idx) => {
                   const caseId = h.case_id || h.project?.case_id || '—';
                   const ownerName = h.owner_name || h.project?.owner_name || '—';
                   const waterConnected = Boolean(h.water_supply_connected !== undefined ? h.water_supply_connected : h.water_connected);
@@ -216,8 +219,8 @@ export const HandoverDashboard = () => {
                   const isHandedOver = h.handover_status === 'HANDED_OVER' || Boolean(h.handover_completed);
                   const isPendingHandover = h.handover_status === 'PENDING_HANDOVER';
                   return (
-                    <tr key={getProjectId(h) || caseId || idx} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                      <td className="py-2.5 px-5 font-mono font-bold text-[#064E3B] ltr-isolate">
+                    <tr key={getProjectId(h) || caseId || idx} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#064E3B] ltr-isolate">
                         {caseId}
                       </td>
                       <td className="py-2.5 px-4 font-semibold text-[#0F172A]">
@@ -226,7 +229,7 @@ export const HandoverDashboard = () => {
                           <div className="text-[11px] font-normal text-[#64748B]">{h.location}</div>
                         )}
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
                         <div className="flex gap-1.5">
                           <span title="Electricity" className={`p-1 rounded ${h.electricity_connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
                             <Zap className="h-3.5 w-3.5" />
@@ -242,7 +245,7 @@ export const HandoverDashboard = () => {
                           </span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-[11px] font-medium">
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[11px] font-medium">
                         <div className="space-y-0.5">
                           <div className={benSigned ? 'text-[#15803D] font-semibold' : 'text-[#64748B]'}>
                             &bull; Owner: {benSigned ? 'Signed' : 'Pending'}
@@ -252,12 +255,13 @@ export const HandoverDashboard = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
                         <Badge variant={isHandedOver ? 'success' : isPendingHandover ? 'warning' : 'primary'} size="sm">
                           {isHandedOver ? 'Handed Over' : isPendingHandover ? 'Pending Handover' : 'Under Construction'}
                         </Badge>
                       </td>
-                      <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'} space-x-2`}>
+                      <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
+                        <div className={`inline-flex items-center gap-2`}>
                         <button
                           onClick={() => handleOpenManage(h)}
                           className="px-3 py-1 rounded-md border border-[#CBD5E1] font-semibold text-xs text-[#0F172A] bg-white hover:border-[#064E3B] hover:bg-[#ECFDF5] transition cursor-pointer"
@@ -274,6 +278,7 @@ export const HandoverDashboard = () => {
                             <span>PDF</span>
                           </button>
                         )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -281,6 +286,14 @@ export const HandoverDashboard = () => {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={handovers.length}
+            currentPage={paginateItems(handovers, currentPage, DEFAULT_PAGE_SIZE).currentPage}
+            onPageChange={setCurrentPage}
+            isRTL={isRTL}
+            itemLabel="handovers"
+          />
+          </>
         )}
       </div>
 

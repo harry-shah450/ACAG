@@ -7,6 +7,7 @@ import { authApi } from '../../api/endpoints';
 import { ALL_PAGE_KEYS, DEFAULT_SUB_ADMIN_PAGES, PORTAL_PAGES } from '../../utils/permissions';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
 import { Spinner } from '../../components/common/Spinner';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import { ACAG_MILESTONES, PUNJAB_DIVISIONS } from '../../constants/acag';
 import {
   User,
@@ -37,6 +38,7 @@ export const SettingsDashboard = () => {
   } = useDashboardData();
 
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [auditPage, setAuditPage] = useState(1);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [subAdminPages, setSubAdminPages] = useState(DEFAULT_SUB_ADMIN_PAGES);
   const [permLoading, setPermLoading] = useState(false);
@@ -680,15 +682,15 @@ export const SettingsDashboard = () => {
               </div>
 
               <div className="overflow-x-auto w-full min-w-0 rounded-md border border-[#CBD5E1]">
-                <table className="w-full text-xs min-w-[650px]">
+                <table className="w-full table-auto border-collapse text-xs min-w-[700px]">
                   <thead>
                     <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                      <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'صارف' : 'User'}</th>
-                      <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'کارروائی' : 'Action'}</th>
-                      <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ماڈیول' : 'Module'}</th>
-                      <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'متعلقہ ریکارڈ' : 'Target ID'}</th>
-                      <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'وقت' : 'Timestamp'}</th>
-                      <th className={`py-2.5 px-4 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                      <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'صارف' : 'User'}</th>
+                      <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'کارروائی' : 'Action'}</th>
+                      <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ماڈیول' : 'Module'}</th>
+                      <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'متعلقہ ریکارڈ' : 'Target ID'}</th>
+                      <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'وقت' : 'Timestamp'}</th>
+                      <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]">
@@ -699,14 +701,14 @@ export const SettingsDashboard = () => {
                         </td>
                       </tr>
                     ) : (
-                      auditLogs.map((log) => (
-                        <tr key={log.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                          <td className="py-2 px-4 font-semibold text-[#0F172A]">{log.user}</td>
-                          <td className="py-2 px-4 font-medium text-[#0F172A]">{log.action}</td>
-                          <td className="py-2 px-4 text-[#475569]">{log.module}</td>
-                          <td className="py-2 px-4 font-mono font-semibold text-[#064E3B]">{log.houseId}</td>
-                          <td className="py-2 px-4 font-mono text-[#64748B]">{log.timestamp}</td>
-                          <td className={`py-2 px-4 ${isRTL ? 'text-left' : 'text-right'}`}>
+                      paginateItems(auditLogs, auditPage, DEFAULT_PAGE_SIZE).paginatedItems.map((log) => (
+                        <tr key={log.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                          <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#0F172A]">{log.user}</td>
+                          <td className="py-2.5 px-4 whitespace-nowrap font-medium text-[#0F172A]">{log.action}</td>
+                          <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">{log.module}</td>
+                          <td className="py-2.5 px-4 whitespace-nowrap font-mono font-semibold text-[#064E3B]">{log.houseId}</td>
+                          <td className="py-2.5 px-4 whitespace-nowrap font-mono text-[#64748B]">{log.timestamp}</td>
+                          <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
                             <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0]">
                               {log.status}
                             </span>
@@ -716,6 +718,13 @@ export const SettingsDashboard = () => {
                     )}
                   </tbody>
                 </table>
+                <TablePagination
+                  totalItems={auditLogs.length}
+                  currentPage={paginateItems(auditLogs, auditPage, DEFAULT_PAGE_SIZE).currentPage}
+                  onPageChange={setAuditPage}
+                  isRTL={isRTL}
+                  itemLabel="logs"
+                />
               </div>
             </div>
           )}

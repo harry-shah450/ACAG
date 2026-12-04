@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import { generateDomainPdf, generateEngineerVisitCertificatePdf } from '../../utils/pdfGenerator';
 import {
   ClipboardCheck,
@@ -35,6 +36,11 @@ export const EngineerVisits = () => {
 
   const [activeFilter, setActiveFilter] = useState(initialFilter);
   const [searchQuery, setSearchQuery] = useState(highlightVisitId || '');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeFilter, searchQuery]);
 
   useEffect(() => {
     const filterParam = searchParams.get('filter');
@@ -92,6 +98,11 @@ export const EngineerVisits = () => {
     }
     return true;
   });
+
+  const {
+    paginatedItems: paginatedVisits,
+    currentPage: safeCurrentPage,
+  } = paginateItems(filteredVisits, currentPage, DEFAULT_PAGE_SIZE);
 
   const handleScheduleSubmit = async (e) => {
     e.preventDefault();
@@ -249,27 +260,27 @@ export const EngineerVisits = () => {
       {/* Visits Table */}
       <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="overflow-x-auto w-full min-w-0">
-          <table className="w-full text-xs min-w-[780px]">
+          <table className="w-full table-auto border-collapse text-xs min-w-[840px]">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورہ نمبر' : 'Visit Code'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان و ضلع' : 'House & Owner'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Field Engineer'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورے کی نوعیت' : 'Visit Type'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تاریخ و وقت' : 'Date & Time'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'حیثیت و جائزہ' : 'Status'}</th>
-                <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورہ نمبر' : 'Visit Code'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان و ضلع' : 'House & Owner'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Field Engineer'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورے کی نوعیت' : 'Visit Type'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تاریخ و وقت' : 'Date & Time'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'حیثیت و جائزہ' : 'Status'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {filteredVisits.length === 0 ? (
+              {paginatedVisits.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-[#64748B]">
                     {isRTL ? 'کوئی معائناتی دورہ ریکارڈ نہیں ہوا۔' : 'No field engineer visits recorded yet.'}
                   </td>
                 </tr>
               ) : (
-                filteredVisits.map((v) => {
+                paginatedVisits.map((v) => {
                   const visitTypeUrdu = {
                     'Safety Inspection': 'سیفٹی معائنہ',
                     'Final Inspection': 'حتمی معائنہ',
@@ -280,25 +291,25 @@ export const EngineerVisits = () => {
                   }[v.visitType] || v.visitType;
 
                   return (
-                    <tr key={v.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                      <td className="py-2.5 px-5">
-                        <div className="font-mono font-bold text-[#0F172A] ltr-isolate">#{v.id} ({v.visitCode})</div>
-                        <div className="text-[11px] text-[#64748B] line-clamp-1">{v.purpose}</div>
+                    <tr key={v.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                      <td className="py-2.5 px-4">
+                        <div className="font-mono font-bold text-[#0F172A] ltr-isolate whitespace-nowrap">#{v.id} ({v.visitCode})</div>
+                        <div className="text-[11px] text-[#64748B] line-clamp-1 max-w-[160px]">{v.purpose}</div>
                       </td>
 
                       <td className="py-2.5 px-4">
-                        <div className="font-mono font-bold text-[#064E3B] ltr-isolate">{v.houseId}</div>
+                        <div className="font-mono font-bold text-[#064E3B] ltr-isolate whitespace-nowrap">{v.houseId}</div>
                         <div className="text-[11px] text-[#64748B] truncate max-w-[170px]">{v.ownerName} • {v.district}</div>
                       </td>
 
-                      <td className="py-2.5 px-4">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <HardHat className="h-3.5 w-3.5 text-[#064E3B] shrink-0" />
                           <span className="font-semibold text-[#0F172A]">{v.engineerName}</span>
                         </div>
                       </td>
 
-                      <td className="py-2.5 px-4">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                             v.visitType === 'Safety Inspection'
@@ -312,14 +323,14 @@ export const EngineerVisits = () => {
                         </span>
                       </td>
 
-                      <td className="py-2.5 px-4 text-[#334155] font-medium">
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[#334155] font-medium">
                         <div className="flex flex-col gap-0.5">
                           <div className="font-semibold text-[#0F172A] ltr-isolate">{v.visitDate}</div>
                           <div className="text-[11px] text-[#64748B] ltr-isolate">{v.visitTime}</div>
                         </div>
                       </td>
 
-                      <td className="py-2.5 px-4">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
                         {v.reInspectionRequired ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]">
                             <RotateCcw className="h-3 w-3" /> {isRTL ? 'دوبارہ معائنہ' : 'Re-Inspect'}
@@ -342,7 +353,7 @@ export const EngineerVisits = () => {
                         )}
                       </td>
 
-                      <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>
+                      <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
                         <div className={`flex items-center ${isRTL ? 'justify-start' : 'justify-end'} gap-1.5`}>
                           <button
                             onClick={() => setSelectedVisitReport(v)}
@@ -359,6 +370,13 @@ export const EngineerVisits = () => {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          totalItems={filteredVisits.length}
+          currentPage={safeCurrentPage}
+          onPageChange={setCurrentPage}
+          isRTL={isRTL}
+          itemLabel="visits"
+        />
       </div>
 
       {/* MODAL 1: SCHEDULE VISIT */}

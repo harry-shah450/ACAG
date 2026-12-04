@@ -5,6 +5,7 @@ import { useDashboardData } from '../../context/DashboardDataContext';
 import { usersApi } from '../../api/endpoints';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
 import { Spinner } from '../../components/common/Spinner';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import { PUNJAB_DIVISIONS } from '../../constants/acag';
 import {
   UserCog,
@@ -56,6 +57,7 @@ export const UserManagement = () => {
   const [loading, setLoading] = useState(true);
   const [activeRoleFilter, setActiveRoleFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState('GRID');
   const [formError, setFormError] = useState('');
 
@@ -83,7 +85,7 @@ export const UserManagement = () => {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const res = await usersApi.getUsers();
+      const res = await usersApi.getUsers({ page_size: 500 });
       const list = res?.data?.results || res?.results || (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
       if (Array.isArray(list) && list.length > 0) {
         setUsersList(list.map(formatUser));
@@ -101,6 +103,10 @@ export const UserManagement = () => {
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeRoleFilter, searchQuery]);
 
   useEffect(() => {
     if (!isAddUserModalOpen) return undefined;
@@ -484,9 +490,11 @@ export const UserManagement = () => {
             message={isRTL ? 'صارف اکاؤنٹس لوڈ ہو رہے ہیں...' : 'Loading user accounts from database...'}
           />
         </div>
-      ) : viewMode === 'GRID' ? (
+      ) : (
+        <>
+        {viewMode === 'GRID' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredUsers.map((u) => (
+          {paginateItems(filteredUsers, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((u) => (
             <div
               key={u.id}
               className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#064E3B] transition space-y-3.5 flex flex-col justify-between"
@@ -574,21 +582,27 @@ export const UserManagement = () => {
       ) : (
         <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
           <div className="overflow-x-auto w-full min-w-0">
-            <table className="w-full border-collapse text-xs min-w-[700px]">
+            <table className="w-full table-auto border-collapse text-xs min-w-[780px]">
               <thead>
                 <tr className="bg-[#064E3B] border-b border-[#E2E8F0] text-[11px] font-semibold text-white uppercase tracking-wider">
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>User</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Role</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Contact</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Division / Territory</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Status</th>
-                  <th className="py-2.5 px-4 text-center">Actions</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>User</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Role</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Contact</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Division / Territory</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Status</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {filteredUsers.map((u) => (
-                  <tr key={u.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                    <td className="py-2.5 px-4">
+                {filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-[#64748B] font-medium">
+                      {isRTL ? 'کوئی صارف نہیں ملا۔' : 'No user accounts match your filter.'}
+                    </td>
+                  </tr>
+                ) : paginateItems(filteredUsers, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((u) => (
+                  <tr key={u.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         <img src={u.avatar} alt={u.name} className="h-7 w-7 rounded-md object-cover border border-[#CBD5E1]" />
                         <div>
@@ -597,7 +611,7 @@ export const UserManagement = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold border uppercase tracking-wider ${getRoleBadge(
                           u.role
@@ -606,12 +620,12 @@ export const UserManagement = () => {
                         {formatRoleLabel(u.role)}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 text-[#475569]">
+                    <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">
                       <div>{u.email}</div>
-                      <div className="text-[11px] text-[#64748B]">{u.phone}</div>
+                      <div className="text-[11px] text-[#64748B] font-mono">{u.phone}</div>
                     </td>
-                    <td className="py-2.5 px-4 text-[#0F172A] font-medium">{u.division}</td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap text-[#0F172A] font-medium">{u.division}</td>
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold border ${
                         u.status === 'Active'
                           ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]'
@@ -621,7 +635,7 @@ export const UserManagement = () => {
                         {u.status}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 text-center">
+                    <td className="py-2.5 px-4 whitespace-nowrap text-center">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -630,6 +644,17 @@ export const UserManagement = () => {
                           title="View Details"
                         >
                           <Eye className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleUserStatus(u)}
+                          className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition cursor-pointer ${
+                            u.status === 'Active'
+                              ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5] hover:bg-red-200'
+                              : 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0] hover:bg-emerald-200'
+                          }`}
+                        >
+                          {u.status === 'Active' ? 'Deactivate' : 'Activate'}
                         </button>
                         {isAdmin && u.role === 'SUB_ADMIN' && u.id !== currentUser?.id && (
                           <button
@@ -649,6 +674,16 @@ export const UserManagement = () => {
             </table>
           </div>
         </div>
+      )}
+        <TablePagination
+          totalItems={filteredUsers.length}
+          currentPage={paginateItems(filteredUsers, currentPage, DEFAULT_PAGE_SIZE).currentPage}
+          onPageChange={setCurrentPage}
+          isRTL={isRTL}
+          itemLabel="users"
+          className="rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+        />
+        </>
       )}
 
       {/* Add User Modal */}

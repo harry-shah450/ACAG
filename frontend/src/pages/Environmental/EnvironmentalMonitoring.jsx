@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -54,6 +55,7 @@ export const EnvironmentalMonitoring = () => {
   const [selectedStage, setSelectedStage] = useState('Site Preparation');
   const [generalRemarks, setGeneralRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [historyPage, setHistoryPage] = useState(1);
   const [toastMsg, setToastMsg] = useState('');
   const [dispatchedNoticeModal, setDispatchedNoticeModal] = useState(null);
 
@@ -745,19 +747,19 @@ export const EnvironmentalMonitoring = () => {
           </div>
 
           <div className="overflow-x-auto w-full min-w-0">
-            <table className="w-full border-collapse text-xs min-w-[850px]">
+            <table className="w-full table-auto border-collapse text-xs min-w-[900px]">
               <thead>
                 <tr className="bg-[#064E3B] border-b border-[#E2E8F0] text-[11px] font-semibold text-white uppercase tracking-wider">
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Inspection ID</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>House ID</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Owner</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>District</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Stage</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Engineer</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Date</th>
-                  <th className="py-2.5 px-4 text-center">Score</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Status</th>
-                  <th className="py-2.5 px-4 text-center">PDF</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Inspection ID</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>House ID</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Owner</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>District</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Stage</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Engineer</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Date</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap text-center">Score</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Status</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap text-center">PDF</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] text-xs">
@@ -768,23 +770,23 @@ export const EnvironmentalMonitoring = () => {
                     </td>
                   </tr>
                 ) : (
-                  essInspections.map((rec) => (
-                    <tr key={rec.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                      <td className="py-2.5 px-4 font-semibold text-[#1D4ED8]">{rec.id}</td>
-                      <td className="py-2.5 px-4 font-mono font-bold text-[#064E3B]">{rec.houseId}</td>
-                      <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{rec.ownerName}</td>
-                      <td className="py-2.5 px-4 text-[#475569]">{rec.district}</td>
-                      <td className="py-2.5 px-4 font-medium text-[#0F172A]">{rec.stage}</td>
-                      <td className="py-2.5 px-4 text-[#475569]">{rec.engineerName}</td>
-                      <td className="py-2.5 px-4 text-[#64748B]">{rec.inspectionDate}</td>
-                      <td className="py-2.5 px-4 text-center">
+                  paginateItems(essInspections, historyPage, DEFAULT_PAGE_SIZE).paginatedItems.map((rec) => (
+                    <tr key={rec.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#1D4ED8]">{rec.id}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#064E3B]">{rec.houseId}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#0F172A]">{rec.ownerName}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">{rec.district}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-medium text-[#0F172A]">{rec.stage}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">{rec.engineerName}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono text-[#64748B]">{rec.inspectionDate}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap text-center">
                         <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${
                           rec.score >= 90 ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]' : 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
                         }`}>
                           {rec.score}%
                         </span>
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td className="py-2.5 px-4 whitespace-nowrap">
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border ${
                           rec.noCount === 0 ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]' : 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
                         }`}>
@@ -792,7 +794,7 @@ export const EnvironmentalMonitoring = () => {
                           <span>{rec.noCount === 0 ? 'Cleared' : `${rec.noCount} Rejected`}</span>
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 text-center">
+                      <td className="py-2.5 px-4 whitespace-nowrap text-center">
                         <button
                           onClick={() => handleExportPDF(rec)}
                           title="Download PDF"
@@ -807,6 +809,13 @@ export const EnvironmentalMonitoring = () => {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={essInspections.length}
+            currentPage={paginateItems(essInspections, historyPage, DEFAULT_PAGE_SIZE).currentPage}
+            onPageChange={setHistoryPage}
+            isRTL={isRTL}
+            itemLabel="inspections"
+          />
         </div>
       )}
 

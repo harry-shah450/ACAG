@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { reviewApi } from '../../api/endpoints';
 import { Spinner } from '../../components/common/Spinner';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import { PUNJAB_DIVISIONS } from '../../constants/acag';
 import {
   ClipboardList,
@@ -22,6 +23,11 @@ export const ReviewQueue = () => {
   const [loading, setLoading] = useState(true);
   const [division, setDivision] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [division, searchQuery]);
 
   const fetchQueue = async () => {
     setLoading(true);
@@ -134,42 +140,43 @@ export const ReviewQueue = () => {
             </p>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto w-full min-w-0">
-            <table className="w-full text-xs min-w-[760px]">
+            <table className="w-full table-auto border-collapse text-xs min-w-[820px]">
               <thead>
                 <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                  <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان آئی ڈی' : 'House ID'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک / ضلع' : 'Owner & District'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل مرحلہ' : 'Milestone'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'فیلڈ انجینئر' : 'Field Engineer'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'اے آئی تجزیہ (مشاورتی)' : 'AI Advisory'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تاریخ جمع' : 'Submitted'}</th>
-                  <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائی' : 'Action'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان آئی ڈی' : 'House ID'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک / ضلع' : 'Owner & District'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل مرحلہ' : 'Milestone'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'فیلڈ انجینئر' : 'Field Engineer'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'اے آئی تجزیہ (مشاورتی)' : 'AI Advisory'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تاریخ جمع' : 'Submitted'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائی' : 'Action'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {filteredQueue.map((item, idx) => (
+                {paginateItems(filteredQueue, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((item, idx) => (
                   <tr
                     key={`${item.project_id}-${item.milestone_no}-${idx}`}
                     onClick={() => navigate(`/review/${item.project_id}/${item.milestone_no}`)}
-                    className="h-[40px] hover:bg-[#ECFDF5] cursor-pointer transition group"
+                    className="h-[44px] hover:bg-[#ECFDF5] cursor-pointer transition group align-middle"
                   >
-                    <td className="py-2.5 px-5 font-mono font-bold text-[#064E3B]">
+                    <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#064E3B]">
                       {item.case_id}
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="font-semibold text-[#0F172A]">{item.owner_name}</div>
                       <div className="text-[11px] text-[#64748B]">{item.district}, {item.division}</div>
                     </td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]">
                         M{item.milestone_no}: {item.milestone_name}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 font-semibold text-[#334155]">
+                    <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#334155]">
                       {item.engineer_name || 'Field Engineer'}
                     </td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       {item.ai_proposed_grade ? (
                         <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E40AF] bg-[#DBEAFE] px-2 py-0.5 rounded border border-[#93C5FD]">
                           <Cpu className="h-3 w-3" />
@@ -184,10 +191,10 @@ export const ReviewQueue = () => {
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 px-4 text-[#64748B] font-mono">
+                    <td className="py-2.5 px-4 whitespace-nowrap text-[#64748B] font-mono">
                       {item.submitted_date ? new Date(item.submitted_date).toLocaleDateString() : '—'}
                     </td>
-                    <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>
+                    <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -205,6 +212,14 @@ export const ReviewQueue = () => {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={filteredQueue.length}
+            currentPage={paginateItems(filteredQueue, currentPage, DEFAULT_PAGE_SIZE).currentPage}
+            onPageChange={setCurrentPage}
+            isRTL={isRTL}
+            itemLabel="reviews"
+          />
+          </>
         )}
       </div>
     </div>

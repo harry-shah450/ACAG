@@ -1,10 +1,11 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { projectsApi } from '../../api/endpoints';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
 import { generateDomainPdf } from '../../utils/pdfGenerator';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import {
   ALL_PUNJAB_DISTRICTS,
   DIVISION_DISTRICTS,
@@ -66,6 +67,11 @@ export const HousesManagement = () => {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [districtFilter, setDistrictFilter] = useState('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchQuery, districtFilter]);
 
   const [selectedHouse, setSelectedHouse] = useState(null);
   const [assignEngineerModalHouse, setAssignEngineerModalHouse] = useState(null);
@@ -174,8 +180,14 @@ export const HousesManagement = () => {
         String(h.engineerName || '').toLowerCase().includes(q)
       );
     }
-    return true;
+      return true;
   });
+
+  const {
+    paginatedItems: paginatedHouses,
+    currentPage: safeCurrentPage,
+    totalItems: totalFilteredHouses,
+  } = paginateItems(filteredHouses, currentPage, DEFAULT_PAGE_SIZE);
 
   const handleDownloadTemplate = async () => {
     try {
@@ -639,30 +651,30 @@ export const HousesManagement = () => {
       {/* Houses Table */}
       <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="overflow-x-auto w-full min-w-0">
-          <table className="w-full text-xs min-w-[900px]">
+          <table className="w-full table-auto border-collapse text-xs min-w-[960px]">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر و قسم' : 'House ID & Type'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کی تفصیل' : 'Owner Info'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن و ضلع' : 'Location'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Assigned Engineer'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مرحلہ و پیش رفت' : 'Milestone Progress'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تعمیل (P / E / Q)' : 'Compliance (P/E/Q)'}</th>
-                <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
-                <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر و قسم' : 'House ID & Type'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کی تفصیل' : 'Owner Info'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن و ضلع' : 'Location'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Assigned Engineer'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مرحلہ و پیش رفت' : 'Milestone Progress'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تعمیل (P / E / Q)' : 'Compliance (P/E/Q)'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {filteredHouses.length === 0 ? (
+              {paginatedHouses.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-[#64748B]">
                     {isRTL ? 'ڈیٹا بیس میں ابھی کوئی مکان رجسٹرڈ نہیں۔' : 'No houses found matching filters.'}
                   </td>
                 </tr>
               ) : (
-                filteredHouses.map((h) => (
-                  <tr key={h.id} className={`h-[40px] hover:bg-[#ECFDF5] transition ${highlightId === h.id ? 'bg-[#ECFDF5] ring-2 ring-[#064E3B]' : ''}`}>
-                    <td className="py-2.5 px-5">
+                paginatedHouses.map((h) => (
+                  <tr key={h.id} className={`h-[44px] hover:bg-[#ECFDF5] transition align-middle ${highlightId === h.id ? 'bg-[#ECFDF5] ring-2 ring-[#064E3B]' : ''}`}>
+                    <td className="py-2.5 px-4 whitespace-nowrap">
                       <div className="font-mono font-bold text-[#064E3B] ltr-isolate">{h.id}</div>
                       <span className="inline-block mt-0.5 px-2 py-0.2 rounded text-[10px] font-semibold bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]">
                         {h.projectTypeLabel}
@@ -820,6 +832,13 @@ export const HousesManagement = () => {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          totalItems={totalFilteredHouses}
+          currentPage={safeCurrentPage}
+          onPageChange={setCurrentPage}
+          isRTL={isRTL}
+          itemLabel="houses"
+        />
       </div>
 
       {/* MODAL: 360° HOUSE DETAILS */}

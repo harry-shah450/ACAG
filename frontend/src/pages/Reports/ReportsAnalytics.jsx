@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { reportsApi } from '../../api/endpoints';
 import { generateDprPdf, generateDomainPdf } from '../../utils/pdfGenerator';
+import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
 import { ALL_PUNJAB_DISTRICTS } from '../../constants/acag';
 import {
   FileSpreadsheet,
@@ -26,8 +27,14 @@ export const ReportsAnalytics = () => {
   const [districtFilter, setDistrictFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [isDprModalOpen, setIsDprModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [dprPage, setDprPage] = useState(1);
   const [downloadingExcel, setDownloadingExcel] = useState(false);
   const [downloadingDpr, setDownloadingDpr] = useState(false);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [reportDomain, dateRange, districtFilter, searchQuery]);
 
   const districtsList = Array.from(
     new Set([...ALL_PUNJAB_DISTRICTS, ...houses.map((h) => h.district).filter(Boolean)])
@@ -314,16 +321,16 @@ export const ReportsAnalytics = () => {
 
           <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
             <div className="overflow-x-auto w-full min-w-0">
-              <table className="w-full text-xs min-w-[700px]">
+              <table className="w-full table-auto border-collapse text-xs min-w-[760px]">
                 <thead>
                   <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                    <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر' : 'House ID'}</th>
-                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کا نام' : 'Owner Name'}</th>
-                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ضلع / ڈویژن' : 'District / Division'}</th>
-                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'قسم' : 'Project Type'}</th>
-                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'موجودہ مرحلہ' : 'Current Stage'}</th>
-                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'پیش رفت %' : 'Progress %'}</th>
-                    <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                    <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر' : 'House ID'}</th>
+                    <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کا نام' : 'Owner Name'}</th>
+                    <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ضلع / ڈویژن' : 'District / Division'}</th>
+                    <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'قسم' : 'Project Type'}</th>
+                    <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'موجودہ مرحلہ' : 'Current Stage'}</th>
+                    <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'پیش رفت %' : 'Progress %'}</th>
+                    <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
@@ -334,15 +341,15 @@ export const ReportsAnalytics = () => {
                       </td>
                     </tr>
                   ) : (
-                    filteredHouses.map((h) => (
-                      <tr key={h.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                        <td className="py-2.5 px-5 font-mono font-bold text-[#064E3B]">{h.id}</td>
-                        <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{h.ownerName}</td>
-                        <td className="py-2.5 px-4 text-[#475569]">{h.district}, {h.division}</td>
-                        <td className="py-2.5 px-4 text-[#475569]">{h.projectTypeLabel}</td>
+                    paginateItems(filteredHouses, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((h) => (
+                      <tr key={h.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                        <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#064E3B]">{h.id}</td>
+                        <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#0F172A]">{h.ownerName}</td>
+                        <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">{h.district}, {h.division}</td>
+                        <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">{h.projectTypeLabel}</td>
                         <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{h.stage}</td>
-                        <td className="py-2.5 px-4 font-mono font-bold text-[#15803D]">{h.progressPct}%</td>
-                        <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>
+                        <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#15803D]">{h.progressPct}%</td>
+                        <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
                           <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1]">
                             {h.status}
                           </span>
@@ -353,6 +360,13 @@ export const ReportsAnalytics = () => {
                 </tbody>
               </table>
             </div>
+            <TablePagination
+              totalItems={filteredHouses.length}
+              currentPage={paginateItems(filteredHouses, currentPage, DEFAULT_PAGE_SIZE).currentPage}
+              onPageChange={setCurrentPage}
+              isRTL={isRTL}
+              itemLabel="houses"
+            />
           </div>
         </div>
       )}
@@ -361,15 +375,15 @@ export const ReportsAnalytics = () => {
       {reportDomain === 'SAFETY' && (
         <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
           <div className="overflow-x-auto w-full min-w-0">
-            <table className="w-full text-xs min-w-[700px]">
+            <table className="w-full table-auto border-collapse text-xs min-w-[760px]">
               <thead>
                 <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                  <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'واقعہ آئی ڈی' : 'Incident ID'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان آئی ڈی' : 'House ID'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'خرابی کی تفصیل' : 'Issue Type'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'شدت' : 'Severity'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'متعلقہ انجینئر' : 'Assigned Engineer'}</th>
-                  <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'واقعہ آئی ڈی' : 'Incident ID'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان آئی ڈی' : 'House ID'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'خرابی کی تفصیل' : 'Issue Type'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'شدت' : 'Severity'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'متعلقہ انجینئر' : 'Assigned Engineer'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -380,20 +394,27 @@ export const ReportsAnalytics = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredSafety.map((s) => (
-                    <tr key={s.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                      <td className="py-2.5 px-5 font-mono font-bold text-[#0F172A]">{s.id}</td>
-                      <td className="py-2.5 px-4 font-mono font-semibold text-[#064E3B]">{s.houseId}</td>
+                  paginateItems(filteredSafety, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((s) => (
+                    <tr key={s.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#0F172A]">{s.id}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-semibold text-[#064E3B]">{s.houseId}</td>
                       <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{s.issueType}</td>
-                      <td className="py-2.5 px-4 font-semibold text-[#B91C1C]">{s.severity}</td>
-                      <td className="py-2.5 px-4 text-[#475569]">{s.assignedEngineer}</td>
-                      <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'} font-semibold text-[#0F172A]`}>{s.status}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#B91C1C]">{s.severity}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">{s.assignedEngineer}</td>
+                      <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'} font-semibold text-[#0F172A]`}>{s.status}</td>
                     </tr>
                   ))
                 )}
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={filteredSafety.length}
+            currentPage={paginateItems(filteredSafety, currentPage, DEFAULT_PAGE_SIZE).currentPage}
+            onPageChange={setCurrentPage}
+            isRTL={isRTL}
+            itemLabel="incidents"
+          />
         </div>
       )}
 
@@ -401,15 +422,15 @@ export const ReportsAnalytics = () => {
       {reportDomain === 'ENGINEERS' && (
         <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
           <div className="overflow-x-auto w-full min-w-0">
-            <table className="w-full text-xs min-w-[750px]">
+            <table className="w-full table-auto border-collapse text-xs min-w-[780px]">
               <thead>
                 <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                  <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر کا نام' : 'Engineer Name'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'رجسٹریشن نمبر' : 'Reg No'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن / ضلع' : 'Division / District'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تفویض مکانات' : 'Assigned Houses'}</th>
-                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل دورے' : 'Completed Visits'}</th>
-                  <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر کا نام' : 'Engineer Name'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'رجسٹریشن نمبر' : 'Reg No'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن / ضلع' : 'Division / District'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تفویض مکانات' : 'Assigned Houses'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل دورے' : 'Completed Visits'}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -420,20 +441,27 @@ export const ReportsAnalytics = () => {
                     </td>
                   </tr>
                 ) : (
-                  filteredEngineers.map((e) => (
-                    <tr key={e.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
-                      <td className="py-2.5 px-5 font-semibold text-[#0F172A]">{e.name}</td>
-                      <td className="py-2.5 px-4 font-mono font-semibold text-[#475569]">{e.pecNo}</td>
-                      <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{e.assignedDivision} {e.assignedDistrict ? `(${e.assignedDistrict})` : ''}</td>
-                      <td className="py-2.5 px-4 font-mono font-semibold text-[#1D4ED8]">{e.assignedHousesCount}</td>
-                      <td className="py-2.5 px-4 font-mono font-bold text-[#15803D]">{e.completedVisits}</td>
-                      <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'} font-semibold text-[#15803D]`}>{e.status}</td>
+                  paginateItems(filteredEngineers, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((e) => (
+                    <tr key={e.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#0F172A]">{e.name}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-semibold text-[#475569]">{e.pecNo}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#0F172A]">{e.assignedDivision} {e.assignedDistrict ? `(${e.assignedDistrict})` : ''}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-semibold text-[#1D4ED8]">{e.assignedHousesCount}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#15803D]">{e.completedVisits}</td>
+                      <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'} font-semibold text-[#15803D]`}>{e.status}</td>
                     </tr>
                   ))
                 )}
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={filteredEngineers.length}
+            currentPage={paginateItems(filteredEngineers, currentPage, DEFAULT_PAGE_SIZE).currentPage}
+            onPageChange={setCurrentPage}
+            isRTL={isRTL}
+            itemLabel="engineers"
+          />
         </div>
       )}
 
@@ -485,30 +513,37 @@ export const ReportsAnalytics = () => {
                 <div className="px-4 py-2 bg-[#064E3B] text-white font-semibold text-xs">
                   {isRTL ? 'رجسٹرڈ مکانات کی فہرست' : 'Registered Houses Snapshot'} ({houses.length})
                 </div>
-                <div className="overflow-x-auto max-h-56">
-                  <table className="w-full text-xs">
+                <div className="overflow-x-auto max-h-64">
+                  <table className="w-full table-auto border-collapse text-xs">
                     <thead>
                       <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] text-[11px] uppercase">
-                        <th className="py-2 px-3 text-left">House ID</th>
-                        <th className="py-2 px-3 text-left">Owner</th>
-                        <th className="py-2 px-3 text-left">District</th>
-                        <th className="py-2 px-3 text-left">Stage</th>
-                        <th className="py-2 px-3 text-right">Progress</th>
+                        <th className="py-2 px-3 text-left whitespace-nowrap">House ID</th>
+                        <th className="py-2 px-3 text-left whitespace-nowrap">Owner</th>
+                        <th className="py-2 px-3 text-left whitespace-nowrap">District</th>
+                        <th className="py-2 px-3 text-left whitespace-nowrap">Stage</th>
+                        <th className="py-2 px-3 text-right whitespace-nowrap">Progress</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E2E8F0]">
-                      {houses.slice(0, 15).map((h) => (
+                      {paginateItems(houses, dprPage, DEFAULT_PAGE_SIZE).paginatedItems.map((h) => (
                         <tr key={h.id} className="hover:bg-[#ECFDF5]">
-                          <td className="py-2 px-3 font-mono font-bold text-[#064E3B]">{h.id}</td>
-                          <td className="py-2 px-3 font-semibold text-[#0F172A]">{h.ownerName}</td>
-                          <td className="py-2 px-3 text-[#475569]">{h.district}</td>
+                          <td className="py-2 px-3 whitespace-nowrap font-mono font-bold text-[#064E3B]">{h.id}</td>
+                          <td className="py-2 px-3 whitespace-nowrap font-semibold text-[#0F172A]">{h.ownerName}</td>
+                          <td className="py-2 px-3 whitespace-nowrap text-[#475569]">{h.district}</td>
                           <td className="py-2 px-3 text-[#0F172A]">{h.stage}</td>
-                          <td className="py-2 px-3 text-right font-bold text-[#15803D]">{h.progressPct}%</td>
+                          <td className="py-2 px-3 whitespace-nowrap text-right font-bold text-[#15803D]">{h.progressPct}%</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                <TablePagination
+                  totalItems={houses.length}
+                  currentPage={paginateItems(houses, dprPage, DEFAULT_PAGE_SIZE).currentPage}
+                  onPageChange={setDprPage}
+                  isRTL={isRTL}
+                  itemLabel="houses"
+                />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
