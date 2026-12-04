@@ -628,9 +628,15 @@ export const SafetyManagement = () => {
             <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] border-b border-[#047857] text-white shrink-0">
               <div className="flex-1 pr-3">
                 <h3 className="text-sm font-bold text-white">
-                  {isRTL ? 'حفاظتی خرابی / واقعہ درج کریں' : 'Log Safety Incident / Defect'}
+                  {isRTL
+                    ? 'حفاظتی خرابی / واقعہ درج کریں (Log Safety Incident / Defect)'
+                    : 'Log Safety Incident / Defect (حفاظتی خرابی / واقعہ درج کریں)'}
                 </h3>
-                <p className="text-[11px] text-emerald-100">{isRTL ? 'سائٹ حفاظتی خلاف ورزی کا ریکارڈ' : 'Field HSE Non-Compliance Record'}</p>
+                <p className="text-[11px] text-emerald-100">
+                  {isRTL
+                    ? 'سائٹ حفاظتی خلاف ورزی کا ریکارڈ — Field HSE Non-Compliance Record'
+                    : 'Field HSE Non-Compliance Record (سائٹ حفاظتی خلاف ورزی کا ریکارڈ)'}
+                </p>
               </div>
               <button
                 type="button"
@@ -647,16 +653,18 @@ export const SafetyManagement = () => {
             <form onSubmit={handleLogViolationSubmit} noValidate className="p-5 overflow-y-auto space-y-3.5">
               {Object.keys(violationErrors).some((k) => k !== 'resolutionNotes' && violationErrors[k]) && (
                 <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-2 text-xs font-semibold text-[#991B1B]">
-                  {isRTL
-                    ? 'براہ کرم * نشان زدہ تمام لازمی خانے پُر کریں۔'
-                    : 'Please fill all mandatory fields marked with * before logging the incident.'}
+                  Please fill all mandatory fields marked with * before logging the incident. (براہ کرم * نشان زدہ تمام لازمی خانے پُر کریں۔)
                 </div>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                    {isRTL ? 'گھر منتخب کریں' : 'Select House Site'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'گھر منتخب کریں' : 'Select House Site'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Select House Site' : 'مکان منتخب کریں'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={violationForm.houseId}
@@ -666,7 +674,7 @@ export const SafetyManagement = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.houseId ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="">{isRTL ? 'گھر منتخب کریں...' : 'Select House...'}</option>
+                    <option value="">Select House... (مکان منتخب کریں...)</option>
                     {houses.map((h) => (
                       <option key={h.id} value={h.id}>
                         {h.id} — {h.ownerName}
@@ -677,7 +685,11 @@ export const SafetyManagement = () => {
 
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                    {isRTL ? 'شدت کی سطح' : 'Severity Level'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'شدت کی سطح' : 'Severity Level'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Severity Level' : 'شدت کی سطح'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={violationForm.severity}
@@ -687,10 +699,10 @@ export const SafetyManagement = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.severity ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="Critical">Critical — Immediate Stop Work</option>
-                    <option value="High">High Severity</option>
-                    <option value="Medium">Medium Severity</option>
-                    <option value="Low">Low / Advisory</option>
+                    <option value="Critical">Critical — Immediate Stop Work (شدید خطرہ — فوری کام روکیں)</option>
+                    <option value="High">High Severity (زیادہ شدت)</option>
+                    <option value="Medium">Medium Severity (درمیانی شدت)</option>
+                    <option value="Low">Low / Advisory (کم / مشاورتی)</option>
                   </select>
                 </div>
               </div>
@@ -698,7 +710,11 @@ export const SafetyManagement = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                    {isRTL ? 'حفاظتی مسئلے کی قسم' : 'Safety Issue Type'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'حفاظتی مسئلے کی قسم' : 'Safety Issue Type'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Safety Issue Type' : 'حفاظتی مسئلے کی قسم'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={violationForm.issueType}
@@ -708,20 +724,24 @@ export const SafetyManagement = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.issueType ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="Missing safety helmet / PPE (Advisory)">Missing safety helmet / PPE (Advisory)</option>
-                    <option value="Spallation / Exposed Rebar">Spallation / Exposed Rebar</option>
-                    <option value="Structural Crack">Structural Crack</option>
-                    <option value="Dust / Mask Non-Compliance">Dust / Mask Non-Compliance</option>
-                    <option value="No Clean Drinking Water">No Clean Drinking Water</option>
-                    <option value="Child Labour Violation">Child Labour Violation</option>
-                    <option value="Worker Injury Reported">Worker Injury Reported</option>
-                    <option value="Debris / Drainage Blockage">Debris / Drainage Blockage</option>
+                    <option value="Missing safety helmet / PPE (Advisory)">Missing safety helmet / PPE (حفاظتی ہیلمٹ / پی پی ای کی کمی)</option>
+                    <option value="Spallation / Exposed Rebar">Spallation / Exposed Rebar (کنکریٹ اکھڑنا / سریہ نظر آنا)</option>
+                    <option value="Structural Crack">Structural Crack (تعمیراتی دراڑ)</option>
+                    <option value="Dust / Mask Non-Compliance">Dust / Mask Non-Compliance (دھول / ماسک کا استعمال نہ کرنا)</option>
+                    <option value="No Clean Drinking Water">No Clean Drinking Water (پینے کے صاف پانی کی عدم دستیابی)</option>
+                    <option value="Child Labour Violation">Child Labour Violation (چائلڈ لیبر کی خلاف ورزی)</option>
+                    <option value="Worker Injury Reported">Worker Injury Reported (مزدور کے زخمی ہونے کی اطلاع)</option>
+                    <option value="Debris / Drainage Blockage">Debris / Drainage Blockage (ملبہ / نکاسی آب میں رکاوٹ)</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                    {isRTL ? 'متعلقہ فیلڈ افسر' : 'Assigned Field Officer'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'متعلقہ فیلڈ افسر' : 'Assigned Field Officer'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Assigned Field Officer' : 'متعلقہ فیلڈ افسر'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={violationForm.assignedEngineer}
@@ -731,7 +751,7 @@ export const SafetyManagement = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.assignedEngineer ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="">{isRTL ? 'فیلڈ افسر منتخب کریں...' : 'Select Officer...'}</option>
+                    <option value="">Select Officer... (فیلڈ افسر منتخب کریں...)</option>
                     {engineers.map((eng) => (
                       <option key={eng.id} value={eng.name}>{eng.name}</option>
                     ))}
@@ -741,7 +761,11 @@ export const SafetyManagement = () => {
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                  {isRTL ? 'واقعے کی تفصیل' : 'Incident Description'} <span className="text-[#B91C1C]">*</span>
+                  {isRTL ? 'واقعے کی تفصیل' : 'Incident Description'}{' '}
+                  <span className="font-normal normal-case tracking-normal text-[#475569]">
+                    ({isRTL ? 'Incident Description' : 'واقعے کی تفصیل'})
+                  </span>{' '}
+                  <span className="text-[#B91C1C]">*</span>
                 </label>
                 <textarea
                   value={violationForm.description}
@@ -749,7 +773,7 @@ export const SafetyManagement = () => {
                     setViolationForm({ ...violationForm, description: e.target.value });
                     setViolationErrors((prev) => ({ ...prev, description: false }));
                   }}
-                  placeholder={isRTL ? 'سائٹ پر دیکھی گئی حفاظتی خلاف ورزی کی تفصیل لکھیں...' : 'Describe observed hazard on site...'}
+                  placeholder="Describe observed hazard on site... (سائٹ پر دیکھے گئے خطرے کی تفصیل لکھیں...)"
                   rows={2}
                   className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.description ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                 />
@@ -764,13 +788,13 @@ export const SafetyManagement = () => {
                   }}
                   className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
+                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  {isRTL ? 'واقعہ درج کریں' : 'Log Incident'}
+                  {isRTL ? 'واقعہ درج کریں (Log Incident)' : 'Log Incident (واقعہ درج کریں)'}
                 </button>
               </div>
             </form>
@@ -784,7 +808,9 @@ export const SafetyManagement = () => {
           <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
             <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
               <h3 className="text-sm font-bold text-white">
-                {isRTL ? `مسئلہ حل قرار دیں: ${resolveModalIssue.id}` : `Mark Issue Resolved: ${resolveModalIssue.id}`}
+                {isRTL
+                  ? `مسئلہ حل قرار دیں (Mark Issue Resolved): ${resolveModalIssue.id}`
+                  : `Mark Issue Resolved (مسئلہ حل قرار دیں): ${resolveModalIssue.id}`}
               </h3>
               <button
                 type="button"
@@ -801,13 +827,17 @@ export const SafetyManagement = () => {
             <form onSubmit={handleResolveSubmit} noValidate className="p-5 space-y-3.5">
               {violationErrors.resolutionNotes && (
                 <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-2 text-xs font-semibold text-[#991B1B]">
-                  {isRTL ? 'براہ کرم اصلاحی اقدام کی تفصیل درج کریں۔' : 'Please enter corrective action notes before confirming resolution.'}
+                  Please enter corrective action notes before confirming resolution. (براہ کرم اصلاحی اقدام کی تفصیل درج کریں۔)
                 </div>
               )}
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                  {isRTL ? 'اصلاحی اقدام کی تفصیل' : 'Corrective Action Notes'} <span className="text-[#B91C1C]">*</span>
+                  {isRTL ? 'اصلاحی اقدام کی تفصیل' : 'Corrective Action Notes'}{' '}
+                  <span className="font-normal normal-case tracking-normal text-[#475569]">
+                    ({isRTL ? 'Corrective Action Notes' : 'اصلاحی اقدام کی تفصیل'})
+                  </span>{' '}
+                  <span className="text-[#B91C1C]">*</span>
                 </label>
                 <textarea
                   value={resolutionNotes}
@@ -815,7 +845,7 @@ export const SafetyManagement = () => {
                     setResolutionNotes(e.target.value);
                     setViolationErrors((prev) => ({ ...prev, resolutionNotes: false }));
                   }}
-                  placeholder="e.g. Safety helmets distributed; drainage cleared."
+                  placeholder="e.g. Safety helmets distributed; drainage cleared. (مثلاً حفاظتی ہیلمٹ تقسیم کر دیے گئے)"
                   rows={3}
                   className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.resolutionNotes ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                 />
@@ -830,13 +860,13 @@ export const SafetyManagement = () => {
                   }}
                   className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
+                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  {isRTL ? 'حل کی تصدیق کریں' : 'Confirm Resolution'}
+                  {isRTL ? 'حل کی تصدیق کریں (Confirm Resolution)' : 'Confirm Resolution (حل کی تصدیق کریں)'}
                 </button>
               </div>
             </form>
@@ -850,7 +880,9 @@ export const SafetyManagement = () => {
           <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
             <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
               <h3 className="text-sm font-bold text-white">
-                {isRTL ? 'افسر تبدیل کریں' : 'Reassign Rectification Officer'}
+                {isRTL
+                  ? 'افسر تبدیل کریں (Reassign Rectification Officer)'
+                  : 'Reassign Rectification Officer (افسر تبدیل کریں)'}
               </h3>
               <button
                 onClick={() => setAssignEngineerModalIssue(null)}
@@ -863,7 +895,11 @@ export const SafetyManagement = () => {
             <form onSubmit={handleAssignEngineerSubmit} className="p-5 space-y-4">
               <div>
                 <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                  {isRTL ? 'فیلڈ انجینئر منتخب کریں' : 'Select Field Engineer'} <span className="text-[#B91C1C]">*</span>
+                  {isRTL ? 'فیلڈ انجینئر منتخب کریں' : 'Select Field Engineer'}{' '}
+                  <span className="font-normal normal-case tracking-normal text-[#475569]">
+                    ({isRTL ? 'Select Field Engineer' : 'فیلڈ انجینئر منتخب کریں'})
+                  </span>{' '}
+                  <span className="text-[#B91C1C]">*</span>
                 </label>
                 <select
                   value={selectedEngineerName}
@@ -882,13 +918,13 @@ export const SafetyManagement = () => {
                   onClick={() => setAssignEngineerModalIssue(null)}
                   className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
+                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  {isRTL ? 'افسر تفویض کریں' : 'Assign Officer'}
+                  {isRTL ? 'افسر تفویض کریں (Assign Officer)' : 'Assign Officer (افسر تفویض کریں)'}
                 </button>
               </div>
             </form>

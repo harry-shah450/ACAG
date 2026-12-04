@@ -3,14 +3,6 @@ from rest_framework import permissions
 from apps.common.enums import UserRole
 
 
-def _sub_admin_has_any_page(user, pages):
-    if not user or not user.is_authenticated or user.role != UserRole.SUB_ADMIN:
-        return False
-    from apps.accounts.models import get_allowed_pages_for_user
-    allowed = set(get_allowed_pages_for_user(user))
-    return bool(allowed.intersection(pages))
-
-
 class IsAdmin(permissions.BasePermission):
     """Allow access only to admin users."""
 
@@ -23,14 +15,14 @@ class IsAdmin(permissions.BasePermission):
 
 
 class CanManageUsers(permissions.BasePermission):
-    """Allow access to Admins or Sub-Admins granted the users page."""
+    """Allow access only to Admin users."""
 
     def has_permission(self, request, view):
-        if not request.user or not request.user.is_authenticated:
-            return False
-        if request.user.role == UserRole.ADMIN or request.user.is_superuser:
-            return True
-        return _sub_admin_has_any_page(request.user, {'users'})
+        return (
+            request.user
+            and request.user.is_authenticated
+            and (request.user.role == UserRole.ADMIN or request.user.is_superuser)
+        )
 
 
 class IsBackendReviewEngineer(permissions.BasePermission):
@@ -89,9 +81,7 @@ class CanViewProject(permissions.BasePermission):
         user = request.user
         if not user or not user.is_authenticated:
             return False
-        if user.role in (UserRole.ADMIN, UserRole.BACKEND_REVIEW_ENGINEER):
-            return True
-        if _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'review-queue', 'handover', 'gis-map', 'safety', 'environmental', 'ai-hazards', 'reports'}):
+        if user.role in (UserRole.ADMIN, UserRole.BACKEND_REVIEW_ENGINEER) or user.is_superuser:
             return True
         if user.role == UserRole.FIELD_ENGINEER:
             return obj.assigned_engineer_id == user.id
@@ -110,17 +100,14 @@ class CanEditProject(permissions.BasePermission):
         return (
             request.user
             and request.user.is_authenticated
-            and (
-                request.user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER)
-                or _sub_admin_has_any_page(request.user, {'houses', 'engineer-visits', 'review-queue', 'handover', 'safety', 'environmental'})
-            )
+            and (request.user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER) or request.user.is_superuser)
         )
 
     def has_object_permission(self, request, view, obj):
         user = request.user
         if not user or not user.is_authenticated:
             return False
-        if user.role == UserRole.ADMIN or _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'review-queue', 'handover', 'safety', 'environmental'}):
+        if user.role == UserRole.ADMIN or user.is_superuser:
             return True
         if user.role == UserRole.FIELD_ENGINEER:
             return obj.assigned_engineer_id == user.id
@@ -134,17 +121,14 @@ class CanCompleteMilestone(permissions.BasePermission):
         return (
             request.user
             and request.user.is_authenticated
-            and (
-                request.user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER)
-                or _sub_admin_has_any_page(request.user, {'houses', 'engineer-visits', 'review-queue', 'safety'})
-            )
+            and (request.user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER) or request.user.is_superuser)
         )
 
     def has_object_permission(self, request, view, obj):
         user = request.user
         if not user or not user.is_authenticated:
             return False
-        if user.role == UserRole.ADMIN or _sub_admin_has_any_page(user, {'houses', 'engineer-visits', 'review-queue', 'safety'}):
+        if user.role == UserRole.ADMIN or user.is_superuser:
             return True
         if user.role == UserRole.FIELD_ENGINEER:
             return obj.assigned_engineer_id == user.id

@@ -16,7 +16,6 @@ from apps.accounts.views import (
     MeView,
     RegisterUserView,
     ResetPasswordView,
-    RolePermissionView,
     UserActivateView,
     UserAvailabilityView,
     UserDetailView,
@@ -48,7 +47,6 @@ urlpatterns = [
     path('auth/forgot-password/', ForgotPasswordRequestView.as_view(), name='auth-forgot-password'),
     path('auth/verify-otp/', VerifyPasswordOTPView.as_view(), name='auth-verify-otp'),
     path('auth/reset-password/', ResetPasswordView.as_view(), name='auth-reset-password'),
-    path('auth/role-permissions/', RolePermissionView.as_view(), name='auth-role-permissions'),
 
     # User management
     path('users/register/', RegisterUserView.as_view(), name='user-register'),

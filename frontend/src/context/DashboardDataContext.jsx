@@ -308,7 +308,9 @@ export const DashboardDataProvider = ({ children }) => {
       owner_name: houseForm.ownerName,
       owner_cnic: houseForm.ownerCnic,
       owner_phone: houseForm.ownerPhone,
-      owner_email: houseForm.ownerEmail || '',
+      owner_email: (houseForm.ownerEmail || '').trim().toLowerCase(),
+      password: houseForm.password,
+      confirm_password: houseForm.confirmPassword,
       division: houseForm.division,
       district: houseForm.district,
       tehsil: houseForm.tehsil || houseForm.district,
@@ -330,10 +332,15 @@ export const DashboardDataProvider = ({ children }) => {
       await fetchBackendData();
       const created = res?.data?.data || res?.data;
       const formatted = created ? formatBackendProject(created) : null;
-      showToast(`House ${formatted?.id || payload.owner_name} registered successfully.`);
+      showToast(`House ${formatted?.id || payload.owner_name} & mobile account registered.`);
       return formatted;
     } catch (err) {
-      showToast(err?.response?.data?.message || 'Failed to register house.', 'error');
+      const details = err?.response?.data?.details;
+      const firstErr =
+        details && typeof details === 'object'
+          ? Object.values(details).flat()[0]
+          : null;
+      showToast(firstErr || err?.response?.data?.message || 'Failed to register house.', 'error');
       throw err;
     }
   };
@@ -427,7 +434,9 @@ export const DashboardDataProvider = ({ children }) => {
         sr_no: Number(engineerData.sr_no) || undefined,
         name: (engineerData.name || '').replace(/^Engr\.\s*/i, '').trim(),
         cnic: engineerData.cnic,
-        email: engineerData.email || '',
+        email: (engineerData.email || '').trim().toLowerCase(),
+        password: engineerData.password,
+        confirm_password: engineerData.confirmPassword,
         phone: engineerData.phone || '',
         degree_16: engineerData.degree_16 || 'Civil Engineering',
         degree_18: engineerData.degree_18 || '',
@@ -437,10 +446,15 @@ export const DashboardDataProvider = ({ children }) => {
       };
       const res = await engineersApi.createEngineer(payload);
       await fetchBackendData();
-      showToast(`Field Engineer ${payload.name} registered.`);
+      showToast(`Field Engineer ${payload.name} & mobile account registered.`);
       return res?.data?.data || res?.data;
     } catch (err) {
-      showToast(err?.response?.data?.message || 'Failed to add engineer.', 'error');
+      const details = err?.response?.data?.details;
+      const firstErr =
+        details && typeof details === 'object'
+          ? Object.values(details).flat()[0]
+          : null;
+      showToast(firstErr || err?.response?.data?.message || 'Failed to add engineer.', 'error');
       throw err;
     }
   };

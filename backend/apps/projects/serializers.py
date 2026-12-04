@@ -1,6 +1,15 @@
 from decimal import Decimal
+from django.db import transaction
 from rest_framework import serializers
 
+from apps.accounts.account_linking import (
+    compute_cnic_hash,
+    create_linked_mobile_user,
+    normalize_email,
+    sync_supabase_mobile_account,
+    validate_pak_phone_value,
+    validate_strong_password_value,
+)
 from apps.accounts.models import JuniorEngineer, User
 from apps.common.enums import MilestoneStatus, UserRole
 from apps.projects.models import (
@@ -322,6 +331,9 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
 
 class CreateProjectSerializer(serializers.ModelSerializer):
     case_id = serializers.CharField(required=False, allow_blank=True)
+    owner_email = serializers.EmailField(required=True, allow_blank=False)
+    password = serializers.CharField(write_only=True, required=True, allow_blank=False)
+    confirm_password = serializers.CharField(write_only=True, required=False, allow_blank=False)
     latitude = serializers.FloatField(required=False, default=31.5204)
     longitude = serializers.FloatField(required=False, default=74.3587)
     overall_progress_pct = serializers.FloatField(required=False, default=0.0)
@@ -382,6 +394,8 @@ class CreateProjectSerializer(serializers.ModelSerializer):
             'assigned_engineer',
             'assigned_junior_engineer',
             'assigned_engineer_name',
+            'password',
+            'confirm_password',
         ]
 
     def to_internal_value(self, data):
@@ -430,13 +444,23 @@ class CreateProjectSerializer(serializers.ModelSerializer):
         return value
 
     def validate_owner_phone(self, value):
-        import re
-        clean = (value or '').strip()
-        if clean and not re.fullmatch(r'\+92\d{10}', clean):
-            raise serializers.ValidationError(
-                'Phone number must start with +92 followed by exactly 10 digits (e.g. +923001234567).'
-            )
+        return validate_pak_phone_value(value)
+
+    def validate_owner_email(self, value):
+        clean = normalize_email(value)
+        if not clean:
+            raise serializers.ValidationError('Owner email address is required.')
+        if User.objects.filter(email__iexact=clean).exists():
+            raise serializers.ValidationError('An account with this email already exists.')
         return clean
+
+    def validate(self, attrs):
+        password = attrs.get('password') or ''
+        confirm_password = attrs.get('confirm_password')
+        validate_strong_password_value(password)
+        if confirm_password is not None and confirm_password != password:
+            raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+        return attrs
 
     def validate_overall_progress_pct(self, value):
         if value is not None and (value < 0 or value > 100):
@@ -448,9 +472,26 @@ class CreateProjectSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Assigned engineer must be a field engineer.')
         return value
 
+    def _resolve_field_engineer_user(self, assigned_junior):
+        if not assigned_junior:
+            return None
+        if getattr(assigned_junior, 'user_id', None):
+            return assigned_junior.user
+        if assigned_junior.email:
+            return User.objects.filter(
+                email__iexact=assigned_junior.email.strip(),
+                role=UserRole.FIELD_ENGINEER,
+            ).first()
+        return None
+
     def create(self, validated_data):
         from apps.projects.models import generate_unique_house_id
         from django.utils import timezone
+
+        password = validated_data.pop('password')
+        validated_data.pop('confirm_password', None)
+        clean_email = normalize_email(validated_data.get('owner_email'))
+        validated_data['owner_email'] = clean_email
 
         if not validated_data.get('case_id'):
             validated_data['case_id'] = generate_unique_house_id()
@@ -462,9 +503,13 @@ class CreateProjectSerializer(serializers.ModelSerializer):
         if not validated_data.get('project_type'):
             validated_data['project_type'] = 'VACANT_PLOT'
 
-        # Resolve engineer name if provided
+        # Resolve linked field engineer user & engineer name
         assigned_junior = validated_data.get('assigned_junior_engineer')
         assigned_user = validated_data.get('assigned_engineer')
+        if assigned_junior and not assigned_user:
+            assigned_user = self._resolve_field_engineer_user(assigned_junior)
+            if assigned_user:
+                validated_data['assigned_engineer'] = assigned_user
         if assigned_junior and not validated_data.get('assigned_engineer_name'):
             validated_data['assigned_engineer_name'] = assigned_junior.name
         elif assigned_user and not validated_data.get('assigned_engineer_name'):
@@ -475,22 +520,63 @@ class CreateProjectSerializer(serializers.ModelSerializer):
         validated_data['current_milestone_no'] = 15 if is_pre_completed else 1
         validated_data['overall_progress_pct'] = 100.0 if is_pre_completed else 0.0
 
-        project = Project.objects.create(**validated_data)
+        cnic = validated_data.get('owner_cnic', '')
+        if cnic and not validated_data.get('owner_cnic_hash'):
+            validated_data['owner_cnic_hash'] = compute_cnic_hash(cnic)
 
-        # Create all 15 official ACAG milestones
-        milestones = []
-        for i in range(1, 16):
-            milestones.append(
-                ProjectMilestone(
-                    project=project,
-                    milestone_no=i,
-                    status=MilestoneStatus.COMPLETED if is_pre_completed else MilestoneStatus.PENDING,
-                    completed_date=timezone.now() if is_pre_completed else None,
-                    remarks='Registered as completed home' if is_pre_completed else '',
-                )
+        with transaction.atomic():
+            create_linked_mobile_user(
+                role=UserRole.HOUSE_OWNER,
+                email=clean_email,
+                password=password,
+                full_name=validated_data.get('owner_name', ''),
+                phone=validated_data.get('owner_phone', ''),
+                cnic=cnic,
+                division=validated_data.get('division', ''),
+                district=validated_data.get('district', ''),
+                is_active=True,
             )
-        ProjectMilestone.objects.bulk_create(milestones)
-        ProjectService.calculate_progress(project)
+
+            project = Project.objects.create(**validated_data)
+
+            # Create all 15 official ACAG milestones
+            milestones = []
+            for i in range(1, 16):
+                milestones.append(
+                    ProjectMilestone(
+                        project=project,
+                        milestone_no=i,
+                        status=MilestoneStatus.COMPLETED if is_pre_completed else MilestoneStatus.PENDING,
+                        completed_date=timezone.now() if is_pre_completed else None,
+                        remarks='Registered as completed home' if is_pre_completed else '',
+                    )
+                )
+            ProjectMilestone.objects.bulk_create(milestones)
+            ProjectService.calculate_progress(project)
+
+        assigned_eng_email = ''
+        if assigned_user and assigned_user.email:
+            assigned_eng_email = assigned_user.email
+        elif assigned_junior and assigned_junior.email:
+            assigned_eng_email = assigned_junior.email
+
+        sync_supabase_mobile_account(
+            role=UserRole.HOUSE_OWNER,
+            email=clean_email,
+            password=password,
+            full_name=project.owner_name,
+            phone=project.owner_phone,
+            cnic=project.owner_cnic,
+            division=project.division,
+            district=project.district,
+            tehsil=project.tehsil,
+            address=project.address,
+            project_code=project.case_id,
+            latitude=project.latitude,
+            longitude=project.longitude,
+            project_type=project.project_type,
+            assigned_engineer_email=assigned_eng_email,
+        )
         return project
 
 
@@ -565,3 +651,19 @@ class UpdateProjectSerializer(serializers.ModelSerializer):
         if value and value.role != UserRole.FIELD_ENGINEER:
             raise serializers.ValidationError('Assigned engineer must be a field engineer.')
         return value
+
+    def update(self, instance, validated_data):
+        if 'assigned_junior_engineer' in validated_data and 'assigned_engineer' not in validated_data:
+            junior = validated_data.get('assigned_junior_engineer')
+            if junior is None:
+                validated_data['assigned_engineer'] = None
+            elif getattr(junior, 'user_id', None):
+                validated_data['assigned_engineer'] = junior.user
+            elif junior.email:
+                matched = User.objects.filter(
+                    email__iexact=junior.email.strip(),
+                    role=UserRole.FIELD_ENGINEER,
+                ).first()
+                if matched:
+                    validated_data['assigned_engineer'] = matched
+        return super().update(instance, validated_data)

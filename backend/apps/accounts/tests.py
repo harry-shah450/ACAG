@@ -133,7 +133,7 @@ class ForgotPasswordAPITestCase(TestCase):
         self.assertIn('access_token', res_ok.data['data'])
 
 
-class RolesAndPagePermissionsAPITestCase(TestCase):
+class AdminRegistrationAPITestCase(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
             username='perm_admin',
@@ -143,7 +143,7 @@ class RolesAndPagePermissionsAPITestCase(TestCase):
         )
         self.client = APIClient()
 
-    def test_only_admin_and_sub_admin_can_be_registered(self):
+    def test_only_admin_role_can_be_registered(self):
         self.client.force_authenticate(user=self.admin)
 
         res_bad = self.client.post(
@@ -158,49 +158,78 @@ class RolesAndPagePermissionsAPITestCase(TestCase):
         )
         self.assertEqual(res_bad.status_code, status.HTTP_400_BAD_REQUEST)
 
-        res_ok = self.client.post(
+        res_sub_bad = self.client.post(
             '/users/register/',
             {
                 'username': 'sub_admin_1',
                 'email': 'sub1@example.com',
                 'password': 'Password123!',
-                'role': UserRole.SUB_ADMIN,
+                'role': 'SUB_ADMIN',
+                'division': 'Lahore',
+            },
+            format='json',
+        )
+        self.assertEqual(res_sub_bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+        res_ok = self.client.post(
+            '/users/register/',
+            {
+                'username': 'admin_2',
+                'email': 'admin2@example.com',
+                'password': 'Password123!',
+                'role': UserRole.ADMIN,
                 'division': 'Lahore',
             },
             format='json',
         )
         self.assertEqual(res_ok.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(res_ok.data['data']['role'], UserRole.SUB_ADMIN)
+        self.assertEqual(res_ok.data['data']['role'], UserRole.ADMIN)
 
-    def test_sub_admin_permissions_configured_by_admin(self):
-        sub_admin = User.objects.create_user(
-            username='sub_admin_perm',
-            email='subperm@example.com',
-            password='Password123!',
-            role=UserRole.SUB_ADMIN,
-        )
+    def test_engineer_registration_creates_linked_mobile_account(self):
+        from apps.accounts.models import EngineerProfile, JuniorEngineer
 
-        # Sub-Admin cannot modify role permissions
-        self.client.force_authenticate(user=sub_admin)
-        res_forbidden = self.client.patch(
-            '/auth/role-permissions/',
-            {'allowed_pages': ['dashboard', 'users']},
-            format='json',
-        )
-        self.assertEqual(res_forbidden.status_code, status.HTTP_403_FORBIDDEN)
-
-        # Admin restricts Sub-Admin to only houses and safety
         self.client.force_authenticate(user=self.admin)
-        res_update = self.client.patch(
-            '/auth/role-permissions/',
-            {'allowed_pages': ['houses', 'safety']},
+        res_missing = self.client.post(
+            '/engineers/',
+            {
+                'name': 'Bilal Raza',
+                'cnic': '35202-1234567-1',
+                'phone': '+923001234567',
+                'degree_16': 'Civil Engineering',
+                'division': 'Lahore',
+                'assigned_district': 'Lahore',
+            },
             format='json',
         )
-        self.assertEqual(res_update.status_code, status.HTTP_200_OK)
-        self.assertEqual(res_update.data['data']['roles']['SUB_ADMIN'], ['houses', 'safety'])
+        self.assertEqual(res_missing.status_code, status.HTTP_400_BAD_REQUEST)
 
-        # Sub-Admin /auth/me/ reflects only the allowed pages
-        self.client.force_authenticate(user=sub_admin)
-        res_me = self.client.get('/auth/me/')
-        self.assertEqual(res_me.status_code, status.HTTP_200_OK)
-        self.assertEqual(res_me.data['data']['allowed_pages'], ['houses', 'safety'])
+        res_ok = self.client.post(
+            '/engineers/',
+            {
+                'name': 'Bilal Raza',
+                'cnic': '35202-1234567-1',
+                'email': 'bilal.eng@gmail.com',
+                'phone': '+923001234567',
+                'password': 'Password123!',
+                'confirm_password': 'Password123!',
+                'degree_16': 'Civil Engineering',
+                'division': 'Lahore',
+                'assigned_district': 'Lahore',
+            },
+            format='json',
+        )
+        self.assertEqual(res_ok.status_code, status.HTTP_201_CREATED)
+        eng_id = res_ok.data['data']['id']
+        eng = JuniorEngineer.objects.get(pk=eng_id)
+        self.assertIsNotNone(eng.user)
+        self.assertEqual(eng.user.role, UserRole.FIELD_ENGINEER)
+        self.assertEqual(eng.user.email, 'bilal.eng@gmail.com')
+        self.assertTrue(EngineerProfile.objects.filter(user=eng.user).exists())
+
+        res_login = APIClient().post(
+            '/auth/login/',
+            {'email': 'bilal.eng@gmail.com', 'password': 'Password123!'},
+            format='json',
+        )
+        self.assertEqual(res_login.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_login.data['data']['user']['role'], UserRole.FIELD_ENGINEER)

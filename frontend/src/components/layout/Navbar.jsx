@@ -459,7 +459,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
             <span className="text-[11px] text-[#64748B]">{t('switchRole')}</span>
             <span className="font-bold text-[#064E3B]">
               {isRTL
-                ? user?.role === 'ADMIN' ? 'سپر ایڈمن' : user?.role === 'SUB_ADMIN' ? 'سب ایڈمن' : user?.role === 'FIELD_ENGINEER' ? 'فیلڈ انجینئر' : 'ریویو انجینئر'
+                ? user?.role === 'FIELD_ENGINEER' ? 'فیلڈ انجینئر' : user?.role === 'BACKEND_REVIEW_ENGINEER' ? 'ریویو انجینئر' : 'سپر ایڈمن'
                 : (user?.role?.split('_')[0] || 'ADMIN')}
             </span>
             <ChevronDown className="h-3 w-3 text-[#64748B]" />

@@ -74,8 +74,7 @@ class ProjectHSEChecksView(APIView):
         project = get_object_or_404(Project, pk=id)
 
         # Check edit permission
-        from apps.common.permissions import _sub_admin_has_any_page
-        if not (request.user.role in ('ADMIN', 'FIELD_ENGINEER') or request.user.is_superuser or _sub_admin_has_any_page(request.user, {'safety', 'environmental'})):
+        if not (request.user.role in ('ADMIN', 'FIELD_ENGINEER') or request.user.is_superuser):
             return error_response(
                 code='PERMISSION_DENIED',
                 message='Only field engineers or admins can submit HSE checklists.',
@@ -167,8 +166,7 @@ class ProjectESSChecksView(APIView):
     def post(self, request, id):
         project = get_object_or_404(Project, pk=id)
 
-        from apps.common.permissions import _sub_admin_has_any_page
-        if not (request.user.role in ('ADMIN', 'FIELD_ENGINEER') or request.user.is_superuser or _sub_admin_has_any_page(request.user, {'safety', 'environmental'})):
+        if not (request.user.role in ('ADMIN', 'FIELD_ENGINEER') or request.user.is_superuser):
             return error_response(
                 code='PERMISSION_DENIED',
                 message='Only field engineers or admins can submit ESS checklists.',

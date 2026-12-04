@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
+import { usersApi } from '../../api/endpoints';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
 import { DIVISION_DISTRICTS, PUNJAB_DIVISIONS } from '../../constants/acag';
 import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
@@ -21,6 +22,8 @@ import {
   ClipboardCheck,
   GraduationCap,
   Eye,
+  EyeOff,
+  Lock,
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
@@ -53,6 +56,14 @@ export const EngineerManagement = () => {
   const [deletingEngineer, setDeletingEngineer] = useState(false);
   const [isAddEngineerModalOpen, setIsAddEngineerModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showEngineerPassword, setShowEngineerPassword] = useState(false);
+  const [showEngineerConfirmPassword, setShowEngineerConfirmPassword] = useState(false);
+  const [engEmailStatus, setEngEmailStatus] = useState({
+    checking: false,
+    checked: false,
+    available: true,
+    message: '',
+  });
 
   const getNextSrNo = () => {
     if (engineers.length === 0) return 1;
@@ -64,6 +75,8 @@ export const EngineerManagement = () => {
     name: '',
     cnic: '',
     email: '',
+    password: '',
+    confirmPassword: '',
     phone: '',
     degree_16: 'Civil Engineering',
     degree_18: '',
@@ -75,12 +88,59 @@ export const EngineerManagement = () => {
   const [newEngineerForm, setNewEngineerForm] = useState(initialEngineerForm);
   const [engineerFormErrors, setEngineerFormErrors] = useState({});
 
+  useEffect(() => {
+    if (!isAddEngineerModalOpen) return undefined;
+    const rawEmail = (newEngineerForm.email || '').trim().toLowerCase();
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      setEngEmailStatus({ checking: false, checked: false, available: true, message: '' });
+      return undefined;
+    }
+
+    const localEngMatch = engineers.some((eng) => (eng.email || '').trim().toLowerCase() === rawEmail);
+    if (localEngMatch) {
+      setEngEmailStatus({ checking: false, checked: true, available: false, message: 'This email is already taken.' });
+      return undefined;
+    }
+
+    let cancelled = false;
+    setEngEmailStatus({ checking: true, checked: false, available: true, message: '' });
+    const timer = setTimeout(async () => {
+      try {
+        const res = await usersApi.checkAvailability({ email: rawEmail });
+        if (cancelled) return;
+        const info = res?.data?.email;
+        if (info?.checked) {
+          setEngEmailStatus({
+            checking: false,
+            checked: true,
+            available: info.available,
+            message: info.message,
+          });
+        } else {
+          setEngEmailStatus({ checking: false, checked: false, available: true, message: '' });
+        }
+      } catch {
+        if (!cancelled) {
+          setEngEmailStatus({ checking: false, checked: false, available: true, message: '' });
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isAddEngineerModalOpen, newEngineerForm.email, engineers]);
+
   const handleOpenAddEngineerModal = () => {
     setNewEngineerForm({
       ...initialEngineerForm,
       sr_no: getNextSrNo(),
     });
     setEngineerFormErrors({});
+    setShowEngineerPassword(false);
+    setShowEngineerConfirmPassword(false);
+    setEngEmailStatus({ checking: false, checked: false, available: true, message: '' });
     setIsAddEngineerModalOpen(true);
   };
 
@@ -104,6 +164,19 @@ export const EngineerManagement = () => {
     if (!isValidPakPhone(newEngineerForm.phone)) {
       errors.phone = PAK_PHONE_ERROR;
     }
+    const cleanEmail = (newEngineerForm.email || '').trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      errors.email = 'Valid Email (*) is required for mobile app login.';
+    } else if (!engEmailStatus.available) {
+      errors.email = engEmailStatus.message || 'This email is already taken.';
+    }
+    const pwd = newEngineerForm.password || '';
+    if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/\d/.test(pwd) || !/[^A-Za-z0-9]/.test(pwd)) {
+      errors.password = 'Password (*) must be 8+ chars with 1 uppercase, 1 digit, and 1 special character.';
+    }
+    if (newEngineerForm.confirmPassword !== pwd) {
+      errors.confirmPassword = 'Confirm Password (*) must match Password.';
+    }
     if (!newEngineerForm.degree_16?.trim()) errors.degree_16 = '16-Year Degree (*) is required.';
     if (!newEngineerForm.division?.trim()) errors.division = 'Administrative Division (*) is required.';
     if (!newEngineerForm.assigned_district?.trim()) errors.assigned_district = 'Assigned District (*) is required.';
@@ -124,7 +197,9 @@ export const EngineerManagement = () => {
         sr_no: Number(newEngineerForm.sr_no) || getNextSrNo(),
         name: newEngineerForm.name.trim(),
         cnic: newEngineerForm.cnic.trim(),
-        email: newEngineerForm.email?.trim() || '',
+        email: newEngineerForm.email.trim().toLowerCase(),
+        password: newEngineerForm.password,
+        confirmPassword: newEngineerForm.confirmPassword,
         phone: newEngineerForm.phone.trim(),
         degree_16: newEngineerForm.degree_16.trim(),
         degree_18: newEngineerForm.degree_18?.trim() || '',
@@ -134,6 +209,9 @@ export const EngineerManagement = () => {
       });
       setIsAddEngineerModalOpen(false);
       setNewEngineerForm(initialEngineerForm);
+      setShowEngineerPassword(false);
+      setShowEngineerConfirmPassword(false);
+      setEngEmailStatus({ checking: false, checked: false, available: true, message: '' });
       setEngineerFormErrors({});
     } catch (err) {
       const details = err?.response?.data?.details;
@@ -659,7 +737,9 @@ export const EngineerManagement = () => {
           <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-[#CBD5E1] shadow-xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#047857] bg-[#064E3B] text-white shrink-0">
               <h3 className="text-sm font-bold text-white">
-                {isRTL ? 'نیا فیلڈ انجینئر رجسٹر کریں' : 'Register New Field Engineer'}
+                {isRTL
+                  ? 'نیا فیلڈ انجینئر رجسٹر کریں (Register New Field Engineer)'
+                  : 'Register New Field Engineer (نیا فیلڈ انجینئر رجسٹر کریں)'}
               </h3>
               <button onClick={() => setIsAddEngineerModalOpen(false)} className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer">
                 <X className="h-4 w-4" />
@@ -680,7 +760,9 @@ export const EngineerManagement = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                    {isRTL ? 'نام' : 'Full Name'} <span className="text-rose-500">*</span>
+                    {isRTL ? 'مکمل نام' : 'Full Name'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Full Name' : 'مکمل نام'})</span>{' '}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -695,7 +777,9 @@ export const EngineerManagement = () => {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                    {isRTL ? 'شناختی کارڈ' : 'CNIC'} <span className="text-rose-500">*</span>
+                    {isRTL ? 'شناختی کارڈ' : 'CNIC'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'CNIC' : 'شناختی کارڈ'})</span>{' '}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -708,7 +792,9 @@ export const EngineerManagement = () => {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                    {isRTL ? 'فون' : 'Phone'} <span className="text-rose-500">*</span>
+                    {isRTL ? 'فون نمبر' : 'Phone'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Phone' : 'فون نمبر'})</span>{' '}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -723,18 +809,121 @@ export const EngineerManagement = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">{isRTL ? 'ای میل' : 'Email (Optional)'}</label>
+                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
+                    {isRTL ? 'ای میل' : 'Email'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Email' : 'ای میل'})</span>{' '}
+                    <span className="text-rose-500">*</span>
+                  </label>
                   <input
                     type="email"
-                    placeholder="engineer@example.com"
+                    placeholder="engineer@gmail.com"
                     value={newEngineerForm.email}
-                    onChange={(e) => setNewEngineerForm({ ...newEngineerForm, email: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                    onChange={(e) => {
+                      setNewEngineerForm({ ...newEngineerForm, email: e.target.value });
+                      if (engineerFormErrors.email) setEngineerFormErrors((prev) => ({ ...prev, email: '' }));
+                    }}
+                    className={`w-full px-3.5 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${
+                      engineerFormErrors.email || (engEmailStatus.checked && !engEmailStatus.available)
+                        ? 'border-[#B91C1C] bg-[#FEE2E2]/40'
+                        : engEmailStatus.checked && engEmailStatus.available
+                        ? 'border-[#15803D] bg-white'
+                        : 'bg-white border-[#CBD5E1]'
+                    }`}
                   />
+                  {engEmailStatus.checking && (
+                    <p className="mt-1 text-[10.5px] text-[#64748B]">Checking availability...</p>
+                  )}
+                  {!engEmailStatus.checking && engEmailStatus.checked && (
+                    <p className={`mt-1 text-[10.5px] font-semibold ${engEmailStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                      {engEmailStatus.message}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? '16 سالہ ڈگری' : '16-Year Degree'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'پاس ورڈ' : 'Password'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Password' : 'پاس ورڈ'})</span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
+                    <input
+                      type={showEngineerPassword ? 'text' : 'password'}
+                      placeholder="Enter password"
+                      value={newEngineerForm.password}
+                      onChange={(e) => {
+                        setNewEngineerForm({ ...newEngineerForm, password: e.target.value });
+                        if (engineerFormErrors.password) setEngineerFormErrors((prev) => ({ ...prev, password: '' }));
+                      }}
+                      className={`w-full pl-8 pr-9 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${
+                        engineerFormErrors.password ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEngineerPassword((prev) => !prev)}
+                      aria-label={showEngineerPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-2 text-[#64748B] hover:text-[#064E3B] cursor-pointer"
+                    >
+                      {showEngineerPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                    <span className={(newEngineerForm.password || '').length >= 8 ? 'text-[#15803D]' : 'text-[#64748B]'}>8+ chars</span>
+                    <span className="text-[#CBD5E1]">•</span>
+                    <span className={/[A-Z]/.test(newEngineerForm.password || '') ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Capital</span>
+                    <span className="text-[#CBD5E1]">•</span>
+                    <span className={/\d/.test(newEngineerForm.password || '') ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Digit</span>
+                    <span className="text-[#CBD5E1]">•</span>
+                    <span className={/[^A-Za-z0-9]/.test(newEngineerForm.password || '') ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Special</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
+                    {isRTL ? 'پاس ورڈ کی تصدیق' : 'Confirm Password'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Confirm' : 'تصدیق'})</span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
+                    <input
+                      type={showEngineerConfirmPassword ? 'text' : 'password'}
+                      placeholder="Confirm password"
+                      value={newEngineerForm.confirmPassword}
+                      onChange={(e) => {
+                        setNewEngineerForm({ ...newEngineerForm, confirmPassword: e.target.value });
+                        if (engineerFormErrors.confirmPassword) setEngineerFormErrors((prev) => ({ ...prev, confirmPassword: '' }));
+                      }}
+                      className={`w-full pl-8 pr-9 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${
+                        engineerFormErrors.confirmPassword
+                          ? 'border-[#B91C1C] bg-[#FEE2E2]/40'
+                          : newEngineerForm.confirmPassword
+                          ? newEngineerForm.confirmPassword === newEngineerForm.password
+                            ? 'border-[#15803D] bg-white'
+                            : 'border-[#B91C1C] bg-white'
+                          : 'bg-white border-[#CBD5E1]'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowEngineerConfirmPassword((prev) => !prev)}
+                      aria-label={showEngineerConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      className="absolute right-2.5 top-2 text-[#64748B] hover:text-[#064E3B] cursor-pointer"
+                    >
+                      {showEngineerConfirmPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  {newEngineerForm.confirmPassword && (
+                    <p className={`mt-1 text-[10px] font-semibold ${newEngineerForm.confirmPassword === newEngineerForm.password ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                      {newEngineerForm.confirmPassword === newEngineerForm.password ? 'Passwords match.' : 'Passwords do not match.'}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
+                    {isRTL ? '16 سالہ ڈگری' : '16-Year Degree'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? '16-Year Degree' : '16 سالہ ڈگری'})</span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <input
                     type="text"
@@ -748,7 +937,10 @@ export const EngineerManagement = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">{isRTL ? '18 سالہ ڈگری' : '18-Year Degree (Optional)'}</label>
+                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
+                    {isRTL ? '18 سالہ ڈگری (اختیاری)' : '18-Year Degree (Optional)'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? '18-Year Degree' : '18 سالہ ڈگری — اختیاری'})</span>
+                  </label>
                   <input
                     type="text"
                     value={newEngineerForm.degree_18}
@@ -758,7 +950,9 @@ export const EngineerManagement = () => {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? 'ڈویژن (تمام 10)' : 'Administrative Division (All 10)'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'ڈویژن (تمام 10)' : 'Administrative Division (All 10)'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Division' : 'ڈویژن'})</span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={newEngineerForm.division}
@@ -781,7 +975,9 @@ export const EngineerManagement = () => {
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? 'متعلقہ ضلع' : 'Assigned District'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'متعلقہ ضلع' : 'Assigned District'}{' '}
+                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'District' : 'متعلقہ ضلع'})</span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={newEngineerForm.assigned_district}
@@ -804,14 +1000,16 @@ export const EngineerManagement = () => {
                   onClick={() => setIsAddEngineerModalOpen(false)}
                   className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] font-semibold cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
+                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {submitting ? 'Saving...' : (isRTL ? 'انجینئر محفوظ کریں' : 'Register Engineer')}
+                  {submitting
+                    ? (isRTL ? 'محفوظ ہو رہا ہے... (Saving...)' : 'Saving... (محفوظ ہو رہا ہے)')
+                    : (isRTL ? 'انجینئر محفوظ کریں (Register Engineer)' : 'Register Engineer (انجینئر رجسٹر کریں)')}
                 </button>
               </div>
             </form>

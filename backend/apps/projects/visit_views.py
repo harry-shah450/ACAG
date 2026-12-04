@@ -6,7 +6,6 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.common.enums import AuditAction, NotificationPriority, NotificationType, UserRole
-from apps.common.permissions import _sub_admin_has_any_page
 from apps.common.responses import error_response, success_response
 from apps.common.utils import log_audit
 from apps.common.views import create_portal_notification
@@ -18,9 +17,7 @@ from apps.projects.services import ProjectService
 def _can_manage_visits(user):
     if not user or not user.is_authenticated:
         return False
-    if user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER) or user.is_superuser:
-        return True
-    return _sub_admin_has_any_page(user, {'engineer-visits', 'houses'})
+    return user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER) or user.is_superuser
 
 
 class GlobalVisitListCreateView(APIView):
@@ -41,10 +38,6 @@ class GlobalVisitListCreateView(APIView):
                 Q(project__owner_cnic_hash=user.cnic_hash)
                 | Q(project__owner_phone=user.phone)
             )
-        elif user.role == UserRole.SUB_ADMIN and not _sub_admin_has_any_page(
-            user, {'dashboard', 'engineer-visits', 'houses', 'reports'}
-        ):
-            qs = qs.none()
 
         project_id = request.query_params.get('project_id')
         case_id = request.query_params.get('case_id')

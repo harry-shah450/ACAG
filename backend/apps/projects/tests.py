@@ -204,3 +204,74 @@ class ProjectsAPITestCase(TestCase):
         }, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['data']['plans_status'], ComplianceStatus.COMPLETED)
+
+    def test_create_house_creates_linked_owner_and_links_engineer(self):
+        from apps.accounts.models import JuniorEngineer
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+
+        self.client.force_authenticate(user=self.admin)
+        res_eng = self.client.post('/engineers/', {
+            'name': 'Salman Tariq',
+            'cnic': '35202-7777777-1',
+            'email': 'salman.eng@gmail.com',
+            'phone': '+923007777777',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+            'degree_16': 'Civil Engineering',
+            'division': 'Lahore',
+            'assigned_district': 'Lahore',
+        }, format='json')
+        self.assertEqual(res_eng.status_code, status.HTTP_201_CREATED)
+        junior_id = res_eng.data['data']['id']
+        junior = JuniorEngineer.objects.get(pk=junior_id)
+
+        # Missing email / password should fail
+        res_missing = self.client.post('/projects/', {
+            'owner_name': 'Jawad Khan',
+            'owner_cnic': '35102-1234567-1',
+            'owner_phone': '+923196627244',
+            'division': 'Lahore',
+            'district': 'Lahore',
+        }, format='json')
+        self.assertEqual(res_missing.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Valid registration creates linked HOUSE_OWNER user and links engineer
+        res_ok = self.client.post('/projects/', {
+            'owner_name': 'Jawad Khan',
+            'owner_cnic': '35102-1234567-1',
+            'owner_phone': '+923196627244',
+            'owner_email': 'jawad.owner@gmail.com',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+            'division': 'Lahore',
+            'district': 'Lahore',
+            'address': 'Plot 14, Lahore',
+            'project_type': 'VACANT_PLOT',
+            'assigned_junior_engineer': junior_id,
+        }, format='json')
+        self.assertEqual(res_ok.status_code, status.HTTP_201_CREATED)
+        created_project = Project.objects.get(pk=res_ok.data['data']['id'])
+        self.assertEqual(created_project.assigned_engineer_id, junior.user_id)
+
+        owner_user = User.objects.get(email='jawad.owner@gmail.com')
+        self.assertEqual(owner_user.role, UserRole.HOUSE_OWNER)
+
+        # Owner logs in and sees their project
+        owner_client = APIClient()
+        login_owner = owner_client.post('/auth/login/', {
+            'email': 'jawad.owner@gmail.com',
+            'password': 'Password123!',
+        }, format='json')
+        self.assertEqual(login_owner.status_code, status.HTTP_200_OK)
+        owner_client.force_authenticate(user=owner_user)
+        owner_projects = owner_client.get('/projects/')
+        self.assertEqual(owner_projects.status_code, status.HTTP_200_OK)
+        self.assertTrue(any(p['id'] == created_project.id for p in owner_projects.data['data']['results']))
+
+        # Linked engineer logs in and sees assigned project
+        eng_client = APIClient()
+        eng_client.force_authenticate(user=junior.user)
+        eng_projects = eng_client.get('/projects/')
+        self.assertEqual(eng_projects.status_code, status.HTTP_200_OK)
+        self.assertTrue(any(p['id'] == created_project.id for p in eng_projects.data['data']['results']))

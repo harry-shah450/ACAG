@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 
 export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
-  const { user, logout, hasPageAccess, isAdmin } = useAuth();
+  const { user, logout } = useAuth();
   const { t, isRTL } = useLanguage();
   const { notifications, safetyIssues, aiHazards, houses } = useDashboardData();
   const [collapsed, setCollapsed] = useState(false);
@@ -69,7 +69,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
     { pageKey: 'settings', label: t('navSettings'), path: '/settings', icon: Settings },
   ];
 
-  const navItems = allNavItems.filter((item) => hasPageAccess(item.pageKey));
+  const navItems = allNavItems;
   const displayName = user?.name || user?.username || (isRTL ? 'ایڈمن صارف' : 'Portal Admin');
   const initials = (displayName || 'PA').slice(0, 2).toUpperCase();
 
@@ -176,7 +176,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                     {displayName}
                   </div>
                   <div className="text-[10px] text-[#047857] font-semibold truncate">
-                    {isAdmin ? t('superAdmin') : t('subAdmin')}
+                    {t('superAdmin')}
                   </div>
                 </div>
               </div>
@@ -263,7 +263,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                       {displayName}
                     </div>
                     <div className="text-[10px] text-[#047857] font-semibold truncate">
-                      {isAdmin ? t('superAdmin') : t('subAdmin')}
+                      {t('superAdmin')}
                     </div>
                   </div>
                 </div>

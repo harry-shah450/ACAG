@@ -6,7 +6,6 @@ class UserRole(models.TextChoices):
     FIELD_ENGINEER = 'FIELD_ENGINEER', 'Field Engineer'
     BACKEND_REVIEW_ENGINEER = 'BACKEND_REVIEW_ENGINEER', 'Backend Review Engineer'
     ADMIN = 'ADMIN', 'Admin'
-    SUB_ADMIN = 'SUB_ADMIN', 'Sub Admin'
 
 
 class ProjectType(models.TextChoices):
@@ -109,28 +108,4 @@ class AuditAction(models.TextChoices):
 MILESTONE_NO_CHOICES = [(i, f'Milestone {i}') for i in range(1, 16)]
 
 
-PORTAL_ROLES = {UserRole.ADMIN, UserRole.SUB_ADMIN}
-
-PORTAL_PAGE_KEYS = [
-    'dashboard',
-    'houses',
-    'engineer-visits',
-    'review-queue',
-    'handover',
-    'engineers',
-    'safety',
-    'environmental',
-    'ai-hazards',
-    'gis-map',
-    'reports',
-    'users',
-    'notifications',
-    'settings',
-]
-
-DEFAULT_SUB_ADMIN_PAGES = [
-    'dashboard',
-    'houses',
-    'engineer-visits',
-    'engineers',
-]
+PORTAL_ROLES = {UserRole.ADMIN}

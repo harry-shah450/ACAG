@@ -1,26 +1,27 @@
 import re
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
 
-from apps.accounts.models import EngineerProfile, JuniorEngineer, RolePermission, User, get_allowed_pages_for_user
-from apps.common.enums import AuditAction, PORTAL_PAGE_KEYS, PORTAL_ROLES, UserRole
+from apps.accounts.account_linking import (
+    create_linked_mobile_user,
+    normalize_email,
+    sync_supabase_mobile_account,
+    validate_pak_phone_value,
+    validate_strong_password_value,
+)
+from apps.accounts.models import EngineerProfile, JuniorEngineer, User
+from apps.common.enums import AuditAction, PORTAL_ROLES, UserRole
 from apps.common.utils import log_audit
 
 
 def _validate_pak_phone(value):
-    clean = (value or '').strip()
-    if not clean:
-        return ''
-    if not re.fullmatch(r'\+92\d{10}', clean):
-        raise serializers.ValidationError(
-            'Phone number must start with +92 followed by exactly 10 digits (e.g. +923001234567).'
-        )
-    return clean
+    return validate_pak_phone_value(value)
 
 
 def _validate_email_address(value):
-    email = (value or '').strip().lower()
+    email = normalize_email(value)
     if not email:
         raise serializers.ValidationError('Please enter your email address.')
     serializers.EmailField().run_validation(email)
@@ -28,18 +29,10 @@ def _validate_email_address(value):
 
 
 def _validate_strong_password(value):
-    pwd = value or ''
-    if len(pwd) < 8:
-        raise serializers.ValidationError('Password must be at least 8 characters long.')
-    if not re.search(r'[A-Z]', pwd) or not re.search(r'\d', pwd) or not re.search(r'[^A-Za-z0-9]', pwd):
-        raise serializers.ValidationError(
-            'Password must be at least 8 characters and contain 1 uppercase letter, 1 digit, and 1 special character.'
-        )
-    return pwd
+    return validate_strong_password_value(value)
 
 
 class UserSerializer(serializers.ModelSerializer):
-    allowed_pages = serializers.SerializerMethodField()
     name = serializers.SerializerMethodField()
 
     class Meta:
@@ -48,12 +41,8 @@ class UserSerializer(serializers.ModelSerializer):
             'id', 'username', 'first_name', 'last_name', 'name',
             'email', 'phone', 'role',
             'division', 'district', 'is_active', 'created_at',
-            'allowed_pages',
         )
-        read_only_fields = ('id', 'created_at', 'allowed_pages', 'name')
-
-    def get_allowed_pages(self, obj):
-        return get_allowed_pages_for_user(obj)
+        read_only_fields = ('id', 'created_at', 'name')
 
     def get_name(self, obj):
         full = f'{obj.first_name or ""} {obj.last_name or ""}'.strip()
@@ -218,7 +207,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
 
 class ProfileUpdateSerializer(serializers.Serializer):
-    """Self-service profile serializer with Sub-Admin immutability rules and uniqueness checks."""
+    """Self-service profile serializer with email and username uniqueness checks."""
 
     name = serializers.CharField(required=False, allow_blank=True, max_length=150)
     first_name = serializers.CharField(required=False, allow_blank=True, max_length=150)
@@ -234,31 +223,22 @@ class ProfileUpdateSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         instance = self.instance
-        is_admin = instance.role == UserRole.ADMIN or bool(instance.is_superuser)
-
-        if not is_admin:
-            if 'email' in attrs and attrs['email'].strip().lower() != (instance.email or '').strip().lower():
-                raise serializers.ValidationError({'email': 'Sub-Admin accounts cannot change their email address.'})
-            if 'username' in attrs and attrs['username'].strip().lower() != (instance.username or '').strip().lower():
-                raise serializers.ValidationError({'username': 'Sub-Admin accounts cannot change their username.'})
-        else:
-            if 'email' in attrs:
-                clean_email = attrs['email'].strip().lower()
-                if User.objects.filter(email__iexact=clean_email).exclude(pk=instance.pk).exists():
-                    raise serializers.ValidationError({'email': 'This email is already taken.'})
-                attrs['email'] = clean_email
-            if 'username' in attrs:
-                clean_username = attrs['username'].strip()
-                if User.objects.filter(username__iexact=clean_username).exclude(pk=instance.pk).exists():
-                    raise serializers.ValidationError({'username': 'This username is already taken.'})
-                attrs['username'] = clean_username
+        if 'email' in attrs:
+            clean_email = attrs['email'].strip().lower()
+            if User.objects.filter(email__iexact=clean_email).exclude(pk=instance.pk).exists():
+                raise serializers.ValidationError({'email': 'This email is already taken.'})
+            attrs['email'] = clean_email
+        if 'username' in attrs:
+            clean_username = attrs['username'].strip()
+            if User.objects.filter(username__iexact=clean_username).exclude(pk=instance.pk).exists():
+                raise serializers.ValidationError({'username': 'This username is already taken.'})
+            attrs['username'] = clean_username
 
         return attrs
 
     def update(self, instance, validated_data):
         request = self.context.get('request')
         before = UserSerializer(instance).data
-        is_admin = instance.role == UserRole.ADMIN or bool(instance.is_superuser)
 
         if 'name' in validated_data:
             raw_name = (validated_data.pop('name') or '').strip()
@@ -271,15 +251,14 @@ class ProfileUpdateSerializer(serializers.Serializer):
             instance.last_name = (validated_data['last_name'] or '').strip()
         if 'phone' in validated_data:
             instance.phone = (validated_data['phone'] or '').strip()
-        if is_admin:
-            if 'email' in validated_data:
-                instance.email = validated_data['email']
-            if 'username' in validated_data:
-                instance.username = validated_data['username']
-            if 'division' in validated_data:
-                instance.division = (validated_data['division'] or '').strip()
-            if 'district' in validated_data:
-                instance.district = (validated_data['district'] or '').strip()
+        if 'email' in validated_data:
+            instance.email = validated_data['email']
+        if 'username' in validated_data:
+            instance.username = validated_data['username']
+        if 'division' in validated_data:
+            instance.division = (validated_data['division'] or '').strip()
+        if 'district' in validated_data:
+            instance.district = (validated_data['district'] or '').strip()
 
         instance.save()
         log_audit(
@@ -320,6 +299,10 @@ class EngineerProfileSerializer(serializers.ModelSerializer):
 
 
 class JuniorEngineerSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, required=False, allow_blank=False)
+    confirm_password = serializers.CharField(write_only=True, required=False, allow_blank=False)
+    user_id = serializers.IntegerField(read_only=True)
+    has_mobile_account = serializers.SerializerMethodField()
     assigned_houses = serializers.SerializerMethodField()
     assigned_houses_count = serializers.SerializerMethodField()
     completed_visits = serializers.SerializerMethodField()
@@ -328,16 +311,89 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
     class Meta:
         model = JuniorEngineer
         fields = (
-            'id', 'sr_no', 'name', 'cnic', 'email', 'phone',
+            'id', 'user_id', 'has_mobile_account',
+            'sr_no', 'name', 'cnic', 'email', 'phone',
             'degree_16', 'degree_18', 'division', 'assigned_district',
             'is_active', 'created_at',
             'assigned_houses', 'assigned_houses_count',
             'completed_visits', 'pending_visits',
+            'password', 'confirm_password',
         )
-        read_only_fields = ('id', 'created_at')
+        read_only_fields = ('id', 'user_id', 'has_mobile_account', 'created_at')
+
+    def get_has_mobile_account(self, obj):
+        return bool(obj.user_id)
 
     def validate_phone(self, value):
         return _validate_pak_phone(value)
+
+    def validate_email(self, value):
+        clean = normalize_email(value)
+        if not clean:
+            if self.instance is None:
+                raise serializers.ValidationError('Email address is required.')
+            return ''
+        serializers.EmailField().run_validation(clean)
+        qs_eng = JuniorEngineer.objects.filter(email__iexact=clean)
+        if self.instance:
+            qs_eng = qs_eng.exclude(pk=self.instance.pk)
+        if qs_eng.exists():
+            raise serializers.ValidationError('An engineer with this email is already registered.')
+        qs_user = User.objects.filter(email__iexact=clean)
+        if self.instance and self.instance.user_id:
+            qs_user = qs_user.exclude(pk=self.instance.user_id)
+        if qs_user.exists():
+            raise serializers.ValidationError('This email is already taken.')
+        return clean
+
+    def validate(self, attrs):
+        if self.instance is None:
+            clean_email = normalize_email(attrs.get('email'))
+            if not clean_email:
+                raise serializers.ValidationError({'email': 'Email address is required.'})
+            attrs['email'] = clean_email
+
+            password = attrs.get('password') or ''
+            confirm_password = attrs.get('confirm_password')
+            if not password:
+                raise serializers.ValidationError({'password': 'Password is required.'})
+            validate_strong_password_value(password)
+            if confirm_password is not None and confirm_password != password:
+                raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+        return attrs
+
+    def create(self, validated_data):
+        password = validated_data.pop('password')
+        validated_data.pop('confirm_password', None)
+
+        with transaction.atomic():
+            sr_no = validated_data.get('sr_no')
+            employee_code = f'JE-{int(sr_no):04d}' if sr_no else ''
+            linked_user = create_linked_mobile_user(
+                role=UserRole.FIELD_ENGINEER,
+                email=validated_data.get('email', ''),
+                password=password,
+                full_name=validated_data.get('name', ''),
+                phone=validated_data.get('phone', ''),
+                cnic=validated_data.get('cnic', ''),
+                division=validated_data.get('division', ''),
+                district=validated_data.get('assigned_district', '') or validated_data.get('division', ''),
+                is_active=validated_data.get('is_active', True),
+                employee_code=employee_code,
+            )
+            engineer = JuniorEngineer.objects.create(user=linked_user, **validated_data)
+
+        sync_supabase_mobile_account(
+            role=UserRole.FIELD_ENGINEER,
+            email=engineer.email,
+            password=password,
+            full_name=engineer.name,
+            phone=engineer.phone,
+            cnic=engineer.cnic,
+            division=engineer.division,
+            district=engineer.assigned_district or engineer.division,
+        )
+        return engineer
 
     def get_assigned_houses(self, obj):
         from apps.projects.models import Project
@@ -417,17 +473,3 @@ class ResetPasswordSerializer(serializers.Serializer):
             raise serializers.ValidationError({'new_password': list(exc.messages)})
         attrs['identifier'] = clean_email
         return attrs
-
-
-class RolePermissionSerializer(serializers.Serializer):
-    allowed_pages = serializers.ListField(
-        child=serializers.ChoiceField(choices=PORTAL_PAGE_KEYS),
-        allow_empty=True,
-    )
-
-    def validate_allowed_pages(self, value):
-        seen = []
-        for page in value:
-            if page not in seen:
-                seen.append(page)
-        return seen

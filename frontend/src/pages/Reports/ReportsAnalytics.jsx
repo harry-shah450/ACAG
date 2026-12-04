@@ -40,9 +40,29 @@ export const ReportsAnalytics = () => {
     new Set([...ALL_PUNJAB_DISTRICTS, ...houses.map((h) => h.district).filter(Boolean)])
   ).sort();
 
-  const triggerBlobDownload = (blobData, filename) => {
-    const blob = new Blob([blobData]);
-    const url = window.URL.createObjectURL(blob);
+  const triggerBlobDownload = async (responseOrBlob, filename, mimeType) => {
+    const raw = responseOrBlob instanceof Blob
+      ? responseOrBlob
+      : (responseOrBlob && responseOrBlob.data instanceof Blob ? responseOrBlob.data : null);
+    const blob = raw || new Blob([responseOrBlob], mimeType ? { type: mimeType } : undefined);
+
+    if (!blob || blob.size === 0) {
+      throw new Error('Downloaded file was empty.');
+    }
+    if (blob.type && (blob.type.includes('application/json') || blob.type.includes('text/html'))) {
+      const text = await blob.text();
+      let msg = 'Invalid report response format received from server.';
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed?.message) msg = parsed.message;
+      } catch {
+        // non-JSON response (e.g. HTML)
+      }
+      throw new Error(msg);
+    }
+
+    const typedBlob = mimeType && blob.type !== mimeType ? new Blob([blob], { type: mimeType }) : blob;
+    const url = window.URL.createObjectURL(typedBlob);
     const link = document.createElement('a');
     link.href = url;
     link.setAttribute('download', filename);
@@ -61,14 +81,15 @@ export const ReportsAnalytics = () => {
         params.district = districtFilter;
       }
       const res = await reportsApi.downloadDistrictExcel(params);
-      triggerBlobDownload(
-        res.data,
-        `ACAG_District_Progress_${districtFilter === 'ALL' ? 'Punjab' : districtFilter}.xlsx`
+      await triggerBlobDownload(
+        res,
+        `ACAG_District_Progress_${districtFilter === 'ALL' ? 'Punjab' : districtFilter}.xlsx`,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       );
-      showToast('District Excel report downloaded.');
+      showToast('District Excel report (.xlsx) downloaded.');
     } catch (err) {
       console.error('Excel download failed:', err);
-      showToast(isRTL ? 'ایکسل فائل ڈاؤن لوڈ نہیں ہو سکی' : 'Failed to download District Excel report from server.', 'error');
+      showToast(err?.message || (isRTL ? 'ایکسل فائل ڈاؤن لوڈ نہیں ہو سکی' : 'Failed to download District Excel report from server.'), 'error');
     } finally {
       setDownloadingExcel(false);
     }
@@ -84,7 +105,7 @@ export const ReportsAnalytics = () => {
         ...(districtFilter !== 'ALL' ? { scope_value: districtFilter } : {}),
       };
       const res = await reportsApi.downloadDPR(params);
-      triggerBlobDownload(res.data, `ACAG_DPR_${params.date}.pdf`);
+      await triggerBlobDownload(res, `ACAG_DPR_${params.date}.pdf`, 'application/pdf');
       showToast('Daily Progress Report (PDF) downloaded.');
     } catch (err) {
       console.warn('Server DPR fallback to client PDF:', err);

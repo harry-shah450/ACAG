@@ -72,12 +72,6 @@ class ProjectViewSet(viewsets.ModelViewSet):
 
         if user.role in (UserRole.ADMIN, UserRole.BACKEND_REVIEW_ENGINEER) or user.is_superuser:
             return qs
-        elif user.role == UserRole.SUB_ADMIN:
-            from apps.accounts.models import get_allowed_pages_for_user
-            allowed = set(get_allowed_pages_for_user(user))
-            if allowed.intersection({'houses', 'engineer-visits', 'review-queue', 'handover', 'gis-map', 'safety', 'environmental', 'ai-hazards', 'reports'}):
-                return qs
-            return qs.none()
         elif user.role == UserRole.FIELD_ENGINEER:
             return qs.filter(assigned_engineer=user)
         elif user.role == UserRole.HOUSE_OWNER:

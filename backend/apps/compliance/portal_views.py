@@ -11,7 +11,6 @@ from apps.common.enums import (
     NotificationType,
     UserRole,
 )
-from apps.common.permissions import _sub_admin_has_any_page
 from apps.common.responses import error_response, success_response
 from apps.common.utils import log_audit
 from apps.common.views import create_portal_notification
@@ -23,9 +22,7 @@ from apps.review.models import AIResult
 def _can_edit_compliance(user):
     if not user or not user.is_authenticated:
         return False
-    if user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER) or user.is_superuser:
-        return True
-    return _sub_admin_has_any_page(user, {'safety', 'environmental', 'ai-hazards'})
+    return user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER) or user.is_superuser
 
 
 def _format_incident(inc):

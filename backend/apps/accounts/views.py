@@ -14,7 +14,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.accounts.models import JuniorEngineer, PasswordResetOTP, RolePermission, User, get_allowed_pages_for_user
+from apps.accounts.models import JuniorEngineer, PasswordResetOTP, User
 from apps.accounts.serializers import (
     ForgotPasswordRequestSerializer,
     JuniorEngineerSerializer,
@@ -22,12 +22,11 @@ from apps.accounts.serializers import (
     ProfileUpdateSerializer,
     RegisterUserSerializer,
     ResetPasswordSerializer,
-    RolePermissionSerializer,
     UserSerializer,
     UserUpdateSerializer,
     VerifyPasswordOTPSerializer,
 )
-from apps.common.enums import AuditAction, DEFAULT_SUB_ADMIN_PAGES, PORTAL_PAGE_KEYS, UserRole
+from apps.common.enums import AuditAction, UserRole
 from apps.common.pagination import StandardResultsSetPagination
 from apps.common.permissions import CanManageUsers, IsAdmin
 from apps.common.responses import error_response, success_response
@@ -134,7 +133,7 @@ class MeView(APIView):
 
     @swagger_auto_schema(
         operation_summary='Update Current User Profile',
-        operation_description='Update own profile fields (Sub-Admin cannot change email or username).',
+        operation_description='Update own profile fields.',
         request_body=ProfileUpdateSerializer,
         tags=['Authentication'],
     )
@@ -321,13 +320,13 @@ class UserDetailView(APIView):
             if not (request.user.role == UserRole.ADMIN or request.user.is_superuser):
                 return error_response(
                     code='PERMISSION_DENIED',
-                    message='Only Main Admin can delete Sub-Admin accounts.',
+                    message='Only Admin can permanently delete accounts.',
                     status_code=status.HTTP_403_FORBIDDEN,
                 )
-            if user.id == request.user.id or user.role != UserRole.SUB_ADMIN or user.is_superuser:
+            if user.id == request.user.id or user.is_superuser:
                 return error_response(
                     code='FORBIDDEN_OPERATION',
-                    message='Only Sub-Admin accounts can be permanently deleted.',
+                    message='Cannot permanently delete your own account or a superuser.',
                     status_code=status.HTTP_400_BAD_REQUEST,
                 )
             before = UserSerializer(user).data
@@ -341,7 +340,7 @@ class UserDetailView(APIView):
                 before=before,
                 request=request,
             )
-            return success_response(message='Sub-Admin account deleted permanently.')
+            return success_response(message='User account deleted permanently.')
 
         before = UserSerializer(user).data
         user.is_active = False
@@ -477,6 +476,14 @@ class JuniorEngineerDetailView(APIView):
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
         engineer = serializer.save()
+        if engineer.user_id:
+            linked_user = engineer.user
+            updated_fields = []
+            if linked_user.is_active != engineer.is_active:
+                linked_user.is_active = engineer.is_active
+                updated_fields.append('is_active')
+            if updated_fields:
+                linked_user.save(update_fields=updated_fields)
         log_audit(
             user=request.user if request.user.is_authenticated else None,
             action=AuditAction.UPDATE,
@@ -496,9 +503,15 @@ class JuniorEngineerDetailView(APIView):
 
         engineer = get_object_or_404(JuniorEngineer, pk=id)
         before = {'id': engineer.id, 'name': engineer.name, 'cnic': engineer.cnic, 'division': engineer.division}
-        Project.objects.filter(assigned_junior_engineer=engineer).update(assigned_engineer_name='Unassigned')
+        Project.objects.filter(assigned_junior_engineer=engineer).update(
+            assigned_engineer=None,
+            assigned_engineer_name='Unassigned',
+        )
+        linked_user = engineer.user
         deleted_id = engineer.id
         engineer.delete()
+        if linked_user and not linked_user.is_superuser and linked_user.role == UserRole.FIELD_ENGINEER:
+            linked_user.delete()
         log_audit(
             user=request.user if request.user.is_authenticated else None,
             action=AuditAction.DELETE,
@@ -741,70 +754,4 @@ class ResetPasswordView(APIView):
 
         return success_response(
             message='Password updated successfully. You can now log in.',
-        )
-
-
-class RolePermissionView(APIView):
-    """Get current portal role permissions or update Sub-Admin allowed pages (Admin only)."""
-
-    def get_permissions(self):
-        if self.request.method == 'GET':
-            return [IsAuthenticated()]
-        return [IsAdmin()]
-
-    def _build_payload(self):
-        config = RolePermission.objects.filter(role=UserRole.SUB_ADMIN).first()
-        valid_set = set(PORTAL_PAGE_KEYS)
-        sub_admin_pages = (
-            [p for p in (config.allowed_pages or []) if p in valid_set]
-            if config is not None
-            else list(DEFAULT_SUB_ADMIN_PAGES)
-        )
-        return {
-            'available_pages': list(PORTAL_PAGE_KEYS),
-            'roles': {
-                UserRole.ADMIN: list(PORTAL_PAGE_KEYS),
-                UserRole.SUB_ADMIN: sub_admin_pages,
-            },
-        }
-
-    def get(self, request):
-        return success_response(data=self._build_payload())
-
-    def put(self, request):
-        return self._update_permissions(request)
-
-    def patch(self, request):
-        return self._update_permissions(request)
-
-    def _update_permissions(self, request):
-        serializer = RolePermissionSerializer(data=request.data)
-        if not serializer.is_valid():
-            return error_response(
-                code='VALIDATION_ERROR',
-                message='Invalid role permissions payload.',
-                details=serializer.errors,
-                status_code=status.HTTP_400_BAD_REQUEST,
-            )
-
-        allowed_pages = serializer.validated_data['allowed_pages']
-        config, _ = RolePermission.objects.get_or_create(role=UserRole.SUB_ADMIN)
-        before = list(config.allowed_pages or [])
-        config.allowed_pages = allowed_pages
-        config.updated_by = request.user
-        config.save()
-
-        log_audit(
-            user=request.user,
-            action=AuditAction.UPDATE,
-            entity_type='role_permission',
-            entity_id=config.id,
-            before={'role': UserRole.SUB_ADMIN, 'allowed_pages': before},
-            after={'role': UserRole.SUB_ADMIN, 'allowed_pages': allowed_pages},
-            request=request,
-        )
-
-        return success_response(
-            data=self._build_payload(),
-            message='Sub-Admin page permissions updated successfully.',
         )

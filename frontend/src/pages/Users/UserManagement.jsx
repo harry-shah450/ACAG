@@ -33,7 +33,7 @@ const formatUser = (u) => {
     `${u.first_name || ''} ${u.last_name || ''}`.trim() ||
     u.username;
   const initials = encodeURIComponent(fullName);
-  const role = u.role === 'ADMIN' ? 'ADMIN' : 'SUB_ADMIN';
+  const role = 'ADMIN';
   return {
     id: u.id,
     name: fullName,
@@ -55,7 +55,7 @@ export const UserManagement = () => {
   const { showToast } = useDashboardData();
   const [usersList, setUsersList] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeRoleFilter, setActiveRoleFilter] = useState('ALL');
+  const [activeStatusFilter, setActiveStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState('GRID');
@@ -74,7 +74,7 @@ export const UserManagement = () => {
   const [newUserForm, setNewUserForm] = useState({
     name: '',
     username: '',
-    role: 'SUB_ADMIN',
+    role: 'ADMIN',
     email: '',
     phone: '',
     division: 'Lahore',
@@ -85,10 +85,10 @@ export const UserManagement = () => {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const res = await usersApi.getUsers({ page_size: 500 });
+      const res = await usersApi.getUsers({ page_size: 500, role: 'ADMIN' });
       const list = res?.data?.results || res?.results || (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
       if (Array.isArray(list) && list.length > 0) {
-        setUsersList(list.map(formatUser));
+        setUsersList(list.filter((u) => u.role === 'ADMIN').map(formatUser));
       } else {
         setUsersList([]);
       }
@@ -106,7 +106,7 @@ export const UserManagement = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeRoleFilter, searchQuery]);
+  }, [activeStatusFilter, searchQuery]);
 
   useEffect(() => {
     if (!isAddUserModalOpen) return undefined;
@@ -188,11 +188,11 @@ export const UserManagement = () => {
 
   const totalUsers = usersList.length;
   const activeUsers = usersList.filter((u) => u.status === 'Active').length;
-  const adminsCount = usersList.filter((u) => u.role === 'ADMIN').length;
-  const subAdminsCount = usersList.filter((u) => u.role === 'SUB_ADMIN').length;
+  const inactiveUsers = usersList.filter((u) => u.status !== 'Active').length;
+  const divisionsCount = new Set(usersList.map((u) => u.division).filter(Boolean)).size;
 
   const filteredUsers = usersList.filter((u) => {
-    if (activeRoleFilter !== 'ALL' && u.role !== activeRoleFilter) return false;
+    if (activeStatusFilter !== 'ALL' && u.status !== activeStatusFilter) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       return (
@@ -255,7 +255,7 @@ export const UserManagement = () => {
         password: newUserForm.password,
       };
       await usersApi.createUser(payload);
-      showToast(`Account created for @${payload.username} (${payload.role === 'ADMIN' ? 'Admin' : 'Sub-Admin'})`);
+      showToast(`Admin account created for @${payload.username}`);
       await fetchUsers();
       setIsAddUserModalOpen(false);
       setShowPassword(false);
@@ -265,7 +265,7 @@ export const UserManagement = () => {
       setNewUserForm({
         name: '',
         username: '',
-        role: 'SUB_ADMIN',
+        role: 'ADMIN',
         email: '',
         phone: '',
         division: 'Lahore',
@@ -309,23 +309,19 @@ export const UserManagement = () => {
     try {
       setDeletingUser(true);
       await usersApi.deleteUser(confirmDeleteUser.id);
-      showToast(`Deleted Sub-Admin @${confirmDeleteUser.username}.`);
+      showToast(`Deleted @${confirmDeleteUser.username}.`);
       setConfirmDeleteUser(null);
       await fetchUsers();
     } catch (err) {
-      showToast(err?.response?.data?.message || 'Failed to delete Sub-Admin account.', 'error');
+      showToast(err?.response?.data?.message || 'Failed to delete user account.', 'error');
     } finally {
       setDeletingUser(false);
     }
   };
 
-  const getRoleBadge = (role) => {
-    return role === 'ADMIN'
-      ? 'bg-[#064E3B] text-white border-[#064E3B]'
-      : 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]';
-  };
+  const getRoleBadge = () => 'bg-[#064E3B] text-white border-[#064E3B]';
 
-  const formatRoleLabel = (role) => (role === 'ADMIN' ? 'Admin' : 'Sub-Admin');
+  const formatRoleLabel = () => 'Admin';
 
   return (
     <div className="space-y-4">
@@ -337,11 +333,11 @@ export const UserManagement = () => {
               User & Access Control
             </h1>
             <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 uppercase tracking-wider">
-              Admin & Sub-Admin RBAC
+              Portal Administrators
             </span>
           </div>
           <p className="text-xs text-emerald-100/90 mt-0.5">
-            Create and manage Admin and Sub-Admin accounts. Sub-Admin page visibility is controlled in Settings.
+            Create and manage Main Administrator user accounts across Punjab divisions.
           </p>
         </div>
 
@@ -377,45 +373,45 @@ export const UserManagement = () => {
           <div>
             <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Total Accounts</span>
             <span className="text-xl font-bold text-[#0F172A] block font-mono">{totalUsers} Users</span>
-            <span className="text-[11px] text-[#15803D] font-semibold">{activeUsers} Active Accounts</span>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-          <div className="h-10 w-10 rounded-md bg-[#DBEAFE] text-[#1D4ED8] border border-[#93C5FD] flex items-center justify-center shrink-0">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Admins</span>
-            <span className="text-xl font-bold text-[#1E40AF] block font-mono">{adminsCount}</span>
-            <span className="text-[11px] text-[#64748B]">Full System Access</span>
+            <span className="text-[11px] text-[#15803D] font-semibold">Registered Admins</span>
           </div>
         </div>
 
         <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
           <div className="h-10 w-10 rounded-md bg-[#DCFCE7] text-[#15803D] border border-[#A7F3D0] flex items-center justify-center shrink-0">
-            <UserCog className="h-5 w-5" />
+            <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Sub-Admins</span>
-            <span className="text-xl font-bold text-[#15803D] block font-mono">{subAdminsCount}</span>
-            <span className="text-[11px] text-[#15803D] font-semibold">Page-Restricted Access</span>
+            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Active Admins</span>
+            <span className="text-xl font-bold text-[#15803D] block font-mono">{activeUsers}</span>
+            <span className="text-[11px] text-[#64748B]">Full Portal Access</span>
           </div>
         </div>
 
         <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-          <div className="h-10 w-10 rounded-md bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D] flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-md bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] flex items-center justify-center shrink-0">
+            <UserCog className="h-5 w-5" />
+          </div>
+          <div>
+            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Inactive Accounts</span>
+            <span className="text-xl font-bold text-[#991B1B] block font-mono">{inactiveUsers}</span>
+            <span className="text-[11px] text-[#64748B]">Deactivated Users</span>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#DBEAFE] text-[#1D4ED8] border border-[#93C5FD] flex items-center justify-center shrink-0">
             <Shield className="h-5 w-5" />
           </div>
           <div>
             <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Access Policy</span>
-            <span className="text-xl font-bold text-[#0F172A] block font-mono">2 Roles</span>
-            <span className="text-[11px] text-[#B45309] font-semibold">Admin & Sub-Admin Only</span>
+            <span className="text-xl font-bold text-[#1E40AF] block font-mono">{divisionsCount} Div.</span>
+            <span className="text-[11px] text-[#1E40AF] font-semibold">Main Admin Role Only</span>
           </div>
         </div>
       </div>
 
-      {/* Role Filter Tabs & Search Bar */}
+      {/* Status Filter Tabs & Search Bar */}
       <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
           <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2`} />
@@ -431,16 +427,16 @@ export const UserManagement = () => {
         <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end overflow-x-auto pb-1 sm:pb-0">
           <div className="flex items-center gap-1.5">
             {[
-              { id: 'ALL', label: 'All Roles', count: usersList.length },
-              { id: 'ADMIN', label: 'Admin', count: adminsCount },
-              { id: 'SUB_ADMIN', label: 'Sub-Admin', count: subAdminsCount },
+              { id: 'ALL', label: 'All Accounts', count: usersList.length },
+              { id: 'Active', label: 'Active', count: activeUsers },
+              { id: 'Inactive', label: 'Inactive', count: inactiveUsers },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveRoleFilter(tab.id)}
+                onClick={() => setActiveStatusFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                  activeRoleFilter === tab.id
+                  activeStatusFilter === tab.id
                     ? 'bg-[#064E3B] text-white'
                     : 'bg-[#F8FAFC] border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
                 }`}
@@ -448,7 +444,7 @@ export const UserManagement = () => {
                 <span>{tab.label}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                    activeRoleFilter === tab.id ? 'bg-white/20 text-white' : 'bg-[#E2E8F0] text-[#334155]'
+                    activeStatusFilter === tab.id ? 'bg-white/20 text-white' : 'bg-[#E2E8F0] text-[#334155]'
                   }`}
                 >
                   {tab.count}
@@ -564,12 +560,12 @@ export const UserManagement = () => {
                   >
                     {u.status === 'Active' ? 'Deactivate' : 'Activate'}
                   </button>
-                  {isAdmin && u.role === 'SUB_ADMIN' && u.id !== currentUser?.id && (
+                  {isAdmin && u.id !== currentUser?.id && (
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteUser(u)}
                       className="p-1.5 rounded-md bg-white border border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEE2E2] transition cursor-pointer"
-                      title="Delete Sub-Admin Account"
+                      title="Delete User Account"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -656,12 +652,12 @@ export const UserManagement = () => {
                         >
                           {u.status === 'Active' ? 'Deactivate' : 'Activate'}
                         </button>
-                        {isAdmin && u.role === 'SUB_ADMIN' && u.id !== currentUser?.id && (
+                        {isAdmin && u.id !== currentUser?.id && (
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteUser(u)}
                             className="p-1.5 rounded-md bg-white border border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEE2E2] transition cursor-pointer"
-                            title="Delete Sub-Admin Account"
+                            title="Delete User Account"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -692,7 +688,9 @@ export const UserManagement = () => {
           <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl border border-[#CBD5E1]">
             <div className="flex justify-between items-center px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
               <h3 className="text-sm font-bold text-white">
-                {isRTL ? 'نیا صارف اکاؤنٹ شامل کریں' : 'Add New User Account'}
+                {isRTL
+                  ? 'نیا صارف اکاؤنٹ شامل کریں (Add New User Account)'
+                  : 'Add New User Account (نیا صارف اکاؤنٹ شامل کریں)'}
               </h3>
               <button
                 type="button"
@@ -712,11 +710,14 @@ export const UserManagement = () => {
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                  {isRTL ? 'مکمل نام' : 'Full Name'}
+                  {isRTL ? 'مکمل نام' : 'Full Name'}{' '}
+                  <span className="font-normal normal-case tracking-normal text-[#475569]">
+                    ({isRTL ? 'Full Name' : 'مکمل نام'})
+                  </span>
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Ali Raza"
+                  placeholder="e.g. Ali Raza (مثلاً علی رضا)"
                   value={newUserForm.name}
                   onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
                   className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
@@ -726,11 +727,15 @@ export const UserManagement = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'صارف نام' : 'Username'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'صارف نام' : 'Username'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Username' : 'صارف نام'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. subadmin_ali"
+                    placeholder="e.g. admin_ali"
                     value={newUserForm.username}
                     onChange={(e) => setNewUserForm({ ...newUserForm, username: e.target.value })}
                     className={`w-full mt-1 px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
@@ -742,7 +747,7 @@ export const UserManagement = () => {
                     }`}
                   />
                   {usernameStatus.checking && (
-                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability...</p>
+                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability... (دستیابی چیک کی جا رہی ہے...)</p>
                   )}
                   {!usernameStatus.checking && usernameStatus.checked && (
                     <p className={`mt-1 text-[11px] font-semibold ${usernameStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
@@ -752,15 +757,18 @@ export const UserManagement = () => {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'کردار' : 'Role'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'کردار' : 'Role'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Role' : 'کردار'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={newUserForm.role}
                     onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
                     className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                   >
-                    <option value="ADMIN">Admin — Super Administrator</option>
-                    <option value="SUB_ADMIN">Sub-Admin</option>
+                    <option value="ADMIN">Admin — Super Administrator (سپر ایڈمن)</option>
                   </select>
                 </div>
               </div>
@@ -768,11 +776,15 @@ export const UserManagement = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'ای میل' : 'Email'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'ای میل' : 'Email'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Email' : 'ای میل'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <input
                     type="email"
-                    placeholder="subadmin@gmail.com"
+                    placeholder="admin@gmail.com"
                     value={newUserForm.email}
                     onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
                     className={`w-full mt-1 px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
@@ -784,7 +796,7 @@ export const UserManagement = () => {
                     }`}
                   />
                   {emailStatus.checking && (
-                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability...</p>
+                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability... (دستیابی چیک کی جا رہی ہے...)</p>
                   )}
                   {!emailStatus.checking && emailStatus.checked && (
                     <p className={`mt-1 text-[11px] font-semibold ${emailStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
@@ -794,7 +806,10 @@ export const UserManagement = () => {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'فون' : 'Phone'}
+                    {isRTL ? 'فون' : 'Phone'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Phone' : 'فون نمبر'})
+                    </span>
                   </label>
                   <input
                     type="text"
@@ -804,21 +819,25 @@ export const UserManagement = () => {
                     onChange={(e) => setNewUserForm({ ...newUserForm, phone: formatPakPhoneInput(e.target.value) })}
                     className="w-full mt-1 px-3 py-2 text-xs font-mono bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                   />
-                  <p className="mt-1 text-[10px] text-[#64748B]">+92 followed by 10 digits</p>
+                  <p className="mt-1 text-[10px] text-[#64748B]">+92 followed by 10 digits (+92 کے بعد 10 ہندسے)</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'پاس ورڈ' : 'Password'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'پاس ورڈ' : 'Password'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Password' : 'پاس ورڈ'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <div className="relative mt-1">
                     <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       minLength={8}
-                      placeholder="Enter password"
+                      placeholder="Enter password (پاس ورڈ)"
                       value={newUserForm.password}
                       onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
                       className="w-full pl-8 pr-9 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
@@ -832,27 +851,31 @@ export const UserManagement = () => {
                       {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                    <span className={newUserForm.password.length >= 8 ? 'text-[#15803D]' : 'text-[#64748B]'}>8+ chars</span>
+                  <div className="mt-1.5 flex flex-wrap gap-x-1.5 gap-y-0.5 text-[10px] font-semibold">
+                    <span className={newUserForm.password.length >= 8 ? 'text-[#15803D]' : 'text-[#64748B]'}>8+ chars (8 حروف)</span>
                     <span className="text-[#CBD5E1]">•</span>
-                    <span className={/[A-Z]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Capital (A-Z)</span>
+                    <span className={/[A-Z]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Capital A-Z (بڑا حرف)</span>
                     <span className="text-[#CBD5E1]">•</span>
-                    <span className={/\d/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Digit (0-9)</span>
+                    <span className={/\d/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Digit 0-9 (ہندسہ)</span>
                     <span className="text-[#CBD5E1]">•</span>
-                    <span className={/[^A-Za-z0-9]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Special (!@#$)</span>
+                    <span className={/[^A-Za-z0-9]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Special !@#$ (خاص علامت)</span>
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'پاس ورڈ کی تصدیق' : 'Confirm Password'} <span className="text-[#B91C1C]">*</span>
+                    {isRTL ? 'پاس ورڈ کی تصدیق' : 'Confirm Password'}{' '}
+                    <span className="font-normal normal-case tracking-normal text-[#475569]">
+                      ({isRTL ? 'Confirm Password' : 'تصدیق'})
+                    </span>{' '}
+                    <span className="text-[#B91C1C]">*</span>
                   </label>
                   <div className="relative mt-1">
                     <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5" />
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
                       minLength={8}
-                      placeholder="Confirm password"
+                      placeholder="Confirm password (تصدیق کریں)"
                       value={newUserForm.confirmPassword}
                       onChange={(e) => setNewUserForm({ ...newUserForm, confirmPassword: e.target.value })}
                       className={`w-full pl-8 pr-9 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
@@ -879,8 +902,8 @@ export const UserManagement = () => {
                       }`}
                     >
                       {newUserForm.confirmPassword === newUserForm.password
-                        ? 'Passwords match.'
-                        : 'Passwords do not match.'}
+                        ? 'Passwords match. (پاس ورڈ مماثل ہیں)'
+                        : 'Passwords do not match. (پاس ورڈ مماثل نہیں ہیں)'}
                     </p>
                   )}
                 </div>
@@ -888,14 +911,18 @@ export const UserManagement = () => {
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                  {isRTL ? 'علاقہ / ڈویژن' : 'Territory / Division'} <span className="text-[#B91C1C]">*</span>
+                  {isRTL ? 'علاقہ / ڈویژن' : 'Territory / Division'}{' '}
+                  <span className="font-normal normal-case tracking-normal text-[#475569]">
+                    ({isRTL ? 'Territory / Division' : 'علاقہ / ڈویژن'})
+                  </span>{' '}
+                  <span className="text-[#B91C1C]">*</span>
                 </label>
                 <select
                   value={newUserForm.division}
                   onChange={(e) => setNewUserForm({ ...newUserForm, division: e.target.value })}
                   className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                 >
-                  <option value="All Punjab (Apex HQ)">All Punjab — Apex HQ</option>
+                  <option value="All Punjab (Apex HQ)">All Punjab — Apex HQ (پورا پنجاب — ہیڈ کوارٹر)</option>
                   {PUNJAB_DIVISIONS.map((div) => (
                     <option key={div} value={div}>{div} Division</option>
                   ))}
@@ -908,14 +935,16 @@ export const UserManagement = () => {
                   onClick={() => setIsAddUserModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] rounded-md cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
+                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-5 py-2 text-xs font-semibold text-white bg-[#064E3B] hover:bg-[#047857] rounded-md cursor-pointer disabled:opacity-60"
                 >
-                  {submitting ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Creating...') : (isRTL ? 'اکاؤنٹ بنائیں' : 'Create Account')}
+                  {submitting
+                    ? (isRTL ? 'محفوظ ہو رہا ہے... (Creating...)' : 'Creating... (محفوظ ہو رہا ہے...)')
+                    : (isRTL ? 'اکاؤنٹ بنائیں (Create Account)' : 'Create Account (اکاؤنٹ بنائیں)')}
                 </button>
               </div>
             </form>
@@ -980,12 +1009,12 @@ export const UserManagement = () => {
         </div>
       )}
 
-      {/* Delete Sub-Admin Confirmation Modal */}
+      {/* Delete User Confirmation Modal */}
       {confirmDeleteUser && (
         <div className="fixed inset-0 z-[110] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-[#CBD5E1]">
             <div className="flex justify-between items-center px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
-              <h3 className="text-sm font-bold text-white">Delete Sub-Admin Account</h3>
+              <h3 className="text-sm font-bold text-white">Delete User Account (صارف اکاؤنٹ حذف کریں)</h3>
               <button
                 type="button"
                 onClick={() => setConfirmDeleteUser(null)}
@@ -996,7 +1025,7 @@ export const UserManagement = () => {
             </div>
             <div className="p-5 space-y-4 text-xs">
               <p className="text-[#334155] leading-relaxed">
-                Are you sure you want to permanently delete Sub-Admin{' '}
+                Are you sure you want to permanently delete{' '}
                 <strong className="text-[#0F172A]">{confirmDeleteUser.name}</strong>{' '}
                 (<span className="font-mono text-[#064E3B]">@{confirmDeleteUser.username}</span>)? This action cannot be undone.
               </p>
@@ -1006,7 +1035,7 @@ export const UserManagement = () => {
                   onClick={() => setConfirmDeleteUser(null)}
                   className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] font-semibold hover:bg-[#F1F5F9] cursor-pointer"
                 >
-                  Cancel
+                  Cancel (منسوخ کریں)
                 </button>
                 <button
                   type="button"
@@ -1014,7 +1043,7 @@ export const UserManagement = () => {
                   onClick={handleConfirmDeleteUser}
                   className="px-4 py-1.5 rounded-md bg-[#B91C1C] hover:bg-red-800 text-white font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  {deletingUser ? 'Deleting...' : 'Delete Sub-Admin'}
+                  {deletingUser ? 'Deleting...' : 'Delete Account (حذف کریں)'}
                 </button>
               </div>
             </div>

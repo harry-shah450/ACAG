@@ -11,8 +11,6 @@ export const authApi = {
     api.post('/auth/verify-otp/', { email: identifier, otp }),
   resetPasswordWithToken: (data) =>
     api.post('/auth/reset-password/', data),
-  getRolePermissions: () => api.get('/auth/role-permissions/'),
-  updateRolePermissions: (data) => api.put('/auth/role-permissions/', data),
 };
 
 export const usersApi = {

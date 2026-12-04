@@ -5,7 +5,6 @@ from rest_framework.views import APIView
 
 from apps.common.enums import AuditAction, NotificationPriority, NotificationType, UserRole
 from apps.common.models import AuditLog, Notification
-from apps.common.permissions import _sub_admin_has_any_page
 from apps.common.responses import error_response, success_response
 
 
@@ -66,7 +65,7 @@ class NotificationListView(APIView):
 
     def get(self, request):
         user = request.user
-        if user.role in (UserRole.ADMIN, UserRole.SUB_ADMIN) or user.is_superuser:
+        if user.role == UserRole.ADMIN or user.is_superuser:
             qs = Notification.objects.select_related('related_project').filter(
                 Q(user=user) | Q(user__role=UserRole.ADMIN) | Q(user__is_superuser=True)
             ).order_by('-created_at')
@@ -102,7 +101,7 @@ class NotificationMarkAllReadView(APIView):
 
     def post(self, request):
         user = request.user
-        if user.role in (UserRole.ADMIN, UserRole.SUB_ADMIN) or user.is_superuser:
+        if user.role == UserRole.ADMIN or user.is_superuser:
             Notification.objects.filter(
                 Q(user=user) | Q(user__role=UserRole.ADMIN) | Q(user__is_superuser=True),
                 is_read=False,
@@ -117,11 +116,7 @@ class AuditLogListView(APIView):
 
     def get(self, request):
         user = request.user
-        if not (
-            user.role == UserRole.ADMIN
-            or user.is_superuser
-            or _sub_admin_has_any_page(user, {'settings'})
-        ):
+        if not (user.role == UserRole.ADMIN or user.is_superuser):
             return error_response(
                 code='PERMISSION_DENIED',
                 message='Only administrators can view audit logs.',

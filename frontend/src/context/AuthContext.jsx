@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/endpoints';
-import { ALL_PAGE_KEYS, DEFAULT_SUB_ADMIN_PAGES } from '../utils/permissions';
+import { ALL_PAGE_KEYS } from '../utils/permissions';
 
 const AuthContext = createContext(null);
 
@@ -10,16 +10,7 @@ export const TEST_USERS = [
 
 const resolveAllowedPages = (userData) => {
   if (!userData) return [];
-  if (userData.role === 'ADMIN' || userData.is_superuser) {
-    return ALL_PAGE_KEYS;
-  }
-  if (Array.isArray(userData.allowed_pages)) {
-    return userData.allowed_pages;
-  }
-  if (userData.role === 'SUB_ADMIN') {
-    return DEFAULT_SUB_ADMIN_PAGES;
-  }
-  return [];
+  return ALL_PAGE_KEYS;
 };
 
 export const AuthProvider = ({ children }) => {
@@ -103,18 +94,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const isAdmin = user?.role === 'ADMIN' || !!user?.is_superuser;
-  const isSubAdmin = user?.role === 'SUB_ADMIN' && !isAdmin;
+  const isAdmin = Boolean(user);
   const allowedPages = resolveAllowedPages(user);
 
-  const hasPageAccess = useCallback(
-    (pageKey) => {
-      if (!pageKey) return true;
-      if (isAdmin) return true;
-      return allowedPages.includes(pageKey);
-    },
-    [isAdmin, allowedPages]
-  );
+  const hasPageAccess = useCallback(() => Boolean(user), [user]);
 
   const value = {
     user,
@@ -126,9 +109,8 @@ export const AuthProvider = ({ children }) => {
     syncUserFromServer,
     updateProfile,
     isAuthenticated: !!token && !!user,
-    role: user?.role,
+    role: user?.role || 'ADMIN',
     isAdmin,
-    isSubAdmin,
     allowedPages,
     hasPageAccess,
   };

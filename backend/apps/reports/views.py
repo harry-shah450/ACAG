@@ -1,5 +1,6 @@
 import os
 from datetime import datetime
+from django.conf import settings
 from django.http import FileResponse, Http404
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
@@ -50,12 +51,13 @@ class DPRView(APIView):
             user=request.user,
         )
 
-        abs_path = file_path.lstrip('/')
+        abs_path = os.path.join(settings.MEDIA_ROOT, 'reports', os.path.basename(file_path))
         if not os.path.exists(abs_path):
             raise Http404('Report file could not be found.')
 
         return FileResponse(
             open(abs_path, 'rb'),
+            as_attachment=True,
             content_type='application/pdf',
             filename=f'DPR_{date_val.strftime("%Y%m%d")}.pdf',
         )
@@ -83,12 +85,13 @@ class DistrictExcelView(APIView):
             user=request.user,
         )
 
-        abs_path = file_path.lstrip('/')
+        abs_path = os.path.join(settings.MEDIA_ROOT, 'reports', os.path.basename(file_path))
         if not os.path.exists(abs_path):
             raise Http404('Excel report file not found.')
 
         return FileResponse(
             open(abs_path, 'rb'),
+            as_attachment=True,
             content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             filename=f'District_Progress_{district or division or "All"}.xlsx',
         )

@@ -17,13 +17,6 @@ export const PORTAL_PAGES = [
 
 export const ALL_PAGE_KEYS = PORTAL_PAGES.map((p) => p.key);
 
-export const DEFAULT_SUB_ADMIN_PAGES = [
-  'dashboard',
-  'houses',
-  'engineer-visits',
-  'engineers',
-];
-
 export const PAGE_PATH_MAP = PORTAL_PAGES.reduce((acc, item) => {
   acc[item.key] = item.path;
   return acc;
@@ -31,31 +24,13 @@ export const PAGE_PATH_MAP = PORTAL_PAGES.reduce((acc, item) => {
 
 export function getAllowedPagesFromUser(user) {
   if (!user) return [];
-  const role = user.role;
-  if (role === 'ADMIN' || user.is_superuser) {
-    return ALL_PAGE_KEYS;
-  }
-  if (role === 'SUB_ADMIN') {
-    const pages = Array.isArray(user.allowed_pages) ? user.allowed_pages : DEFAULT_SUB_ADMIN_PAGES;
-    const validSet = new Set(ALL_PAGE_KEYS);
-    return pages.filter((p) => validSet.has(p));
-  }
-  return [];
+  return ALL_PAGE_KEYS;
 }
 
-export function hasPageAccessForUser(user, pageKey) {
-  if (!user) return false;
-  if (user.role === 'ADMIN' || user.is_superuser) return true;
-  if (user.role === 'SUB_ADMIN') {
-    return getAllowedPagesFromUser(user).includes(pageKey);
-  }
-  return false;
+export function hasPageAccessForUser(user) {
+  return Boolean(user);
 }
 
-export function getFirstAllowedPath(allowedPages) {
-  if (!Array.isArray(allowedPages) || allowedPages.length === 0) {
-    return null;
-  }
-  const firstPage = PORTAL_PAGES.find((p) => allowedPages.includes(p.key));
-  return firstPage ? firstPage.path : null;
+export function getFirstAllowedPath() {
+  return '/';
 }
