@@ -31,24 +31,24 @@ export const NotificationsCenter = () => {
   const getTypeIcon = (type) => {
     switch (type) {
       case 'QUALITY_ISSUE':
-        return <ShieldAlert className="h-5 w-5 text-rose-600" />;
+        return <ShieldAlert className="h-4.5 w-4.5 text-[#B91C1C]" />;
       case 'RECTIFICATION_ISSUED':
-        return <CloudSun className="h-5 w-5 text-amber-600" />;
+        return <CloudSun className="h-4.5 w-4.5 text-[#B45309]" />;
       case 'HANDOVER_READY':
-        return <Home className="h-5 w-5 text-emerald-600" />;
+        return <Home className="h-4.5 w-4.5 text-[#15803D]" />;
       default:
-        return <CheckCircle2 className="h-5 w-5 text-teal-600" />;
+        return <CheckCircle2 className="h-4.5 w-4.5 text-[#064E3B]" />;
     }
   };
 
   const getBadgeStyle = (priority) => {
     if (priority === 'HIGH' || priority === 'Critical' || priority === 'High') {
-      return 'bg-rose-50 text-rose-800 border-rose-200';
+      return 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]';
     }
     if (priority === 'LOW') {
-      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      return 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]';
     }
-    return 'bg-amber-50 text-amber-800 border-amber-200';
+    return 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]';
   };
 
   const handleActionClick = (item) => {
@@ -65,20 +65,20 @@ export const NotificationsCenter = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-4">
+      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-white">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-lg font-bold text-white tracking-tight">
               {isRTL ? 'نظام کی اطلاعات و الرٹس کا مرکز' : 'System Notifications & Alerts Center'}
             </h1>
             {unreadCount > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-600 text-white shadow-xs">
+              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#B91C1C] text-white">
                 {unreadCount} {isRTL ? 'نئی' : 'Unread'}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-emerald-100/90 mt-0.5">
             {isRTL
               ? 'فیلڈ معائنے، حفاظتی واقعات، ماحولیاتی انتباہات اور مکانات کی حیثیت کی حقیقی وقت اطلاعات'
               : 'Live database alerts covering field inspections, HSE safety incidents, ESS defects, and house status updates'}
@@ -89,16 +89,16 @@ export const NotificationsCenter = () => {
           <button
             type="button"
             onClick={markAllNotificationsRead}
-            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold rounded-md transition flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <Check className="h-4 w-4 text-emerald-400" />
+            <Check className="h-3.5 w-3.5 text-[#15803D]" />
             <span>{isRTL ? 'تمام کو پڑھا ہوا نشان زد کریں' : 'Mark All as Read'}</span>
           </button>
         )}
       </div>
 
       {/* Category Filter Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#CBD5E1]">
         {[
           { id: 'ALL', label: isRTL ? 'تمام اطلاعات' : 'All Notifications', count: notifications.length },
           { id: 'UNREAD', label: isRTL ? 'نئی / غیر خواندہ' : 'Unread Alerts', count: unreadCount },
@@ -109,18 +109,18 @@ export const NotificationsCenter = () => {
           <button
             key={tab.id}
             onClick={() => setFilterType(tab.id)}
-            className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer shrink-0 ${
+            className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer shrink-0 ${
               filterType === tab.id
-                ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 text-white shadow-md shadow-orange-500/20'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#064E3B] text-white'
+                : 'bg-white border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
             }`}
           >
             <Filter className="h-3.5 w-3.5" />
             <span>{tab.label}</span>
             {tab.count !== undefined && (
               <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                  filterType === tab.id ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
+                  filterType === tab.id ? 'bg-white/20 text-white' : 'bg-[#F1F5F9] text-[#334155]'
                 }`}
               >
                 {tab.count}
@@ -130,14 +130,14 @@ export const NotificationsCenter = () => {
         ))}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         {filteredNotifs.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-2xs space-y-2">
-            <Bell className="h-10 w-10 text-slate-300 mx-auto" />
-            <h3 className="text-sm font-black text-slate-800">
+          <div className="bg-white rounded-[8px] p-12 text-center border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-2">
+            <Bell className="h-9 w-9 text-[#CBD5E1] mx-auto" />
+            <h3 className="text-sm font-bold text-[#0F172A]">
               {isRTL ? 'کوئی اطلاع موجود نہیں' : 'No Notifications Found'}
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#64748B]">
               {isRTL
                 ? 'مکانات کی رجسٹریشن، معائنے یا سیفٹی واقعات پر خودکار اطلاعات یہاں محفوظ ہوں گی۔'
                 : 'Alerts are created automatically in the database when houses, visits, or safety incidents are updated.'}
@@ -148,38 +148,38 @@ export const NotificationsCenter = () => {
             <div
               key={item.id}
               onClick={() => handleActionClick(item)}
-              className={`bg-white rounded-2xl p-4 sm:p-5 border transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:shadow-md ${
+              className={`bg-white rounded-[8px] p-4 border transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 cursor-pointer hover:border-[#064E3B] ${
                 item.unread
-                  ? 'border-orange-300 bg-orange-50/20 shadow-xs ring-1 ring-orange-100'
-                  : 'border-slate-200/80 hover:border-slate-300'
+                  ? 'border-[#064E3B] bg-[#ECFDF5]/50'
+                  : 'border-[#CBD5E1]'
               }`}
             >
-              <div className="flex items-start gap-4 flex-1">
-                <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 shrink-0 mt-0.5">
+              <div className="flex items-start gap-3.5 flex-1">
+                <div className="p-2 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] shrink-0 mt-0.5">
                   {getTypeIcon(item.type)}
                 </div>
 
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className={`text-sm font-black ${item.unread ? 'text-slate-900' : 'text-slate-700'}`}>
+                    <h3 className={`text-sm font-semibold ${item.unread ? 'text-[#0F172A]' : 'text-[#334155]'}`}>
                       {item.title}
                     </h3>
                     {item.unread && (
-                      <span className="h-2 w-2 rounded-full bg-rose-600 animate-ping" />
+                      <span className="h-2 w-2 rounded-full bg-[#B91C1C]" />
                     )}
-                    <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black border uppercase ${getBadgeStyle(item.priority)}`}>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border uppercase ${getBadgeStyle(item.priority)}`}>
                       {item.priority}
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
+                  <p className="text-xs text-[#475569] leading-relaxed max-w-2xl">
                     {item.description}
                   </p>
 
-                  <div className="flex items-center gap-3 text-[11px] font-bold text-slate-400 pt-0.5">
+                  <div className="flex items-center gap-3 text-[11px] font-medium text-[#64748B] pt-0.5">
                     <span>{item.time}</span>
                     {item.house_id && (
-                      <span className="font-mono text-orange-700 bg-orange-50 px-2 py-0.2 rounded-md border border-orange-200/60">
+                      <span className="font-mono font-semibold text-[#064E3B] bg-[#ECFDF5] px-2 py-0.5 rounded border border-[#A7F3D0]">
                         {item.house_id}
                       </span>
                     )}
@@ -194,7 +194,7 @@ export const NotificationsCenter = () => {
                     e.stopPropagation();
                     handleActionClick(item);
                   }}
-                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold rounded-xl transition cursor-pointer"
+                  className="px-3 py-1.5 bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold rounded-md transition cursor-pointer"
                 >
                   {isRTL ? 'ماڈیول کھولیں' : 'Inspect Module'}
                 </button>
@@ -205,7 +205,7 @@ export const NotificationsCenter = () => {
                       e.stopPropagation();
                       markNotificationRead(item.id);
                     }}
-                    className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-emerald-600 hover:border-emerald-300 transition cursor-pointer"
+                    className="p-1.5 rounded-md bg-white border border-[#CBD5E1] text-[#475569] hover:text-[#15803D] hover:border-[#15803D] transition cursor-pointer"
                     title={isRTL ? 'پڑھا ہوا نشان زد کریں' : 'Mark as read'}
                   >
                     <Check className="h-4 w-4" />

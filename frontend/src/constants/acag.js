@@ -94,21 +94,21 @@ export const ALL_PUNJAB_DISTRICTS = Object.keys(PUNJAB_DISTRICT_COORDS);
 export const ACAG_PHASES = ['Foundation', 'Plinth', 'Roof', 'Finishing'];
 
 export const ACAG_MILESTONES = [
-  { no: 1, name: 'Site Preparation', weight: 2, phase: 'Foundation', urdu: 'سائٹ کی تیاری' },
-  { no: 2, name: 'Layout Marking', weight: 3, phase: 'Foundation', urdu: 'لے آؤٹ مارکنگ' },
-  { no: 3, name: 'Foundation Excavation', weight: 8, phase: 'Foundation', urdu: 'بنیاد کی کھدائی' },
-  { no: 4, name: 'DPC (Damp Proof Course)', weight: 3, phase: 'Foundation', urdu: 'ڈی پی سی کورس' },
-  { no: 5, name: 'Plinth Level Masonry', weight: 4, phase: 'Plinth', urdu: 'پلنتھ چنائی' },
-  { no: 6, name: 'Plinth Beam & Fill', weight: 4, phase: 'Plinth', urdu: 'پلنتھ بیم' },
-  { no: 7, name: 'Superstructure Brickwork', weight: 15, phase: 'Roof', urdu: 'سپر اسٹرکچر چنائی' },
-  { no: 8, name: 'Lintel & Beams', weight: 5, phase: 'Roof', urdu: 'لنٹل اور بیم' },
-  { no: 9, name: 'Roof Slab Pouring', weight: 15, phase: 'Roof', urdu: 'چھت کی سلیب' },
-  { no: 10, name: 'Plastering (Int/Ext)', weight: 10, phase: 'Finishing', urdu: 'پلستر کاری' },
-  { no: 11, name: 'Flooring & Tiling', weight: 8, phase: 'Finishing', urdu: 'فرش اور ٹائلز' },
-  { no: 12, name: 'Plumbing & Electrical', weight: 8, phase: 'Finishing', urdu: 'پلمبنگ و بجلی' },
-  { no: 13, name: 'Doors & Windows Fitment', weight: 7, phase: 'Finishing', urdu: 'دروازے و کھڑکیاں' },
-  { no: 14, name: 'Painting & Finishing', weight: 6, phase: 'Finishing', urdu: 'رنگ و روغن' },
-  { no: 15, name: 'Final Snagging & Handover', weight: 2, phase: 'Finishing', urdu: 'حتمی معائنہ و حوالگی' },
+  { no: 1, name: 'Site Preparation / Layout Marking', weight: 2, phase: 'Foundation', urdu: 'سائٹ کی تیاری / لے آؤٹ مارکنگ' },
+  { no: 2, name: 'Excavation Completed', weight: 3, phase: 'Foundation', urdu: 'کھدائی مکمل' },
+  { no: 3, name: 'Foundation Completed', weight: 8, phase: 'Foundation', urdu: 'بنیاد مکمل' },
+  { no: 4, name: 'Foundation Backfilling Completed', weight: 3, phase: 'Foundation', urdu: 'بنیاد کی بھرائی مکمل' },
+  { no: 5, name: 'Damp Proof Course (DPC) Completed', weight: 4, phase: 'Plinth', urdu: 'ڈی پی سی مکمل' },
+  { no: 6, name: 'Plinth Filling & Compaction Completed', weight: 4, phase: 'Plinth', urdu: 'پلنتھ بھرائی اور کمپیکشن مکمل' },
+  { no: 7, name: 'Wall Masonry up to Lintel Level Completed', weight: 15, phase: 'Roof', urdu: 'لنٹل لیول تک دیوار کی چنائی مکمل' },
+  { no: 8, name: 'Lintel Completed', weight: 5, phase: 'Roof', urdu: 'لنٹل مکمل' },
+  { no: 9, name: 'Roof Slab (RCC) Cast Completed', weight: 15, phase: 'Roof', urdu: 'آر سی سی چھت کی سلیب مکمل' },
+  { no: 10, name: 'Plastering Completed', weight: 10, phase: 'Finishing', urdu: 'پلستر مکمل' },
+  { no: 11, name: 'Flooring Completed', weight: 8, phase: 'Finishing', urdu: 'فرش مکمل' },
+  { no: 12, name: 'Doors & Windows Installed', weight: 8, phase: 'Finishing', urdu: 'دروازے اور کھڑکیاں نصب' },
+  { no: 13, name: 'Electrical & Plumbing Completed', weight: 7, phase: 'Finishing', urdu: 'بجلی اور پلمبنگ مکمل' },
+  { no: 14, name: 'Paint & Finishing Completed', weight: 6, phase: 'Finishing', urdu: 'رنگ و روغن اور فنشنگ مکمل' },
+  { no: 15, name: 'House Construction Completed', weight: 2, phase: 'Finishing', urdu: 'مکان کی تعمیر مکمل' },
 ];
 
 export const PROJECT_TYPES = [
@@ -140,8 +140,8 @@ export function getHousePhase(house) {
     return 'Finishing';
   }
   const stageStr = String(house.stage || house.current_stage || '').toLowerCase();
-  if (stageStr.includes('plinth')) return 'Plinth';
-  if (stageStr.includes('roof') || stageStr.includes('lintel') || stageStr.includes('brick') || stageStr.includes('masonry') || stageStr.includes('superstructure') || stageStr.includes('structure')) return 'Roof';
+  if (stageStr.includes('plinth') || stageStr.includes('dpc') || stageStr.includes('damp proof')) return 'Plinth';
+  if (stageStr.includes('roof') || stageStr.includes('lintel') || stageStr.includes('wall masonry') || stageStr.includes('brick') || stageStr.includes('masonry') || stageStr.includes('superstructure') || stageStr.includes('structure')) return 'Roof';
   if (stageStr.includes('finish') || stageStr.includes('plaster') || stageStr.includes('floor') || stageStr.includes('plumb') || stageStr.includes('electr') || stageStr.includes('door') || stageStr.includes('paint') || stageStr.includes('handover') || stageStr.includes('completed')) return 'Finishing';
   if (house.currentMilestoneNo) return getPhaseForMilestoneNo(house.currentMilestoneNo);
   return 'Foundation';

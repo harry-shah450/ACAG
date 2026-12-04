@@ -4,6 +4,7 @@ export const authApi = {
   login: (credentials) => api.post('/auth/login/', credentials),
   logout: (refreshToken) => api.post('/auth/logout/', { refresh: refreshToken }),
   getMe: () => api.get('/auth/me/'),
+  updateMe: (data) => api.patch('/auth/me/', data),
   requestForgotPasswordOtp: (identifier) =>
     api.post('/auth/forgot-password/', { email: identifier }),
   verifyForgotPasswordOtp: (identifier, otp) =>
@@ -16,11 +17,13 @@ export const authApi = {
 
 export const usersApi = {
   getUsers: (params) => api.get('/users/', { params }),
+  checkAvailability: (params) => api.get('/users/check-availability/', { params }),
   getUser: (id) => api.get(`/users/${id}/`),
   createUser: (data) => api.post('/users/register/', data),
   updateUser: (id, data) => api.patch(`/users/${id}/`, data),
   deactivateUser: (id) => api.delete(`/users/${id}/`),
   activateUser: (id) => api.post(`/users/${id}/activate/`),
+  deleteUser: (id) => api.delete(`/users/${id}/?permanent=true`),
 };
 
 export const engineersApi = {
@@ -28,6 +31,7 @@ export const engineersApi = {
   getEngineer: (id) => api.get(`/engineers/${id}/`),
   createEngineer: (data) => api.post('/engineers/', data),
   updateEngineer: (id, data) => api.patch(`/engineers/${id}/`, data),
+  deleteEngineer: (id) => api.delete(`/engineers/${id}/`),
 };
 
 export const projectsApi = {
@@ -81,7 +85,7 @@ export const complianceApi = {
   getTrend: (id) => api.get(`/compliance/projects/${id}/trend/`),
   updateStatus: (id, data) => api.patch(`/compliance/projects/${id}/status/`, data),
   getSiteRiskRegister: (params) => api.get('/compliance/site-risk/', { params }),
-  // Portal HSE incidents, 23-point ESS inspections & AI Vision hazards
+  // Portal HSE incidents, 10-point ESS/HSE inspections & AI Vision hazards
   getIncidents: () => api.get('/compliance/incidents/'),
   createIncident: (data) => api.post('/compliance/incidents/', data),
   resolveIncident: (id, notes) => api.post(`/compliance/incidents/${id}/resolve/`, { resolution_notes: notes }),

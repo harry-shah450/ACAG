@@ -3,6 +3,12 @@ Django settings for Vigilant Site Backend (ACAG Construction Monitoring).
 """
 
 import importlib.util
+import ipaddress
+import json
+import socket
+import struct
+import time
+import urllib.request
 from urllib.parse import parse_qs, unquote, urlparse
 from datetime import timedelta
 from pathlib import Path
@@ -123,16 +129,110 @@ elif DB_ENGINE in ('sqlite', 'sqlite3', 'django.db.backends.sqlite3'):
         }
     }
 else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': env('DB_NAME', default='vigilant_site'),
-            'USER': env('DB_USER', default='postgres'),
-            'PASSWORD': env('DB_PASSWORD', default='postgres'),
-            'HOST': env('DB_HOST', default='localhost'),
-            'PORT': env('DB_PORT', default='5432'),
+        DATABASES = {
+            'default': {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': env('DB_NAME', default='vigilant_site'),
+                'USER': env('DB_USER', default='postgres'),
+                'PASSWORD': env('DB_PASSWORD', default='postgres'),
+                'HOST': env('DB_HOST', default='localhost'),
+                'PORT': env('DB_PORT', default='5432'),
+            }
         }
-    }
+
+
+def _skip_dns_name(packet, offset):
+    """Advance offset past a DNS wire-format name (handling compression pointers)."""
+    jumped = False
+    steps = 0
+    while offset < len(packet) and steps < 64:
+        length = packet[offset]
+        if length == 0:
+            return offset + 1
+        if (length & 0xC0) == 0xC0:
+            return offset + 2
+        offset += length + 1
+        steps += 1
+    return offset
+
+
+def _udp_dns_a_lookup(host, dns_server='8.8.8.8', timeout=2.0):
+    """Query an IPv4 A record directly over UDP port 53 to bypass flaky local DNS."""
+    header = b'\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00'
+    question = b''.join(bytes([len(p)]) + p.encode('ascii') for p in host.split('.')) + b'\x00\x00\x01\x00\x01'
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(timeout)
+    try:
+        sock.sendto(header + question, (dns_server, 53))
+        data, _ = sock.recvfrom(1024)
+    finally:
+        sock.close()
+    if len(data) < 12:
+        return None
+    ancount = struct.unpack('!H', data[6:8])[0]
+    offset = _skip_dns_name(data, 12) + 4
+    for _ in range(ancount):
+        if offset >= len(data):
+            break
+        offset = _skip_dns_name(data, offset)
+        if offset + 10 > len(data):
+            break
+        rtype, _, _, rdlen = struct.unpack('!HHIH', data[offset:offset + 10])
+        offset += 10
+        if rtype == 1 and rdlen == 4 and offset + 4 <= len(data):
+            return '.'.join(str(b) for b in data[offset:offset + 4])
+        offset += rdlen
+    return None
+
+
+def _resolve_ipv4_hostaddr(host, port):
+    """Resolve PostgreSQL hostname to IPv4 so libpq avoids transient TTL=1 DNS failures."""
+    if not host or host in ('localhost', '127.0.0.1', '::1'):
+        return None
+    try:
+        ipaddress.ip_address(host)
+        return None
+    except ValueError:
+        pass
+
+    for attempt in range(2):
+        try:
+            infos = socket.getaddrinfo(host, int(port or 5432), socket.AF_INET, socket.SOCK_STREAM)
+            if infos:
+                return infos[0][4][0]
+        except OSError:
+            if attempt == 0:
+                time.sleep(0.25)
+
+    for server in ('8.8.8.8', '1.1.1.1'):
+        try:
+            ip = _udp_dns_a_lookup(host, dns_server=server)
+            if ip:
+                return ip
+        except Exception:
+            pass
+
+    try:
+        req = urllib.request.Request(f'https://dns.google/resolve?name={host}&type=A')
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            payload = json.loads(resp.read().decode('utf-8'))
+        for ans in payload.get('Answer', []):
+            if ans.get('type') == 1 and ans.get('data'):
+                return ans['data']
+    except Exception:
+        pass
+    return None
+
+
+if DATABASES['default'].get('ENGINE') == 'django.db.backends.postgresql':
+    db_options = DATABASES['default'].setdefault('OPTIONS', {})
+    if 'hostaddr' not in db_options:
+        resolved_ip = _resolve_ipv4_hostaddr(
+            DATABASES['default'].get('HOST'),
+            DATABASES['default'].get('PORT'),
+        )
+        if resolved_ip:
+            db_options['hostaddr'] = resolved_ip
 
 AUTH_USER_MODEL = 'accounts.User'
 

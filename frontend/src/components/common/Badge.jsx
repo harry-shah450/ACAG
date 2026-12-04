@@ -2,13 +2,13 @@ import React from 'react';
 
 export const Badge = ({ children, variant = 'default', size = 'md', className = '' }) => {
   const variantStyles = {
-    default: 'bg-slate-100 text-slate-700 border-slate-200',
-    primary: 'bg-blue-50 text-blue-700 border-blue-200',
-    success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    warning: 'bg-amber-50 text-amber-700 border-amber-200',
-    danger: 'bg-rose-50 text-rose-700 border-rose-200',
-    purple: 'bg-purple-50 text-purple-700 border-purple-200',
-    info: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    default: 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1]',
+    primary: 'bg-[#DBEAFE] text-[#1E40AF] border-[#93C5FD]',
+    success: 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]',
+    warning: 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]',
+    danger: 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]',
+    purple: 'bg-[#DBEAFE] text-[#1E40AF] border-[#93C5FD]',
+    info: 'bg-[#DBEAFE] text-[#1E40AF] border-[#93C5FD]',
   };
 
   const sizeStyles = {

@@ -3,10 +3,10 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LanguageToggle } from '../components/common/LanguageToggle';
-import { Home, Lock, Mail, Globe } from 'lucide-react';
+import { Home, Lock, Mail, Globe, Eye, EyeOff } from 'lucide-react';
 import { Spinner } from '../components/common/Spinner';
 
-const GMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const Login = () => {
   const { login, isAuthenticated } = useAuth();
@@ -15,6 +15,7 @@ export const Login = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -27,7 +28,7 @@ export const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
-    if (!GMAIL_REGEX.test(cleanEmail)) {
+    if (!EMAIL_REGEX.test(cleanEmail)) {
       setError(t('gmailError'));
       return;
     }
@@ -53,103 +54,113 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-slate-900 flex flex-col justify-center pt-16 pb-10 sm:py-10 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Ambient Forest Green Glow */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#0D5C3A]/30 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-emerald-600/20 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Top Floating Language Bar */}
-      <div className="absolute top-6 right-6 z-20 flex items-center gap-2 bg-slate-800/90 backdrop-blur-md px-3.5 py-1.5 rounded-2xl border border-white/10 shadow-lg">
-        <Globe className="h-4 w-4 text-emerald-400" />
+    <div className="min-h-screen min-h-[100dvh] bg-[#0F172A] flex flex-col justify-center pt-16 pb-10 sm:py-10 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Top Language Bar */}
+      <div className="absolute top-5 right-5 z-20 flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-[#CBD5E1] shadow-sm">
+        <Globe className="h-4 w-4 text-[#064E3B]" />
         <LanguageToggle />
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0D5C3A] text-white shadow-xl shadow-emerald-950/40 border border-emerald-500/30">
-          <Home className="h-8 w-8" />
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#064E3B] text-white border border-[#047857]">
+          <Home className="h-7 w-7" />
         </div>
-        <h2 className="mt-4 text-3xl font-black tracking-tight text-white">
+        <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">
           {t('brandTitle')}
         </h2>
-        <p className="mt-1 text-xs font-extrabold tracking-widest uppercase text-emerald-300">
+        <p className="mt-1 text-xs font-semibold tracking-widest uppercase text-[#FBBF24]">
           {t('brandSubtitle')}
         </p>
       </div>
 
-      <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-xl z-10 px-3 sm:px-4">
-        <div className="bg-white/95 backdrop-blur-md py-6 sm:py-8 px-4 sm:px-10 shadow-2xl rounded-3xl border border-white/20">
-          {/* Language Selection Header */}
-          <div className="flex items-center justify-between pb-5 mb-5 border-b border-slate-100">
-            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-              {language === 'ur' ? 'زبان منتخب کریں (Select Language)' : 'Language Selection'}
-            </span>
+      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-lg z-10 px-3 sm:px-4">
+        <div className="bg-white overflow-hidden shadow-xl rounded-xl border border-[#CBD5E1]">
+          <div className="bg-[#064E3B] px-6 py-4 text-white flex items-center justify-between border-b border-[#047857]">
+            <div>
+              <h3 className="text-sm font-bold text-white">
+                {language === 'ur' ? 'سرکاری پورٹل لاگ ان' : 'Government Administrative Sign In'}
+              </h3>
+              <p className="text-[11px] text-emerald-100 mt-0.5">
+                {language === 'ur' ? 'حکومت پنجاب • اپنی چھت اپنا گھر' : 'Government of Punjab • Official Portal'}
+              </p>
+            </div>
             <LanguageToggle />
           </div>
 
-          {error && (
-            <div className="mb-5 rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-700 font-bold flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+          <div className="p-6 sm:p-8">
+            {error && (
+              <div className="mb-5 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B] font-semibold flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#B91C1C] shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                {t('gmailAddress')}
-              </label>
-              <div className="mt-1 relative rounded-xl shadow-xs">
-                <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-slate-400`}>
-                  <Mail className="h-4 w-4" />
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                  {t('gmailAddress')}
+                </label>
+                <div className="mt-1 relative">
+                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
+                    <Mail className="h-4 w-4" />
+                  </div>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white text-[#0F172A]`}
+                    placeholder="Enter your Email"
+                  />
                 </div>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
-                  placeholder="yourname@gmail.com"
-                />
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                {t('password')}
-              </label>
-              <div className="mt-1 relative rounded-xl shadow-xs">
-                <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-slate-400`}>
-                  <Lock className="h-4 w-4" />
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                  {t('password')}
+                </label>
+                <div className="mt-1 relative">
+                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
+                    <Lock className="h-4 w-4" />
+                  </div>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={`block w-full ${isRTL ? 'pr-10 pl-10 text-right' : 'pl-10 pr-10'} py-2.5 text-sm border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white text-[#0F172A]`}
+                    placeholder="Enter your password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className={`absolute inset-y-0 ${isRTL ? 'left-0 pl-3' : 'right-0 pr-3'} flex items-center text-[#64748B] hover:text-[#064E3B] cursor-pointer`}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
-                  placeholder="••••••••"
-                />
+                <div className={`mt-2 flex ${isRTL ? 'justify-start' : 'justify-end'}`}>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-semibold text-[#064E3B] hover:text-[#047857] hover:underline transition"
+                  >
+                    {t('forgotPassword')}
+                  </Link>
+                </div>
               </div>
-              <div className={`mt-2 flex ${isRTL ? 'justify-start' : 'justify-end'}`}>
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-bold text-[#0D5C3A] hover:text-emerald-700 hover:underline transition"
-                >
-                  {t('forgotPassword')}
-                </Link>
-              </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 shadow-md shadow-orange-500/25 transition disabled:opacity-50 mt-2 cursor-pointer"
-            >
-              {loading ? <Spinner size="sm" /> : t('signIn')}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#064E3B] hover:bg-[#047857] transition disabled:opacity-50 mt-2 cursor-pointer"
+              >
+                {loading ? <Spinner size="sm" /> : t('signIn')}
+              </button>
+            </form>
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="mt-6 text-center text-xs text-slate-400 font-medium">
+        <div className="mt-6 text-center text-xs text-slate-300 font-medium">
           {t('copyright')}
         </div>
       </div>

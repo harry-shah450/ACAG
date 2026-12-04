@@ -5,7 +5,7 @@ import { ALL_PAGE_KEYS, DEFAULT_SUB_ADMIN_PAGES } from '../utils/permissions';
 const AuthContext = createContext(null);
 
 export const TEST_USERS = [
-  { role: 'ADMIN', label: 'Admin (Super Administrator)', email: 'admin@gmail.com', password: 'admin', badge: 'bg-purple-100 text-purple-800' },
+  { role: 'ADMIN', label: 'Admin (Super Administrator)', email: 'admin@gmail.com', password: 'admin', badge: 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]' },
 ];
 
 const resolveAllowedPages = (userData) => {
@@ -38,6 +38,16 @@ export const AuthProvider = ({ children }) => {
     } catch (e) {
       console.warn('Could not refresh user profile:', e?.message || e);
     }
+  }, []);
+
+  const updateProfile = useCallback(async (profilePayload) => {
+    const res = await authApi.updateMe(profilePayload);
+    const updatedUser = res?.data;
+    if (updatedUser) {
+      localStorage.setItem('user_info', JSON.stringify(updatedUser));
+      setUser(updatedUser);
+    }
+    return updatedUser;
   }, []);
 
   useEffect(() => {
@@ -114,6 +124,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     quickLogin,
     syncUserFromServer,
+    updateProfile,
     isAuthenticated: !!token && !!user,
     role: user?.role,
     isAdmin,

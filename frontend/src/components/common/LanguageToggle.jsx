@@ -6,32 +6,32 @@ export const LanguageToggle = ({ className = '', size = 'md' }) => {
   const { language, setLanguage, isRTL } = useLanguage();
 
   return (
-    <div className={`inline-flex items-center rounded-xl bg-orange-50/90 p-0.5 border border-orange-200/90 shadow-2xs shrink-0 select-none ${className}`}>
+    <div className={`inline-flex items-center rounded-md bg-[#F8FAFC] p-0.5 border border-[#CBD5E1] shrink-0 select-none ${className}`}>
       <button
         type="button"
         onClick={() => setLanguage('en')}
-        className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded-lg text-xs transition-all cursor-pointer ${
+        className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs transition cursor-pointer ${
           language === 'en'
-            ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 text-white shadow-xs font-black'
-            : 'text-orange-950/70 hover:text-orange-950 hover:bg-orange-100/50 font-bold'
+            ? 'bg-[#064E3B] text-white font-semibold'
+            : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] font-medium'
         }`}
         title="Switch to English"
       >
-        <span className="hidden xs:inline">English</span>
+        <span className="hidden xs:inline">EN</span>
         <span className="xs:hidden">EN</span>
       </button>
 
       <button
         type="button"
         onClick={() => setLanguage('ur')}
-        className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded-lg text-xs transition-all cursor-pointer ${
+        className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs transition cursor-pointer ${
           language === 'ur'
-            ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 text-white shadow-xs font-black'
-            : 'text-orange-950/70 hover:text-orange-950 hover:bg-orange-100/50 font-bold'
+            ? 'bg-[#064E3B] text-white font-semibold'
+            : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] font-medium'
         }`}
         title="اردو میں تبدیل کریں"
       >
-        <span className="font-bold">اردو</span>
+        <span className="font-semibold">اردو</span>
       </button>
     </div>
   );

@@ -1,3 +1,4 @@
+import re
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
@@ -7,30 +8,56 @@ from apps.common.enums import AuditAction, PORTAL_PAGE_KEYS, PORTAL_ROLES, UserR
 from apps.common.utils import log_audit
 
 
-def _validate_gmail_address(value):
+def _validate_pak_phone(value):
+    clean = (value or '').strip()
+    if not clean:
+        return ''
+    if not re.fullmatch(r'\+92\d{10}', clean):
+        raise serializers.ValidationError(
+            'Phone number must start with +92 followed by exactly 10 digits (e.g. +923001234567).'
+        )
+    return clean
+
+
+def _validate_email_address(value):
     email = (value or '').strip().lower()
     if not email:
-        raise serializers.ValidationError('Please enter your Gmail address.')
+        raise serializers.ValidationError('Please enter your email address.')
     serializers.EmailField().run_validation(email)
-    if not email.endswith('@gmail.com'):
-        raise serializers.ValidationError('Please enter a valid Gmail address (@gmail.com).')
     return email
+
+
+def _validate_strong_password(value):
+    pwd = value or ''
+    if len(pwd) < 8:
+        raise serializers.ValidationError('Password must be at least 8 characters long.')
+    if not re.search(r'[A-Z]', pwd) or not re.search(r'\d', pwd) or not re.search(r'[^A-Za-z0-9]', pwd):
+        raise serializers.ValidationError(
+            'Password must be at least 8 characters and contain 1 uppercase letter, 1 digit, and 1 special character.'
+        )
+    return pwd
 
 
 class UserSerializer(serializers.ModelSerializer):
     allowed_pages = serializers.SerializerMethodField()
+    name = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = (
-            'id', 'username', 'email', 'phone', 'role',
+            'id', 'username', 'first_name', 'last_name', 'name',
+            'email', 'phone', 'role',
             'division', 'district', 'is_active', 'created_at',
             'allowed_pages',
         )
-        read_only_fields = ('id', 'created_at', 'allowed_pages')
+        read_only_fields = ('id', 'created_at', 'allowed_pages', 'name')
 
     def get_allowed_pages(self, obj):
         return get_allowed_pages_for_user(obj)
+
+    def get_name(self, obj):
+        full = f'{obj.first_name or ""} {obj.last_name or ""}'.strip()
+        return full or obj.username
 
 
 class LoginSerializer(serializers.Serializer):
@@ -47,24 +74,24 @@ class LoginSerializer(serializers.Serializer):
 
         user = None
         if raw_email:
-            gmail = _validate_gmail_address(raw_email)
-            matched = User.objects.filter(email__iexact=gmail).order_by('id').first()
+            email_val = _validate_email_address(raw_email)
+            matched = User.objects.filter(email__iexact=email_val).order_by('id').first()
             if matched and matched.check_password(password):
                 user = matched
             if user is None:
-                raise serializers.ValidationError('Invalid Gmail address or password.')
+                raise serializers.ValidationError('Invalid email address or password.')
         elif raw_username:
             if '@' in raw_username:
-                gmail = _validate_gmail_address(raw_username)
-                matched = User.objects.filter(email__iexact=gmail).order_by('id').first()
+                email_val = _validate_email_address(raw_username)
+                matched = User.objects.filter(email__iexact=email_val).order_by('id').first()
                 if matched and matched.check_password(password):
                     user = matched
             else:
                 user = authenticate(username=raw_username, password=password)
             if user is None:
-                raise serializers.ValidationError('Invalid Gmail address or password.')
+                raise serializers.ValidationError('Invalid email address or password.')
         else:
-            raise serializers.ValidationError({'email': 'Gmail address is required.'})
+            raise serializers.ValidationError({'email': 'Email address is required.'})
 
         if not user.is_active:
             raise serializers.ValidationError('This account has been deactivated.')
@@ -78,9 +105,32 @@ class RegisterUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
-            'username', 'email', 'phone', 'password',
+            'username', 'first_name', 'last_name', 'email', 'phone', 'password',
             'role', 'division', 'district',
         )
+
+    def validate_username(self, value):
+        clean = (value or '').strip()
+        if not clean:
+            raise serializers.ValidationError('Username is required.')
+        if User.objects.filter(username__iexact=clean).exists():
+            raise serializers.ValidationError('This username is already taken.')
+        return clean
+
+    def validate_email(self, value):
+        clean = (value or '').strip().lower()
+        if not clean:
+            raise serializers.ValidationError('Email address is required.')
+        serializers.EmailField().run_validation(clean)
+        if User.objects.filter(email__iexact=clean).exists():
+            raise serializers.ValidationError('This email is already taken.')
+        return clean
+
+    def validate_phone(self, value):
+        return _validate_pak_phone(value)
+
+    def validate_password(self, value):
+        return _validate_strong_password(value)
 
     def validate_role(self, value):
         valid_roles = set(PORTAL_ROLES)
@@ -91,7 +141,7 @@ class RegisterUserSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
-        required_fields = ['username', 'password', 'role']
+        required_fields = ['username', 'email', 'password', 'role']
         for field in required_fields:
             if not attrs.get(field):
                 raise serializers.ValidationError({field: 'This field is required.'})
@@ -126,7 +176,22 @@ class RegisterUserSerializer(serializers.ModelSerializer):
 class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ('email', 'phone', 'division', 'district', 'is_active', 'role')
+        fields = ('first_name', 'last_name', 'email', 'phone', 'division', 'district', 'is_active', 'role')
+
+    def validate_email(self, value):
+        clean = (value or '').strip().lower()
+        if not clean:
+            raise serializers.ValidationError('Email address is required.')
+        serializers.EmailField().run_validation(clean)
+        qs = User.objects.filter(email__iexact=clean)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('This email is already taken.')
+        return clean
+
+    def validate_phone(self, value):
+        return _validate_pak_phone(value)
 
     def validate_role(self, value):
         valid_roles = set(PORTAL_ROLES)
@@ -150,6 +215,83 @@ class UserUpdateSerializer(serializers.ModelSerializer):
             request=request,
         )
         return user
+
+
+class ProfileUpdateSerializer(serializers.Serializer):
+    """Self-service profile serializer with Sub-Admin immutability rules and uniqueness checks."""
+
+    name = serializers.CharField(required=False, allow_blank=True, max_length=150)
+    first_name = serializers.CharField(required=False, allow_blank=True, max_length=150)
+    last_name = serializers.CharField(required=False, allow_blank=True, max_length=150)
+    username = serializers.CharField(required=False, allow_blank=False, max_length=150)
+    email = serializers.EmailField(required=False, allow_blank=False)
+    phone = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    division = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    district = serializers.CharField(required=False, allow_blank=True, max_length=100)
+
+    def validate_phone(self, value):
+        return _validate_pak_phone(value)
+
+    def validate(self, attrs):
+        instance = self.instance
+        is_admin = instance.role == UserRole.ADMIN or bool(instance.is_superuser)
+
+        if not is_admin:
+            if 'email' in attrs and attrs['email'].strip().lower() != (instance.email or '').strip().lower():
+                raise serializers.ValidationError({'email': 'Sub-Admin accounts cannot change their email address.'})
+            if 'username' in attrs and attrs['username'].strip().lower() != (instance.username or '').strip().lower():
+                raise serializers.ValidationError({'username': 'Sub-Admin accounts cannot change their username.'})
+        else:
+            if 'email' in attrs:
+                clean_email = attrs['email'].strip().lower()
+                if User.objects.filter(email__iexact=clean_email).exclude(pk=instance.pk).exists():
+                    raise serializers.ValidationError({'email': 'This email is already taken.'})
+                attrs['email'] = clean_email
+            if 'username' in attrs:
+                clean_username = attrs['username'].strip()
+                if User.objects.filter(username__iexact=clean_username).exclude(pk=instance.pk).exists():
+                    raise serializers.ValidationError({'username': 'This username is already taken.'})
+                attrs['username'] = clean_username
+
+        return attrs
+
+    def update(self, instance, validated_data):
+        request = self.context.get('request')
+        before = UserSerializer(instance).data
+        is_admin = instance.role == UserRole.ADMIN or bool(instance.is_superuser)
+
+        if 'name' in validated_data:
+            raw_name = (validated_data.pop('name') or '').strip()
+            parts = raw_name.split(None, 1)
+            instance.first_name = parts[0] if parts else ''
+            instance.last_name = parts[1] if len(parts) > 1 else ''
+        if 'first_name' in validated_data:
+            instance.first_name = (validated_data['first_name'] or '').strip()
+        if 'last_name' in validated_data:
+            instance.last_name = (validated_data['last_name'] or '').strip()
+        if 'phone' in validated_data:
+            instance.phone = (validated_data['phone'] or '').strip()
+        if is_admin:
+            if 'email' in validated_data:
+                instance.email = validated_data['email']
+            if 'username' in validated_data:
+                instance.username = validated_data['username']
+            if 'division' in validated_data:
+                instance.division = (validated_data['division'] or '').strip()
+            if 'district' in validated_data:
+                instance.district = (validated_data['district'] or '').strip()
+
+        instance.save()
+        log_audit(
+            user=request.user if request and request.user.is_authenticated else instance,
+            action=AuditAction.UPDATE,
+            entity_type='user',
+            entity_id=instance.id,
+            before=before,
+            after=UserSerializer(instance).data,
+            request=request,
+        )
+        return instance
 
 
 class EngineerProfileSerializer(serializers.ModelSerializer):
@@ -194,6 +336,9 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ('id', 'created_at')
 
+    def validate_phone(self, value):
+        return _validate_pak_phone(value)
+
     def get_assigned_houses(self, obj):
         from apps.projects.models import Project
         return list(
@@ -223,13 +368,13 @@ class ForgotPasswordRequestSerializer(serializers.Serializer):
         raw_email = (attrs.get('email') or '').strip()
         raw_identifier = (attrs.get('identifier') or '').strip()
         if raw_email:
-            attrs['identifier'] = _validate_gmail_address(raw_email)
+            attrs['identifier'] = _validate_email_address(raw_email)
             attrs['email_only'] = True
         elif raw_identifier:
-            attrs['identifier'] = _validate_gmail_address(raw_identifier)
+            attrs['identifier'] = _validate_email_address(raw_identifier)
             attrs['email_only'] = True
         else:
-            raise serializers.ValidationError({'email': 'Please enter your Gmail address.'})
+            raise serializers.ValidationError({'email': 'Please enter your email address.'})
         return attrs
 
 
@@ -241,12 +386,12 @@ class VerifyPasswordOTPSerializer(serializers.Serializer):
     def validate(self, attrs):
         raw = (attrs.get('email') or attrs.get('identifier') or '').strip()
         if not raw:
-            raise serializers.ValidationError({'email': 'Gmail address is required.'})
-        gmail = _validate_gmail_address(raw)
+            raise serializers.ValidationError({'email': 'Email address is required.'})
+        clean_email = _validate_email_address(raw)
         otp = attrs.get('otp', '').strip()
         if not otp.isdigit() or len(otp) != 6:
             raise serializers.ValidationError({'otp': 'OTP must be a 6-digit code.'})
-        attrs['identifier'] = gmail
+        attrs['identifier'] = clean_email
         attrs['otp'] = otp
         return attrs
 
@@ -261,15 +406,16 @@ class ResetPasswordSerializer(serializers.Serializer):
     def validate(self, attrs):
         raw = (attrs.get('email') or attrs.get('identifier') or '').strip()
         if not raw:
-            raise serializers.ValidationError({'email': 'Gmail address is required.'})
-        gmail = _validate_gmail_address(raw)
+            raise serializers.ValidationError({'email': 'Email address is required.'})
+        clean_email = _validate_email_address(raw)
         if attrs['new_password'] != attrs['confirm_password']:
             raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+        _validate_strong_password(attrs['new_password'])
         try:
             validate_password(attrs['new_password'])
         except DjangoValidationError as exc:
             raise serializers.ValidationError({'new_password': list(exc.messages)})
-        attrs['identifier'] = gmail
+        attrs['identifier'] = clean_email
         return attrs
 
 

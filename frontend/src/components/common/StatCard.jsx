@@ -2,34 +2,34 @@ import React from 'react';
 
 export const StatCard = ({ title, value, subtitle, icon: Icon, color = 'blue', trend }) => {
   const colorMap = {
-    blue: { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-100' },
-    emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-100' },
-    amber: { bg: 'bg-amber-50', text: 'text-amber-600', border: 'border-amber-100' },
-    rose: { bg: 'bg-rose-50', text: 'text-rose-600', border: 'border-rose-100' },
-    purple: { bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-100' },
+    blue: { bg: 'bg-[#DBEAFE]', text: 'text-[#1D4ED8]', border: 'border-[#93C5FD]' },
+    emerald: { bg: 'bg-[#DCFCE7]', text: 'text-[#15803D]', border: 'border-[#A7F3D0]' },
+    amber: { bg: 'bg-[#FEF3C7]', text: 'text-[#B45309]', border: 'border-[#FCD34D]' },
+    rose: { bg: 'bg-[#FEE2E2]', text: 'text-[#B91C1C]', border: 'border-[#FCA5A5]' },
+    purple: { bg: 'bg-[#DBEAFE]', text: 'text-[#1D4ED8]', border: 'border-[#93C5FD]' },
   };
 
   const scheme = colorMap[color] || colorMap.blue;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-lg border border-[#CBD5E1] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#064E3B] transition">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">{title}</span>
         {Icon && (
-          <div className={`p-2 rounded-lg ${scheme.bg} ${scheme.text}`}>
-            <Icon className="h-5 w-5" />
+          <div className={`p-1.5 rounded-md ${scheme.bg} ${scheme.text}`}>
+            <Icon className="h-4 w-4" />
           </div>
         )}
       </div>
-      <div className="mt-3 flex items-baseline gap-2">
-        <span className="text-2xl font-bold text-slate-900">{value}</span>
+      <div className="mt-2.5 flex items-baseline gap-2">
+        <span className="text-2xl font-bold text-[#0F172A]">{value}</span>
         {trend && (
-          <span className={`text-xs font-medium ${trend > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+          <span className={`text-xs font-semibold ${trend > 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
             {trend > 0 ? `+${trend}%` : `${trend}%`}
           </span>
         )}
       </div>
-      {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
+      {subtitle && <p className="mt-1 text-xs text-[#64748B]">{subtitle}</p>}
     </div>
   );
 };
@@ -38,10 +38,10 @@ export const ProgressBar = ({ progress = 0, color = 'blue', showLabel = true, si
   const clamped = Math.min(Math.max(progress, 0), 100);
 
   const colorClasses = {
-    blue: 'bg-blue-600',
-    emerald: 'bg-emerald-600',
-    amber: 'bg-amber-500',
-    rose: 'bg-rose-500',
+    blue: 'bg-[#1D4ED8]',
+    emerald: 'bg-[#15803D]',
+    amber: 'bg-[#B45309]',
+    rose: 'bg-[#B91C1C]',
   };
 
   const sizeClasses = {

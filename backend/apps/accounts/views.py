@@ -19,6 +19,7 @@ from apps.accounts.serializers import (
     ForgotPasswordRequestSerializer,
     JuniorEngineerSerializer,
     LoginSerializer,
+    ProfileUpdateSerializer,
     RegisterUserSerializer,
     ResetPasswordSerializer,
     RolePermissionSerializer,
@@ -130,6 +131,76 @@ class MeView(APIView):
     )
     def get(self, request):
         return success_response(data=UserSerializer(request.user).data)
+
+    @swagger_auto_schema(
+        operation_summary='Update Current User Profile',
+        operation_description='Update own profile fields (Sub-Admin cannot change email or username).',
+        request_body=ProfileUpdateSerializer,
+        tags=['Authentication'],
+    )
+    def patch(self, request):
+        return self._update_profile(request)
+
+    def put(self, request):
+        return self._update_profile(request)
+
+    def _update_profile(self, request):
+        serializer = ProfileUpdateSerializer(
+            request.user,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
+        if not serializer.is_valid():
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Could not update profile.',
+                details=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        user = serializer.save()
+        return success_response(
+            data=UserSerializer(user).data,
+            message='Profile updated successfully.',
+        )
+
+
+class UserAvailabilityView(APIView):
+    """Check whether email and username are unique before creating or updating a user."""
+
+    permission_classes = [CanManageUsers]
+
+    def get(self, request):
+        raw_email = (request.query_params.get('email') or '').strip().lower()
+        raw_username = (request.query_params.get('username') or '').strip()
+        exclude_id = request.query_params.get('exclude_id')
+
+        base_qs = User.objects.all()
+        if exclude_id:
+            try:
+                base_qs = base_qs.exclude(pk=int(exclude_id))
+            except (TypeError, ValueError):
+                pass
+
+        email_res = {'checked': False, 'available': True, 'message': ''}
+        if raw_email:
+            taken = base_qs.filter(email__iexact=raw_email).exists()
+            email_res = {
+                'checked': True,
+                'available': not taken,
+                'message': 'This email is already taken.' if taken else 'This email is available.',
+            }
+
+        username_res = {'checked': False, 'available': True, 'message': ''}
+        if raw_username:
+            taken = base_qs.filter(username__iexact=raw_username).exists()
+            username_res = {
+                'checked': True,
+                'available': not taken,
+                'message': 'This username is already taken.' if taken else 'This username is available.',
+            }
+
+        return success_response(data={'email': email_res, 'username': username_res})
 
 
 class RegisterUserView(APIView):
@@ -245,6 +316,33 @@ class UserDetailView(APIView):
 
     def delete(self, request, id):
         user = self.get_object(id)
+        permanent = str(request.query_params.get('permanent', '')).lower() in ('true', '1', 'yes')
+        if permanent:
+            if not (request.user.role == UserRole.ADMIN or request.user.is_superuser):
+                return error_response(
+                    code='PERMISSION_DENIED',
+                    message='Only Main Admin can delete Sub-Admin accounts.',
+                    status_code=status.HTTP_403_FORBIDDEN,
+                )
+            if user.id == request.user.id or user.role != UserRole.SUB_ADMIN or user.is_superuser:
+                return error_response(
+                    code='FORBIDDEN_OPERATION',
+                    message='Only Sub-Admin accounts can be permanently deleted.',
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            before = UserSerializer(user).data
+            deleted_id = user.id
+            user.delete()
+            log_audit(
+                user=request.user,
+                action=AuditAction.DELETE,
+                entity_type='user',
+                entity_id=deleted_id,
+                before=before,
+                request=request,
+            )
+            return success_response(message='Sub-Admin account deleted permanently.')
+
         before = UserSerializer(user).data
         user.is_active = False
         user.save(update_fields=['is_active'])
@@ -392,6 +490,24 @@ class JuniorEngineerDetailView(APIView):
             data=JuniorEngineerSerializer(engineer).data,
             message='Junior engineer updated successfully.',
         )
+
+    def delete(self, request, id):
+        from apps.projects.models import Project
+
+        engineer = get_object_or_404(JuniorEngineer, pk=id)
+        before = {'id': engineer.id, 'name': engineer.name, 'cnic': engineer.cnic, 'division': engineer.division}
+        Project.objects.filter(assigned_junior_engineer=engineer).update(assigned_engineer_name='Unassigned')
+        deleted_id = engineer.id
+        engineer.delete()
+        log_audit(
+            user=request.user if request.user.is_authenticated else None,
+            action=AuditAction.DELETE,
+            entity_type='junior_engineer',
+            entity_id=deleted_id,
+            before=before,
+            request=request,
+        )
+        return success_response(message='Engineer deleted successfully.')
 
 
 

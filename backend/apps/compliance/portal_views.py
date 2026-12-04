@@ -309,6 +309,102 @@ class ESSInspectionListCreateView(APIView):
         return success_response(data=_format_ess_inspection(ins), message='ESS inspection saved.', status_code=201)
 
 
+_CANONICAL_AI_LABELS = (
+    ('non_construction', 'Non-Construction Photo'),
+    ('non construction', 'Non-Construction Photo'),
+    ('irrelevant', 'Non-Construction Photo'),
+    ('duplicate', 'Duplicate Photo Alert'),
+    ('covered_lens', 'Dark / Covered Lens Photo'),
+    ('dark', 'Dark / Covered Lens Photo'),
+    ('blurry', 'Blurry Site Photo'),
+    ('blur', 'Blurry Site Photo'),
+    ('stage_mismatch', 'Stage Mismatch Flag'),
+    ('stage mismatch', 'Stage Mismatch Flag'),
+    ('spall', 'Spallation'),
+    ('rebar', 'Spallation'),
+    ('crack', 'Crack'),
+    ('helmet', 'Missing safety helmet / PPE (Advisory)'),
+    ('ppe', 'Missing safety helmet / PPE (Advisory)'),
+)
+
+
+def _normalize_ai_label(raw_label):
+    text = str(raw_label or '').strip()
+    if not text:
+        return ''
+    low = text.lower()
+    for token, canonical in _CANONICAL_AI_LABELS:
+        if token in low:
+            return canonical
+    return text
+
+
+def _coerce_box(raw_box, default_label='', default_conf=None):
+    if isinstance(raw_box, str):
+        stripped = raw_box.strip()
+        if stripped.startswith('[') or stripped.startswith('{'):
+            import json
+            try:
+                raw_box = json.loads(stripped)
+            except Exception:
+                raw_box = [s.strip() for s in stripped.split(',')]
+        else:
+            raw_box = [s.strip() for s in stripped.split(',') if s.strip()]
+
+    x = y = w = h = None
+    label = default_label
+    conf = default_conf
+
+    if isinstance(raw_box, dict):
+        inner = raw_box.get('bbox') or raw_box.get('box')
+        if inner is not None:
+            return _coerce_box(
+                inner,
+                default_label=_normalize_ai_label(raw_box.get('label') or raw_box.get('class') or default_label),
+                default_conf=raw_box.get('confidence', default_conf),
+            )
+        x = raw_box.get('x')
+        y = raw_box.get('y')
+        w = raw_box.get('w', raw_box.get('width'))
+        h = raw_box.get('h', raw_box.get('height'))
+        label = _normalize_ai_label(raw_box.get('label') or raw_box.get('class') or default_label)
+        conf = raw_box.get('confidence', default_conf)
+    elif isinstance(raw_box, (list, tuple)) and len(raw_box) >= 4:
+        x, y, w, h = raw_box[0], raw_box[1], raw_box[2], raw_box[3]
+
+    try:
+        fx, fy, fw, fh = float(x), float(y), float(w), float(h)
+    except (TypeError, ValueError):
+        return None
+    if fw <= 0 or fh <= 0:
+        return None
+    return {
+        'x': round(max(0.0, min(1.0, fx)), 4),
+        'y': round(max(0.0, min(1.0, fy)), 4),
+        'w': round(max(0.0, min(1.0, fw)), 4),
+        'h': round(max(0.0, min(1.0, fh)), 4),
+        'label': label,
+        'confidence': round(float(conf), 2) if conf is not None else None,
+    }
+
+
+def _extract_bounding_boxes(defects, fallback_label=''):
+    boxes = []
+    for key in ('detections', 'bounding_boxes', 'boxes', 'bboxes'):
+        items = defects.get(key)
+        if isinstance(items, list):
+            for item in items:
+                coerced = _coerce_box(item, default_label=fallback_label)
+                if coerced:
+                    boxes.append(coerced)
+    single = defects.get('bounding_box') or defects.get('bbox')
+    if single:
+        coerced = _coerce_box(single, default_label=fallback_label)
+        if coerced:
+            boxes.append(coerced)
+    return boxes
+
+
 class AIHazardListView(APIView):
     """Return real AI Vision analysis records from Photo & AIResult tables (zero fake stats)."""
 
@@ -321,28 +417,78 @@ class AIHazardListView(APIView):
         for res in ai_results:
             proj = res.photo.project
             defects = res.defects_json or {}
-            defect_names = defects.get('hazards') or defects.get('labels') or []
-            if isinstance(defect_names, list) and defect_names:
-                hazard_name = ', '.join(str(x) for x in defect_names)
-            elif defects:
-                hazard_name = str(defects)
+
+            raw_labels = []
+            for key in ('hazards', 'labels'):
+                val = defects.get(key)
+                if isinstance(val, list):
+                    raw_labels.extend(val)
+                elif isinstance(val, str) and val.strip():
+                    raw_labels.append(val.strip())
+            if isinstance(defects.get('detections'), list):
+                for det in defects['detections']:
+                    if isinstance(det, dict) and (det.get('label') or det.get('class')):
+                        raw_labels.append(det.get('label') or det.get('class'))
+
+            if res.is_blurred:
+                raw_labels.append('Blurry Site Photo')
+            if res.duplicate_of_photo_id:
+                raw_labels.append('Duplicate Photo Alert')
+            if defects.get('stage_mismatch'):
+                raw_labels.append('Stage Mismatch Flag')
+            if defects.get('dark') or defects.get('covered_lens'):
+                raw_labels.append('Dark / Covered Lens Photo')
+            if defects.get('non_construction'):
+                raw_labels.append('Non-Construction Photo')
+
+            normalized_labels = []
+            for lbl in raw_labels:
+                norm = _normalize_ai_label(lbl)
+                if norm and norm not in normalized_labels:
+                    normalized_labels.append(norm)
+
+            if normalized_labels:
+                hazard_name = ', '.join(normalized_labels)
+            elif defects.get('label'):
+                hazard_name = _normalize_ai_label(defects.get('label'))
             else:
                 hazard_name = 'No Defect Detected'
 
-            is_flagged = bool(defect_names) or res.is_blurred or (res.proposed_grade == 'NOT_SATISFACTORY')
+            boxes = _extract_bounding_boxes(defects, fallback_label=normalized_labels[0] if normalized_labels else hazard_name)
+            is_flagged = bool(normalized_labels) or res.is_blurred or bool(res.duplicate_of_photo_id) or (res.proposed_grade == 'NOT_SATISFACTORY')
+
+            raw_sev = str(defects.get('severity') or '').strip().title()
+            if raw_sev in ('Critical', 'High', 'Low'):
+                severity = raw_sev
+            elif (
+                res.proposed_grade == 'NOT_SATISFACTORY'
+                or any(l in ('Crack', 'Spallation', 'Stage Mismatch Flag', 'Duplicate Photo Alert', 'Non-Construction Photo') for l in normalized_labels)
+            ):
+                severity = 'Critical'
+            elif any(l in ('Blurry Site Photo', 'Dark / Covered Lens Photo') for l in normalized_labels) or is_flagged:
+                severity = 'High'
+            else:
+                severity = 'Low'
+
+            raw_status = str(defects.get('resolution_status') or '').strip()
+            hazard_status = raw_status if raw_status in ('Pending Review', 'Resolved') else ('Pending Review' if is_flagged else 'Resolved')
+
+            first_box = [boxes[0]['x'], boxes[0]['y'], boxes[0]['w'], boxes[0]['h']] if boxes else None
             hazards.append({
                 'id': f'AI-{res.id}',
                 'pk': res.id,
                 'houseId': proj.case_id,
                 'projectId': proj.id,
                 'hazardName': hazard_name,
+                'labels': normalized_labels,
                 'confidencePct': round(float(res.confidence_score or 0), 1),
-                'severity': 'Critical' if res.proposed_grade == 'NOT_SATISFACTORY' else ('High' if is_flagged else 'Low'),
-                'status': defects.get('resolution_status') or ('Pending Review' if is_flagged else 'Resolved'),
+                'severity': severity,
+                'status': hazard_status,
                 'engineerAssigned': proj.assigned_engineer_name or 'Unassigned',
                 'detectedAt': res.processed_at.strftime('%Y-%m-%d %H:%M') if res.processed_at else '',
                 'photoUrl': res.photo.image_ref or '',
-                'boundingBox': defects.get('bounding_box') or '',
+                'boundingBox': first_box,
+                'boundingBoxes': boxes,
                 'modelVersion': res.model_version,
             })
 

@@ -19,7 +19,7 @@ import {
 
 export const ReportsAnalytics = () => {
   const { isRTL } = useLanguage();
-  const { houses, safetyIssues, engineers, visits } = useDashboardData();
+  const { houses, safetyIssues, engineers, visits, showToast } = useDashboardData();
 
   const [reportDomain, setReportDomain] = useState('CONSTRUCTION'); // CONSTRUCTION | SAFETY | ENGINEERS
   const [dateRange, setDateRange] = useState('YTD');
@@ -58,9 +58,10 @@ export const ReportsAnalytics = () => {
         res.data,
         `ACAG_District_Progress_${districtFilter === 'ALL' ? 'Punjab' : districtFilter}.xlsx`
       );
+      showToast('District Excel report downloaded.');
     } catch (err) {
       console.error('Excel download failed:', err);
-      alert(isRTL ? 'ایکسل فائل ڈاؤن لوڈ نہیں ہو سکی' : 'Failed to download District Excel report from server.');
+      showToast(isRTL ? 'ایکسل فائل ڈاؤن لوڈ نہیں ہو سکی' : 'Failed to download District Excel report from server.', 'error');
     } finally {
       setDownloadingExcel(false);
     }
@@ -77,6 +78,7 @@ export const ReportsAnalytics = () => {
       };
       const res = await reportsApi.downloadDPR(params);
       triggerBlobDownload(res.data, `ACAG_DPR_${params.date}.pdf`);
+      showToast('Daily Progress Report (PDF) downloaded.');
     } catch (err) {
       console.warn('Server DPR fallback to client PDF:', err);
       generateDprPdf({
@@ -87,6 +89,7 @@ export const ReportsAnalytics = () => {
         date: new Date().toISOString().split('T')[0],
         scope: districtFilter === 'ALL' ? 'Punjab Province (All Divisions)' : `${districtFilter} District`,
       });
+      showToast('Daily Progress Report (PDF) generated.');
     } finally {
       setDownloadingDpr(false);
     }
@@ -101,6 +104,7 @@ export const ReportsAnalytics = () => {
       dateRange: dateRange === '7DAYS' ? 'Last 7 Days' : dateRange === '30DAYS' ? 'Last 30 Days' : dateRange === 'YTD' ? 'Year-to-Date' : 'All Time',
       districtFilter: districtFilter === 'ALL' ? 'All Punjab Districts' : districtFilter,
     });
+    showToast(`${reportDomain} summary PDF exported.`);
   };
 
   const filteredHouses = houses.filter((h) => {
@@ -139,31 +143,31 @@ export const ReportsAnalytics = () => {
     : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+    <div className="space-y-4">
+      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 text-white">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-orange-100 text-orange-800 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 uppercase tracking-wider">
               {isRTL ? 'اے سی اے جی سرکاری رپورٹس' : 'ACAG Official Analytics & Compliance'}
             </span>
           </div>
-          <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight mt-1">
+          <h1 className="text-lg font-bold text-white tracking-tight mt-1">
             {isRTL ? 'رپورٹس و اینالیٹکس سینٹر' : 'Reports & Analytics Center'}
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-emerald-100/90 mt-0.5">
             {isRTL
               ? 'ڈیٹا بیس سے براہ راست روزانہ پیشرفت رپورٹ (DPR PDF) اور ضلع وار ایکسل (.xlsx) ڈاؤن لوڈ کریں'
               : 'Generate and download Daily Progress Reports (PDF) and District-Wise Excel (.xlsx) exports directly from the Django database'}
           </p>
         </div>
 
-        <div className="flex items-center flex-wrap gap-2">
+        <div className="flex items-center flex-wrap gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsDprModalOpen(true)}
-            className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold rounded-xl transition shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 bg-[#047857] border border-white/20 hover:bg-[#047857]/80 text-white text-xs font-semibold rounded-md transition flex items-center gap-1.5 cursor-pointer"
           >
-            <Printer className="h-4 w-4 text-orange-600" />
+            <Printer className="h-3.5 w-3.5 text-emerald-100" />
             <span>{isRTL ? 'ڈی پی آر پیش نظارہ' : 'Preview DPR (PDF)'}</span>
           </button>
 
@@ -171,9 +175,9 @@ export const ReportsAnalytics = () => {
             type="button"
             onClick={handleDownloadServerDprPdf}
             disabled={downloadingDpr}
-            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="px-3 py-1.5 bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold rounded-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <Download className="h-4 w-4 text-emerald-400" />
+            <Download className="h-3.5 w-3.5 text-[#064E3B]" />
             <span>{downloadingDpr ? 'Generating...' : (isRTL ? 'ڈی پی آر پی ڈی ایف ڈاؤن لوڈ' : 'Download DPR (PDF)')}</span>
           </button>
 
@@ -181,25 +185,25 @@ export const ReportsAnalytics = () => {
             type="button"
             onClick={handleDownloadDistrictExcel}
             disabled={downloadingExcel}
-            className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="px-3 py-1.5 bg-[#15803D] hover:bg-[#166534] border border-white/20 text-white text-xs font-semibold rounded-md transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-200" />
+            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-100" />
             <span>{downloadingExcel ? 'Exporting...' : (isRTL ? 'ضلع وار ایکسل (.xlsx)' : 'District Excel (.xlsx)')}</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportDomainPdf}
-            className="px-4 py-2 bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 text-white text-xs font-extrabold rounded-xl shadow-md shadow-orange-500/25 transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-1.5 bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold rounded-md transition flex items-center gap-1.5 cursor-pointer"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-3.5 w-3.5" />
             <span>{isRTL ? 'موجودہ ٹیب پی ڈی ایف' : `Download ${reportDomain} PDF`}</span>
           </button>
         </div>
       </div>
 
       {/* Domain Navigation Tabs (Clean: Construction, Safety, Engineers only) */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-1 overflow-x-auto">
+      <div className="flex items-center gap-1.5 border-b border-[#CBD5E1] pb-1 overflow-x-auto">
         {[
           { id: 'CONSTRUCTION', label: isRTL ? 'تعمیراتی پیشرفت' : 'Construction Progress', icon: Building2 },
           { id: 'SAFETY', label: isRTL ? 'سیفٹی و تعمیل' : 'Safety & Compliance', icon: ShieldAlert },
@@ -214,13 +218,13 @@ export const ReportsAnalytics = () => {
                 setReportDomain(domain.id);
                 setSearchQuery('');
               }}
-              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-2 cursor-pointer shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-2 cursor-pointer shrink-0 ${
                 isActive
-                  ? 'bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 text-white shadow-md shadow-orange-500/20'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#064E3B] text-white'
+                  : 'bg-white border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-3.5 w-3.5" />
               <span>{domain.label}</span>
             </button>
           );
@@ -228,37 +232,37 @@ export const ReportsAnalytics = () => {
       </div>
 
       {/* Search & Filters */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="relative w-full md:w-80">
-          <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3' : 'left-3'} top-2.5`} />
+          <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isRTL ? 'ریکارڈ تلاش کریں...' : `Search in ${reportDomain.toLowerCase()}...`}
-            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800 transition`}
+            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] transition`}
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className={`absolute ${isRTL ? 'left-2.5' : 'right-2.5'} top-2 text-slate-400 hover:text-slate-600 text-xs font-bold`}
+              className={`absolute ${isRTL ? 'left-2.5' : 'right-2.5'} top-1.5 text-[#64748B] hover:text-[#0F172A] text-xs font-bold`}
             >
               ✕
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
-          <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200 text-xs">
-            <Calendar className="h-3.5 w-3.5 text-slate-400" />
-            <span className="text-[11px] font-bold text-slate-500">{isRTL ? 'مدت:' : 'Period:'}</span>
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+          <div className="flex items-center gap-1 bg-[#F8FAFC] px-2.5 py-1 rounded-md border border-[#CBD5E1] text-xs">
+            <Calendar className="h-3.5 w-3.5 text-[#64748B]" />
+            <span className="text-[11px] font-semibold text-[#64748B]">{isRTL ? 'مدت:' : 'Period:'}</span>
             {['7DAYS', '30DAYS', 'YTD', 'ALL'].map((r) => (
               <button
                 key={r}
                 onClick={() => setDateRange(r)}
-                className={`px-2 py-0.5 text-[11px] font-bold rounded-lg transition cursor-pointer ${
-                  dateRange === r ? 'bg-slate-900 text-white font-black' : 'text-slate-600 hover:bg-slate-200/60'
+                className={`px-2 py-0.5 text-[11px] font-semibold rounded transition cursor-pointer ${
+                  dateRange === r ? 'bg-[#064E3B] text-white' : 'text-[#475569] hover:bg-[#E2E8F0]'
                 }`}
               >
                 {r === '7DAYS' ? '7D' : r === '30DAYS' ? '30D' : r === 'YTD' ? 'YTD' : (isRTL ? 'تمام' : 'All')}
@@ -266,12 +270,12 @@ export const ReportsAnalytics = () => {
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-200 text-xs">
-            <Filter className="h-3.5 w-3.5 text-slate-400" />
+          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-md border border-[#CBD5E1] text-xs">
+            <Filter className="h-3.5 w-3.5 text-[#064E3B]" />
             <select
               value={districtFilter}
               onChange={(e) => setDistrictFilter(e.target.value)}
-              className="bg-transparent border-none text-xs font-bold text-slate-700 focus:ring-0 cursor-pointer p-0"
+              className="bg-transparent border-none text-xs font-semibold text-[#0F172A] focus:ring-0 cursor-pointer p-0"
             >
               <option value="ALL">{isRTL ? 'تمام اضلاع' : 'All 41 Districts'}</option>
               {districtsList.map((d) => (
@@ -285,61 +289,61 @@ export const ReportsAnalytics = () => {
       {/* DOMAIN 1: CONSTRUCTION REPORT */}
       {reportDomain === 'CONSTRUCTION' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] text-slate-400 font-bold uppercase">{isRTL ? 'کل مکانات' : 'Total Houses Mapped'}</span>
-              <div className="text-2xl font-black text-slate-900 mt-0.5">{houses.length}</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-4 bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <span className="text-[11px] text-[#64748B] font-semibold uppercase">{isRTL ? 'کل مکانات' : 'Total Houses Mapped'}</span>
+              <div className="text-2xl font-bold text-[#0F172A] mt-0.5">{houses.length}</div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] text-slate-400 font-bold uppercase">{isRTL ? 'تکمیل کی شرح' : 'Completion Rate'}</span>
-              <div className="text-2xl font-black text-emerald-700 mt-0.5">{completedRate}%</div>
+            <div className="p-4 bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <span className="text-[11px] text-[#64748B] font-semibold uppercase">{isRTL ? 'تکمیل کی شرح' : 'Completion Rate'}</span>
+              <div className="text-2xl font-bold text-[#15803D] mt-0.5">{completedRate}%</div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] text-slate-400 font-bold uppercase">{isRTL ? 'زیر تعمیر' : 'Under Construction'}</span>
-              <div className="text-2xl font-black text-blue-900 mt-0.5">
+            <div className="p-4 bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <span className="text-[11px] text-[#64748B] font-semibold uppercase">{isRTL ? 'زیر تعمیر' : 'Under Construction'}</span>
+              <div className="text-2xl font-bold text-[#1D4ED8] mt-0.5">
                 {houses.filter((h) => h.status === 'Under Construction').length}
               </div>
             </div>
-            <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] text-slate-400 font-bold uppercase">{isRTL ? 'کھلے سیفٹی مسائل والے مکانات' : 'Sites with Safety Flags'}</span>
-              <div className="text-2xl font-black text-rose-700 mt-0.5">
+            <div className="p-4 bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <span className="text-[11px] text-[#64748B] font-semibold uppercase">{isRTL ? 'کھلے سیفٹی مسائل والے مکانات' : 'Sites with Safety Flags'}</span>
+              <div className="text-2xl font-bold text-[#B91C1C] mt-0.5">
                 {houses.filter((h) => h.safetyIssuesCount > 0).length}
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+          <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
             <div className="overflow-x-auto w-full min-w-0">
               <table className="w-full text-xs min-w-[700px]">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-extrabold uppercase">
-                    <th className={`py-3 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر' : 'House ID'}</th>
-                    <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کا نام' : 'Owner Name'}</th>
-                    <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ضلع / ڈویژن' : 'District / Division'}</th>
-                    <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'قسم' : 'Project Type'}</th>
-                    <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'موجودہ مرحلہ' : 'Current Stage'}</th>
-                    <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'پیش رفت %' : 'Progress %'}</th>
-                    <th className={`py-3 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                  <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
+                    <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر' : 'House ID'}</th>
+                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کا نام' : 'Owner Name'}</th>
+                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ضلع / ڈویژن' : 'District / Division'}</th>
+                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'قسم' : 'Project Type'}</th>
+                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'موجودہ مرحلہ' : 'Current Stage'}</th>
+                    <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'پیش رفت %' : 'Progress %'}</th>
+                    <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {filteredHouses.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-400 font-bold">
+                      <td colSpan={7} className="py-8 text-center text-[#64748B] font-medium">
                         {isRTL ? 'کوئی مکان نہیں ملا۔' : 'No houses matching your filter criteria.'}
                       </td>
                     </tr>
                   ) : (
                     filteredHouses.map((h) => (
-                      <tr key={h.id} className="hover:bg-slate-50/80">
-                        <td className="py-3.5 px-5 font-mono font-black text-orange-700">{h.id}</td>
-                        <td className="py-3.5 px-4 font-bold text-slate-900">{h.ownerName}</td>
-                        <td className="py-3.5 px-4 text-slate-700">{h.district}, {h.division}</td>
-                        <td className="py-3.5 px-4 text-slate-600">{h.projectTypeLabel}</td>
-                        <td className="py-3.5 px-4 font-bold text-slate-800">{h.stage}</td>
-                        <td className="py-3.5 px-4 font-mono font-black text-emerald-700">{h.progressPct}%</td>
-                        <td className={`py-3.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-100 text-slate-800 border">
+                      <tr key={h.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
+                        <td className="py-2.5 px-5 font-mono font-bold text-[#064E3B]">{h.id}</td>
+                        <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{h.ownerName}</td>
+                        <td className="py-2.5 px-4 text-[#475569]">{h.district}, {h.division}</td>
+                        <td className="py-2.5 px-4 text-[#475569]">{h.projectTypeLabel}</td>
+                        <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{h.stage}</td>
+                        <td className="py-2.5 px-4 font-mono font-bold text-[#15803D]">{h.progressPct}%</td>
+                        <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>
+                          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#F8FAFC] text-[#334155] border border-[#CBD5E1]">
                             {h.status}
                           </span>
                         </td>
@@ -355,35 +359,35 @@ export const ReportsAnalytics = () => {
 
       {/* DOMAIN 2: SAFETY REPORT */}
       {reportDomain === 'SAFETY' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full text-xs min-w-[700px]">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-extrabold uppercase">
-                  <th className={`py-3 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'واقعہ آئی ڈی' : 'Incident ID'}</th>
-                  <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان آئی ڈی' : 'House ID'}</th>
-                  <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'خرابی کی تفصیل' : 'Issue Type'}</th>
-                  <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'شدت' : 'Severity'}</th>
-                  <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'متعلقہ انجینئر' : 'Assigned Engineer'}</th>
-                  <th className={`py-3 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
+                  <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'واقعہ آئی ڈی' : 'Incident ID'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان آئی ڈی' : 'House ID'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'خرابی کی تفصیل' : 'Issue Type'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'شدت' : 'Severity'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'متعلقہ انجینئر' : 'Assigned Engineer'}</th>
+                  <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {filteredSafety.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400 font-bold">
+                    <td colSpan={6} className="py-8 text-center text-[#64748B] font-medium">
                       {isRTL ? 'کوئی سیفٹی مسئلہ نہیں ملا۔' : 'No safety incidents recorded yet.'}
                     </td>
                   </tr>
                 ) : (
                   filteredSafety.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50/80">
-                      <td className="py-3.5 px-5 font-mono font-black text-slate-900">{s.id}</td>
-                      <td className="py-3.5 px-4 font-mono text-orange-700">{s.houseId}</td>
-                      <td className="py-3.5 px-4 font-bold text-slate-900">{s.issueType}</td>
-                      <td className="py-3.5 px-4 font-bold text-rose-700">{s.severity}</td>
-                      <td className="py-3.5 px-4 text-slate-700">{s.assignedEngineer}</td>
-                      <td className={`py-3.5 px-5 ${isRTL ? 'text-left' : 'text-right'} font-bold text-slate-800`}>{s.status}</td>
+                    <tr key={s.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
+                      <td className="py-2.5 px-5 font-mono font-bold text-[#0F172A]">{s.id}</td>
+                      <td className="py-2.5 px-4 font-mono font-semibold text-[#064E3B]">{s.houseId}</td>
+                      <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{s.issueType}</td>
+                      <td className="py-2.5 px-4 font-semibold text-[#B91C1C]">{s.severity}</td>
+                      <td className="py-2.5 px-4 text-[#475569]">{s.assignedEngineer}</td>
+                      <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'} font-semibold text-[#0F172A]`}>{s.status}</td>
                     </tr>
                   ))
                 )}
@@ -395,35 +399,35 @@ export const ReportsAnalytics = () => {
 
       {/* DOMAIN 3: ENGINEER SCORECARDS REPORT */}
       {reportDomain === 'ENGINEERS' && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full text-xs min-w-[750px]">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-extrabold uppercase">
-                  <th className={`py-3 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر کا نام' : 'Engineer Name'}</th>
-                  <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'رجسٹریشن نمبر' : 'Reg No'}</th>
-                  <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن / ضلع' : 'Division / District'}</th>
-                  <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تفویض مکانات' : 'Assigned Houses'}</th>
-                  <th className={`py-3 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل دورے' : 'Completed Visits'}</th>
-                  <th className={`py-3 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
+                  <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر کا نام' : 'Engineer Name'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'رجسٹریشن نمبر' : 'Reg No'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن / ضلع' : 'Division / District'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تفویض مکانات' : 'Assigned Houses'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل دورے' : 'Completed Visits'}</th>
+                  <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {filteredEngineers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400 font-bold">
+                    <td colSpan={6} className="py-8 text-center text-[#64748B] font-medium">
                       {isRTL ? 'کوئی انجینئر نہیں ملا۔' : 'No engineers found matching your search.'}
                     </td>
                   </tr>
                 ) : (
                   filteredEngineers.map((e) => (
-                    <tr key={e.id} className="hover:bg-slate-50/80">
-                      <td className="py-3.5 px-5 font-black text-slate-900">{e.name}</td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-600">{e.pecNo}</td>
-                      <td className="py-3.5 px-4 font-bold text-slate-800">{e.assignedDivision} {e.assignedDistrict ? `(${e.assignedDistrict})` : ''}</td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-orange-700">{e.assignedHousesCount}</td>
-                      <td className="py-3.5 px-4 font-mono font-black text-emerald-700">{e.completedVisits}</td>
-                      <td className={`py-3.5 px-5 ${isRTL ? 'text-left' : 'text-right'} font-black text-emerald-700`}>{e.status}</td>
+                    <tr key={e.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
+                      <td className="py-2.5 px-5 font-semibold text-[#0F172A]">{e.name}</td>
+                      <td className="py-2.5 px-4 font-mono font-semibold text-[#475569]">{e.pecNo}</td>
+                      <td className="py-2.5 px-4 font-semibold text-[#0F172A]">{e.assignedDivision} {e.assignedDistrict ? `(${e.assignedDistrict})` : ''}</td>
+                      <td className="py-2.5 px-4 font-mono font-semibold text-[#1D4ED8]">{e.assignedHousesCount}</td>
+                      <td className="py-2.5 px-4 font-mono font-bold text-[#15803D]">{e.completedVisits}</td>
+                      <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'} font-semibold text-[#15803D]`}>{e.status}</td>
                     </tr>
                   ))
                 )}
@@ -435,93 +439,95 @@ export const ReportsAnalytics = () => {
 
       {/* MODAL: DAILY PROGRESS REPORT (DPR) PREVIEW */}
       {isDprModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-slate-200 shadow-2xl p-6 space-y-5 animate-in fade-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#CBD5E1] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] border-b border-[#047857] text-white shrink-0">
               <div>
-                <h2 className="text-lg font-black text-slate-900">
+                <h2 className="text-base font-bold text-white">
                   {isRTL ? 'یومیہ پیشرفت رپورٹ (DPR)' : 'Daily Progress Report (DPR) — Live Database Summary'}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] text-emerald-100">
                   {new Date().toISOString().split('T')[0]} • {districtFilter === 'ALL' ? 'All Punjab' : districtFilter}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsDprModalOpen(false)}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 cursor-pointer"
+                className="p-1.5 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Clean KPI Summary (Zero Active Artisans, Zero Loan cards) */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-slate-400 font-bold uppercase text-[10px] block">{isRTL ? 'کل مکانات' : 'Total Houses'}</span>
-                <span className="text-xl font-black text-slate-900">{houses.length}</span>
+            <div className="p-5 overflow-y-auto space-y-4">
+              {/* Clean KPI Summary */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#CBD5E1]">
+                  <span className="text-[#64748B] font-semibold uppercase text-[10px] block">{isRTL ? 'کل مکانات' : 'Total Houses'}</span>
+                  <span className="text-xl font-bold text-[#0F172A]">{houses.length}</span>
+                </div>
+                <div className="p-3 rounded-md bg-[#ECFDF5] border border-[#A7F3D0]">
+                  <span className="text-[#064E3B] font-semibold uppercase text-[10px] block">{isRTL ? 'مکمل مکانات' : 'Completed'}</span>
+                  <span className="text-xl font-bold text-[#15803D]">{houses.filter((h) => h.status === 'Completed').length}</span>
+                </div>
+                <div className="p-3 rounded-md bg-[#DBEAFE]/50 border border-[#93C5FD]">
+                  <span className="text-[#1E40AF] font-semibold uppercase text-[10px] block">{isRTL ? 'فیلڈ دورے' : 'Total Visits'}</span>
+                  <span className="text-xl font-bold text-[#1D4ED8]">{visits.length}</span>
+                </div>
+                <div className="p-3 rounded-md bg-[#FEE2E2]/50 border border-[#FCA5A5]">
+                  <span className="text-[#991B1B] font-semibold uppercase text-[10px] block">{isRTL ? 'کھلے سیفٹی مسائل' : 'Open Safety'}</span>
+                  <span className="text-xl font-bold text-[#B91C1C]">{safetyIssues.filter((s) => s.status === 'Open').length}</span>
+                </div>
               </div>
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-slate-400 font-bold uppercase text-[10px] block">{isRTL ? 'مکمل مکانات' : 'Completed'}</span>
-                <span className="text-xl font-black text-emerald-700">{houses.filter((h) => h.status === 'Completed').length}</span>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-slate-400 font-bold uppercase text-[10px] block">{isRTL ? 'فیلڈ دورے' : 'Total Visits'}</span>
-                <span className="text-xl font-black text-blue-800">{visits.length}</span>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-slate-400 font-bold uppercase text-[10px] block">{isRTL ? 'کھلے سیفٹی مسائل' : 'Open Safety'}</span>
-                <span className="text-xl font-black text-rose-700">{safetyIssues.filter((s) => s.status === 'Open').length}</span>
-              </div>
-            </div>
 
-            {/* Registered Houses Snapshot */}
-            <div className="border border-slate-200 rounded-2xl overflow-hidden">
-              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 font-black text-xs text-slate-800">
-                {isRTL ? 'رجسٹرڈ مکانات کی فہرست' : 'Registered Houses Snapshot'} ({houses.length})
-              </div>
-              <div className="overflow-x-auto max-h-56">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="bg-slate-50/50 border-b border-slate-100 text-slate-500">
-                      <th className="py-2 px-3 text-left">House ID</th>
-                      <th className="py-2 px-3 text-left">Owner</th>
-                      <th className="py-2 px-3 text-left">District</th>
-                      <th className="py-2 px-3 text-left">Stage</th>
-                      <th className="py-2 px-3 text-right">Progress</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {houses.slice(0, 15).map((h) => (
-                      <tr key={h.id}>
-                        <td className="py-2 px-3 font-mono font-bold text-orange-700">{h.id}</td>
-                        <td className="py-2 px-3 font-semibold">{h.ownerName}</td>
-                        <td className="py-2 px-3 text-slate-600">{h.district}</td>
-                        <td className="py-2 px-3">{h.stage}</td>
-                        <td className="py-2 px-3 text-right font-bold">{h.progressPct}%</td>
+              {/* Registered Houses Snapshot */}
+              <div className="border border-[#CBD5E1] rounded-lg overflow-hidden">
+                <div className="px-4 py-2 bg-[#064E3B] text-white font-semibold text-xs">
+                  {isRTL ? 'رجسٹرڈ مکانات کی فہرست' : 'Registered Houses Snapshot'} ({houses.length})
+                </div>
+                <div className="overflow-x-auto max-h-56">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] text-[11px] uppercase">
+                        <th className="py-2 px-3 text-left">House ID</th>
+                        <th className="py-2 px-3 text-left">Owner</th>
+                        <th className="py-2 px-3 text-left">District</th>
+                        <th className="py-2 px-3 text-left">Stage</th>
+                        <th className="py-2 px-3 text-right">Progress</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {houses.slice(0, 15).map((h) => (
+                        <tr key={h.id} className="hover:bg-[#ECFDF5]">
+                          <td className="py-2 px-3 font-mono font-bold text-[#064E3B]">{h.id}</td>
+                          <td className="py-2 px-3 font-semibold text-[#0F172A]">{h.ownerName}</td>
+                          <td className="py-2 px-3 text-[#475569]">{h.district}</td>
+                          <td className="py-2 px-3 text-[#0F172A]">{h.stage}</td>
+                          <td className="py-2 px-3 text-right font-bold text-[#15803D]">{h.progressPct}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsDprModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
-              >
-                {isRTL ? 'بند کریں' : 'Close'}
-              </button>
-              <button
-                type="button"
-                onClick={handleDownloadServerDprPdf}
-                className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-md cursor-pointer flex items-center gap-1.5"
-              >
-                <Download className="h-4 w-4" />
-                <span>{isRTL ? 'پی ڈی ایف ڈاؤن لوڈ کریں' : 'Download Official DPR PDF'}</span>
-              </button>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setIsDprModalOpen(false)}
+                  className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  {isRTL ? 'بند کریں' : 'Close'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadServerDprPdf}
+                  className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{isRTL ? 'پی ڈی ایف ڈاؤن لوڈ کریں' : 'Download Official DPR PDF'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -56,7 +56,7 @@ const ProtectedRoute = ({ children, pageKey }) => {
           <button
             type="button"
             onClick={logout}
-            className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold cursor-pointer"
+            className="px-5 py-2.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold cursor-pointer"
           >
             Log Out
           </button>

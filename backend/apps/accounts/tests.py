@@ -114,24 +114,16 @@ class ForgotPasswordAPITestCase(TestCase):
 
 
 
-    def test_gmail_login_and_non_gmail_rejection(self):
-        # Non-gmail login rejected
+    def test_email_login_and_password_policy(self):
+        # Invalid email format rejected
         res_bad = self.client.post(
             '/auth/login/',
-            {'email': 'reset_user@yahoo.com', 'password': 'OldPassword123!'},
+            {'email': 'not-an-email', 'password': 'OldPassword123!'},
             format='json',
         )
         self.assertEqual(res_bad.status_code, status.HTTP_401_UNAUTHORIZED)
 
-        # Non-gmail forgot password rejected
-        res_fp_bad = self.client.post(
-            '/auth/forgot-password/',
-            {'email': 'reset_user@yahoo.com'},
-            format='json',
-        )
-        self.assertEqual(res_fp_bad.status_code, status.HTTP_400_BAD_REQUEST)
-
-        # Valid gmail login succeeds
+        # Valid email login succeeds
         res_ok = self.client.post(
             '/auth/login/',
             {'email': 'reset_user@gmail.com', 'password': 'OldPassword123!'},

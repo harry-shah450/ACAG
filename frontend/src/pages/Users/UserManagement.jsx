@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { usersApi } from '../../api/endpoints';
+import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
+import { Spinner } from '../../components/common/Spinner';
+import { PUNJAB_DIVISIONS } from '../../constants/acag';
 import {
   UserCog,
   Users,
@@ -10,6 +14,7 @@ import {
   Search,
   X,
   Eye,
+  EyeOff,
   Lock,
   Mail,
   Phone,
@@ -17,31 +22,34 @@ import {
   List,
   MapPin,
   Shield,
-  RefreshCw
+  RefreshCw,
+  Trash2
 } from 'lucide-react';
 
 const formatUser = (u) => {
-  const name = u.username === 'admin'
-    ? 'Muhammad Harram Admin'
-    : (u.name || (u.first_name || u.last_name ? `${u.first_name || ''} ${u.last_name || ''}`.trim() : u.username));
-  const initials = encodeURIComponent(name);
+  const fullName =
+    (u.name && u.name.trim()) ||
+    `${u.first_name || ''} ${u.last_name || ''}`.trim() ||
+    u.username;
+  const initials = encodeURIComponent(fullName);
   const role = u.role === 'ADMIN' ? 'ADMIN' : 'SUB_ADMIN';
   return {
     id: u.id,
-    name,
+    name: fullName,
     username: u.username,
     role,
-    email: u.email || 'admin@acag.punjab.gov.pk',
-    phone: u.phone || '+92 42 99001234',
-    division: u.division || 'All Punjab (Apex HQ)',
+    email: u.email || '—',
+    phone: u.phone || '—',
+    division: u.division || 'Lahore',
     district: u.district || 'Lahore',
     status: u.is_active !== false ? 'Active' : 'Inactive',
     joinedDate: u.created_at ? u.created_at.split('T')[0] : '2026-10-04',
-    avatar: `https://ui-avatars.com/api/?name=${initials}&background=4f46e5&color=fff&bold=true&rounded=true`,
+    avatar: `https://ui-avatars.com/api/?name=${initials}&background=064E3B&color=fff&bold=true&rounded=true`,
   };
 };
 
 export const UserManagement = () => {
+  const { isAdmin, user: currentUser } = useAuth();
   const { isRTL } = useLanguage();
   const { showToast } = useDashboardData();
   const [usersList, setUsersList] = useState([]);
@@ -52,7 +60,14 @@ export const UserManagement = () => {
   const [formError, setFormError] = useState('');
 
   const [isAddUserModalOpen, setIsAddUserModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [confirmDeleteUser, setConfirmDeleteUser] = useState(null);
+  const [deletingUser, setDeletingUser] = useState(false);
   const [selectedUserDetail, setSelectedUserDetail] = useState(null);
+  const [emailStatus, setEmailStatus] = useState({ checking: false, checked: false, available: true, message: '' });
+  const [usernameStatus, setUsernameStatus] = useState({ checking: false, checked: false, available: true, message: '' });
 
   const [newUserForm, setNewUserForm] = useState({
     name: '',
@@ -62,6 +77,7 @@ export const UserManagement = () => {
     phone: '',
     division: 'Lahore',
     password: '',
+    confirmPassword: '',
   });
 
   const fetchUsers = async () => {
@@ -86,6 +102,84 @@ export const UserManagement = () => {
     fetchUsers();
   }, []);
 
+  useEffect(() => {
+    if (!isAddUserModalOpen) return undefined;
+    const rawEmail = newUserForm.email.trim().toLowerCase();
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      setEmailStatus({ checking: false, checked: false, available: true, message: '' });
+      return undefined;
+    }
+
+    const localMatch = usersList.some((u) => (u.email || '').trim().toLowerCase() === rawEmail);
+    if (localMatch) {
+      setEmailStatus({ checking: false, checked: true, available: false, message: 'This email is already taken.' });
+      return undefined;
+    }
+
+    let cancelled = false;
+    setEmailStatus({ checking: true, checked: false, available: true, message: '' });
+    const timer = setTimeout(async () => {
+      try {
+        const res = await usersApi.checkAvailability({ email: rawEmail });
+        if (cancelled) return;
+        const info = res?.data?.email;
+        if (info?.checked) {
+          setEmailStatus({ checking: false, checked: true, available: info.available, message: info.message });
+        } else {
+          setEmailStatus({ checking: false, checked: false, available: true, message: '' });
+        }
+      } catch {
+        if (!cancelled) {
+          setEmailStatus({ checking: false, checked: false, available: true, message: '' });
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isAddUserModalOpen, newUserForm.email, usersList]);
+
+  useEffect(() => {
+    if (!isAddUserModalOpen) return undefined;
+    const rawUsername = newUserForm.username.trim();
+    if (rawUsername.length < 2) {
+      setUsernameStatus({ checking: false, checked: false, available: true, message: '' });
+      return undefined;
+    }
+
+    const localMatch = usersList.some((u) => (u.username || '').trim().toLowerCase() === rawUsername.toLowerCase());
+    if (localMatch) {
+      setUsernameStatus({ checking: false, checked: true, available: false, message: 'This username is already taken.' });
+      return undefined;
+    }
+
+    let cancelled = false;
+    setUsernameStatus({ checking: true, checked: false, available: true, message: '' });
+    const timer = setTimeout(async () => {
+      try {
+        const res = await usersApi.checkAvailability({ username: rawUsername });
+        if (cancelled) return;
+        const info = res?.data?.username;
+        if (info?.checked) {
+          setUsernameStatus({ checking: false, checked: true, available: info.available, message: info.message });
+        } else {
+          setUsernameStatus({ checking: false, checked: false, available: true, message: '' });
+        }
+      } catch {
+        if (!cancelled) {
+          setUsernameStatus({ checking: false, checked: false, available: true, message: '' });
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isAddUserModalOpen, newUserForm.username, usersList]);
+
   const totalUsers = usersList.length;
   const activeUsers = usersList.filter((u) => u.status === 'Active').length;
   const adminsCount = usersList.filter((u) => u.role === 'ADMIN').length;
@@ -109,19 +203,59 @@ export const UserManagement = () => {
   const handleAddUserSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
+    if (!newUserForm.username?.trim()) {
+      setFormError('Username (*) is required.');
+      return;
+    }
+    if (!usernameStatus.available) {
+      setFormError(usernameStatus.message || 'This username is already taken.');
+      return;
+    }
+    if (!newUserForm.email?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newUserForm.email.trim())) {
+      setFormError('Valid Email (*) is required.');
+      return;
+    }
+    if (!emailStatus.available) {
+      setFormError(emailStatus.message || 'This email is already taken.');
+      return;
+    }
+    if (newUserForm.phone?.trim() && !isValidPakPhone(newUserForm.phone)) {
+      setFormError(PAK_PHONE_ERROR);
+      return;
+    }
+    if (!newUserForm.password || newUserForm.password.length < 8) {
+      setFormError('Password (*) must be at least 8 characters long.');
+      return;
+    }
+    if (!/[A-Z]/.test(newUserForm.password) || !/\d/.test(newUserForm.password) || !/[^A-Za-z0-9]/.test(newUserForm.password)) {
+      setFormError('Password (*) must be at least 8 characters and include at least 1 uppercase letter, 1 digit, and 1 special character.');
+      return;
+    }
+    if (newUserForm.confirmPassword !== newUserForm.password) {
+      setFormError('Password and Confirm Password do not match.');
+      return;
+    }
     try {
+      setSubmitting(true);
+      const nameParts = (newUserForm.name || '').trim().split(/\s+/);
       const payload = {
         username: newUserForm.username.trim(),
+        first_name: nameParts[0] || '',
+        last_name: nameParts.slice(1).join(' '),
         role: newUserForm.role,
-        email: newUserForm.email.trim(),
+        email: newUserForm.email.trim().toLowerCase(),
         phone: newUserForm.phone.trim(),
         division: newUserForm.division,
-        password: newUserForm.password || 'Vigilant@123',
+        password: newUserForm.password,
       };
-      await usersApi.registerUser(payload);
+      await usersApi.createUser(payload);
       showToast(`Account created for @${payload.username} (${payload.role === 'ADMIN' ? 'Admin' : 'Sub-Admin'})`);
       await fetchUsers();
       setIsAddUserModalOpen(false);
+      setShowPassword(false);
+      setShowConfirmPassword(false);
+      setEmailStatus({ checking: false, checked: false, available: true, message: '' });
+      setUsernameStatus({ checking: false, checked: false, available: true, message: '' });
       setNewUserForm({
         name: '',
         username: '',
@@ -130,14 +264,22 @@ export const UserManagement = () => {
         phone: '',
         division: 'Lahore',
         password: '',
+        confirmPassword: '',
       });
     } catch (err) {
       const details = err?.response?.data?.details;
       const firstErr =
         details && typeof details === 'object'
-          ? Object.values(details).flat()[0]
+          ? Object.entries(details)
+              .map(([k, v]) => {
+                const msg = Array.isArray(v) ? v[0] : v;
+                return typeof msg === 'string' ? (k === 'non_field_errors' ? msg : `${k}: ${msg}`) : null;
+              })
+              .find(Boolean)
           : null;
-      setFormError(firstErr || err?.response?.data?.message || 'Failed to create user account.');
+      setFormError(firstErr || err?.response?.data?.message || err?.message || 'Failed to create user account.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -156,38 +298,53 @@ export const UserManagement = () => {
     }
   };
 
+  const handleConfirmDeleteUser = async () => {
+    if (!confirmDeleteUser) return;
+    try {
+      setDeletingUser(true);
+      await usersApi.deleteUser(confirmDeleteUser.id);
+      showToast(`Deleted Sub-Admin @${confirmDeleteUser.username}.`);
+      setConfirmDeleteUser(null);
+      await fetchUsers();
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to delete Sub-Admin account.', 'error');
+    } finally {
+      setDeletingUser(false);
+    }
+  };
+
   const getRoleBadge = (role) => {
     return role === 'ADMIN'
-      ? 'bg-purple-50 text-purple-800 border-purple-200'
-      : 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      ? 'bg-[#064E3B] text-white border-[#064E3B]'
+      : 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]';
   };
 
   const formatRoleLabel = (role) => (role === 'ADMIN' ? 'Admin' : 'Sub-Admin');
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-4">
+      {/* Executive Header Strip */}
+      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-white">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-lg font-bold text-white tracking-tight">
               User & Access Control
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-orange-100 text-orange-800">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 uppercase tracking-wider">
               Admin & Sub-Admin RBAC
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-emerald-100/90 mt-0.5">
             Create and manage Admin and Sub-Admin accounts. Sub-Admin page visibility is controlled in Settings.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={fetchUsers}
             title="Refresh Live Users"
-            className="p-2.5 rounded-2xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition shadow-2xs cursor-pointer"
+            className="p-2 rounded-md bg-[#047857] border border-white/20 text-white hover:bg-[#047857]/80 transition cursor-pointer"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -197,7 +354,7 @@ export const UserManagement = () => {
               setFormError('');
               setIsAddUserModalOpen(true);
             }}
-            className="px-4 py-2.5 rounded-2xl bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-extrabold shadow-xs flex items-center gap-2 transition cursor-pointer"
+            className="px-3.5 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Add New User Account</span>
@@ -206,62 +363,62 @@ export const UserManagement = () => {
       </div>
 
       {/* Top 4 KPI Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-purple-50 text-purple-700 border border-purple-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <Users className="h-6 w-6" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#ECFDF5] text-[#064E3B] border border-[#A7F3D0] flex items-center justify-center shrink-0">
+            <Users className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Total Accounts</span>
-            <span className="text-2xl font-black text-slate-900 block font-mono">{totalUsers} Users</span>
-            <span className="text-[10px] text-emerald-600 font-bold">{activeUsers} Active Accounts</span>
+            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Total Accounts</span>
+            <span className="text-xl font-bold text-[#0F172A] block font-mono">{totalUsers} Users</span>
+            <span className="text-[11px] text-[#15803D] font-semibold">{activeUsers} Active Accounts</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <ShieldCheck className="h-6 w-6" />
+        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#DBEAFE] text-[#1D4ED8] border border-[#93C5FD] flex items-center justify-center shrink-0">
+            <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Admins</span>
-            <span className="text-2xl font-black text-indigo-900 block font-mono">{adminsCount}</span>
-            <span className="text-[10px] text-slate-400 font-medium">Full System Access</span>
+            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Admins</span>
+            <span className="text-xl font-bold text-[#1E40AF] block font-mono">{adminsCount}</span>
+            <span className="text-[11px] text-[#64748B]">Full System Access</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <UserCog className="h-6 w-6" />
+        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#DCFCE7] text-[#15803D] border border-[#A7F3D0] flex items-center justify-center shrink-0">
+            <UserCog className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Sub-Admins</span>
-            <span className="text-2xl font-black text-emerald-800 block font-mono">{subAdminsCount}</span>
-            <span className="text-[10px] text-emerald-700 font-bold">Page-Restricted Access</span>
+            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Sub-Admins</span>
+            <span className="text-xl font-bold text-[#15803D] block font-mono">{subAdminsCount}</span>
+            <span className="text-[11px] text-[#15803D] font-semibold">Page-Restricted Access</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-2xs flex items-center gap-3.5">
-          <div className="h-12 w-12 rounded-2xl bg-blue-50 text-blue-700 border border-blue-100 flex items-center justify-center font-black shrink-0 shadow-xs">
-            <Shield className="h-6 w-6" />
+        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#FEF3C7] text-[#B45309] border border-[#FCD34D] flex items-center justify-center shrink-0">
+            <Shield className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Access Policy</span>
-            <span className="text-2xl font-black text-blue-900 block font-mono">2 Roles</span>
-            <span className="text-[10px] text-blue-700 font-bold">Admin & Sub-Admin Only</span>
+            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Access Policy</span>
+            <span className="text-xl font-bold text-[#0F172A] block font-mono">2 Roles</span>
+            <span className="text-[11px] text-[#B45309] font-semibold">Admin & Sub-Admin Only</span>
           </div>
         </div>
       </div>
 
       {/* Role Filter Tabs & Search Bar */}
-      <div className="bg-white p-3.5 rounded-3xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
-          <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-2.5`} />
+          <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name, username, email, phone..."
-            className={`w-full ${isRTL ? 'pr-10 pl-4 text-right' : 'pl-10 pr-4 text-left'} py-2 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800 font-medium transition`}
+            className={`w-full ${isRTL ? 'pr-9 pl-4 text-right' : 'pl-9 pr-4 text-left'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] transition`}
           />
         </div>
 
@@ -276,16 +433,16 @@ export const UserManagement = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveRoleFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   activeRoleFilter === tab.id
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#064E3B] text-white'
+                    : 'bg-[#F8FAFC] border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
-                    activeRoleFilter === tab.id ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                    activeRoleFilter === tab.id ? 'bg-white/20 text-white' : 'bg-[#E2E8F0] text-[#334155]'
                   }`}
                 >
                   {tab.count}
@@ -294,14 +451,14 @@ export const UserManagement = () => {
             ))}
           </div>
 
-          <div className="h-5 w-[1px] bg-slate-200 mx-1 hidden sm:block" />
+          <div className="h-5 w-[1px] bg-[#CBD5E1] mx-1 hidden sm:block" />
 
-          <div className="flex items-center bg-slate-100 p-1 rounded-2xl">
+          <div className="flex items-center bg-[#F8FAFC] border border-[#CBD5E1] p-0.5 rounded-md">
             <button
               type="button"
               onClick={() => setViewMode('GRID')}
-              className={`p-1.5 rounded-xl transition cursor-pointer ${
-                viewMode === 'GRID' ? 'bg-white text-orange-700 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
+              className={`p-1.5 rounded transition cursor-pointer ${
+                viewMode === 'GRID' ? 'bg-[#064E3B] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -309,8 +466,8 @@ export const UserManagement = () => {
             <button
               type="button"
               onClick={() => setViewMode('TABLE')}
-              className={`p-1.5 rounded-xl transition cursor-pointer ${
-                viewMode === 'TABLE' ? 'bg-white text-orange-700 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
+              className={`p-1.5 rounded transition cursor-pointer ${
+                viewMode === 'TABLE' ? 'bg-[#064E3B] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
               <List className="h-4 w-4" />
@@ -319,13 +476,20 @@ export const UserManagement = () => {
         </div>
       </div>
 
-      {/* Main List: Grid or Table View */}
-      {viewMode === 'GRID' ? (
+      {/* Main List: Loading Spinner, Grid, or Table View */}
+      {loading && usersList.length === 0 ? (
+        <div className="bg-white rounded-[8px] border border-[#CBD5E1] py-12">
+          <Spinner
+            size="md"
+            message={isRTL ? 'صارف اکاؤنٹس لوڈ ہو رہے ہیں...' : 'Loading user accounts from database...'}
+          />
+        </div>
+      ) : viewMode === 'GRID' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredUsers.map((u) => (
             <div
               key={u.id}
-              className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs hover:shadow-md transition-all space-y-4 flex flex-col justify-between"
+              className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#064E3B] transition space-y-3.5 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -333,16 +497,16 @@ export const UserManagement = () => {
                     <img
                       src={u.avatar}
                       alt={u.name}
-                      className="h-12 w-12 rounded-2xl object-cover border border-slate-100 shadow-xs"
+                      className="h-11 w-11 rounded-lg object-cover border border-[#CBD5E1]"
                     />
                     <div>
-                      <h3 className="text-sm font-black text-slate-900 leading-tight">{u.name}</h3>
-                      <span className="text-xs text-slate-400 font-medium">@{u.username}</span>
+                      <h3 className="text-sm font-bold text-[#0F172A] leading-tight">{u.name}</h3>
+                      <span className="text-xs text-[#64748B] font-medium">@{u.username}</span>
                     </div>
                   </div>
 
                   <span
-                    className={`px-2.5 py-1 rounded-xl text-[10px] font-black border uppercase tracking-wider ${getRoleBadge(
+                    className={`px-2 py-0.5 rounded text-[10px] font-semibold border uppercase tracking-wider ${getRoleBadge(
                       u.role
                     )}`}
                   >
@@ -350,25 +514,25 @@ export const UserManagement = () => {
                   </span>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <div className="mt-3 pt-3 border-t border-[#E2E8F0] space-y-1.5 text-xs">
+                  <div className="flex items-center gap-2 text-[#475569]">
+                    <MapPin className="h-3.5 w-3.5 text-[#064E3B] shrink-0" />
                     <span className="truncate">{u.division}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-[#475569]">
+                    <Mail className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
                     <span className="truncate">{u.email}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-[#475569]">
+                    <Phone className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
                     <span>{u.phone || 'No phone provided'}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <span className={`inline-flex items-center gap-1.5 text-xs font-bold ${u.status === 'Active' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                  <span className={`h-2 w-2 rounded-full ${u.status === 'Active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
+                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${u.status === 'Active' ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                  <span className={`h-2 w-2 rounded-full ${u.status === 'Active' ? 'bg-[#15803D]' : 'bg-[#B91C1C]'}`} />
                   {u.status}
                 </span>
 
@@ -376,7 +540,7 @@ export const UserManagement = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedUserDetail(u)}
-                    className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
+                    className="p-1.5 rounded-md bg-white border border-[#CBD5E1] hover:border-[#064E3B] text-[#475569] hover:text-[#064E3B] transition cursor-pointer"
                     title="View Profile Details"
                   >
                     <Eye className="h-4 w-4" />
@@ -384,77 +548,100 @@ export const UserManagement = () => {
                   <button
                     type="button"
                     onClick={() => toggleUserStatus(u)}
-                    className={`px-2.5 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition cursor-pointer ${
                       u.status === 'Active'
-                        ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5] hover:bg-red-200'
+                        : 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0] hover:bg-emerald-200'
                     }`}
                   >
                     {u.status === 'Active' ? 'Deactivate' : 'Activate'}
                   </button>
+                  {isAdmin && u.role === 'SUB_ADMIN' && u.id !== currentUser?.id && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteUser(u)}
+                      className="p-1.5 rounded-md bg-white border border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEE2E2] transition cursor-pointer"
+                      title="Delete Sub-Admin Account"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full border-collapse text-xs min-w-[700px]">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-black text-slate-600 uppercase tracking-wider">
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>User</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Role</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Contact</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Division / Territory</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Status</th>
-                  <th className="py-3.5 px-4 text-center">Actions</th>
+                <tr className="bg-[#064E3B] border-b border-[#E2E8F0] text-[11px] font-semibold text-white uppercase tracking-wider">
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>User</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Role</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Contact</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Division / Territory</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Status</th>
+                  <th className="py-2.5 px-4 text-center">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50 transition">
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-3">
-                        <img src={u.avatar} alt={u.name} className="h-8 w-8 rounded-xl object-cover" />
+                  <tr key={u.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
+                    <td className="py-2.5 px-4">
+                      <div className="flex items-center gap-2.5">
+                        <img src={u.avatar} alt={u.name} className="h-7 w-7 rounded-md object-cover border border-[#CBD5E1]" />
                         <div>
-                          <span className="font-black text-slate-900 block">{u.name}</span>
-                          <span className="text-[11px] text-slate-400">@{u.username}</span>
+                          <span className="font-semibold text-[#0F172A] block">{u.name}</span>
+                          <span className="text-[11px] text-[#64748B]">@{u.username}</span>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-2.5 px-4">
                       <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border uppercase tracking-wider ${getRoleBadge(
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border uppercase tracking-wider ${getRoleBadge(
                           u.role
                         )}`}
                       >
                         {formatRoleLabel(u.role)}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-600">
+                    <td className="py-2.5 px-4 text-[#475569]">
                       <div>{u.email}</div>
-                      <div className="text-[11px] text-slate-400">{u.phone}</div>
+                      <div className="text-[11px] text-[#64748B]">{u.phone}</div>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-700 font-medium">{u.division}</td>
-                    <td className="py-3.5 px-4">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                    <td className="py-2.5 px-4 text-[#0F172A] font-medium">{u.division}</td>
+                    <td className="py-2.5 px-4">
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold border ${
                         u.status === 'Active'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                          ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]'
+                          : 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
                       }`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${u.status === 'Active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${u.status === 'Active' ? 'bg-[#15803D]' : 'bg-[#B91C1C]'}`} />
                         {u.status}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedUserDetail(u)}
-                        className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 mr-2 transition cursor-pointer"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
+                    <td className="py-2.5 px-4 text-center">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUserDetail(u)}
+                          className="p-1.5 rounded-md bg-white border border-[#CBD5E1] hover:border-[#064E3B] text-[#475569] hover:text-[#064E3B] transition cursor-pointer"
+                          title="View Details"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        {isAdmin && u.role === 'SUB_ADMIN' && u.id !== currentUser?.id && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteUser(u)}
+                            className="p-1.5 rounded-md bg-white border border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEE2E2] transition cursor-pointer"
+                            title="Delete Sub-Admin Account"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -466,129 +653,234 @@ export const UserManagement = () => {
 
       {/* Add User Modal */}
       {isAddUserModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-4 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
-            <div className="flex justify-between items-center pb-4 border-b border-slate-100">
-              <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2 flex-1 pr-3">
-                <span>Add New User Account</span>
-                <span className="text-sm font-bold text-slate-500">(نیا صارف اکاؤنٹ شامل کریں)</span>
+        <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl border border-[#CBD5E1]">
+            <div className="flex justify-between items-center px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+              <h3 className="text-sm font-bold text-white">
+                {isRTL ? 'نیا صارف اکاؤنٹ شامل کریں' : 'Add New User Account'}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAddUserModalOpen(false)}
-                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {formError && (
-              <div className="mt-3 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 font-bold">
-                {formError}
-              </div>
-            )}
+            <form onSubmit={handleAddUserSubmit} noValidate className="p-5 overflow-y-auto space-y-3.5">
+              {formError && (
+                <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B] font-semibold">
+                  {formError}
+                </div>
+              )}
 
-            <form onSubmit={handleAddUserSubmit} className="mt-4 space-y-3.5">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                  {isRTL ? 'مکمل نام' : 'Full Name'}
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Ali Raza"
+                  value={newUserForm.name}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
+                  className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Username</span><span className="font-semibold text-slate-500 normal-case">(صارف نام)</span></label>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                    {isRTL ? 'صارف نام' : 'Username'} <span className="text-[#B91C1C]">*</span>
+                  </label>
                   <input
                     type="text"
-                    required
                     placeholder="e.g. subadmin_ali"
                     value={newUserForm.username}
                     onChange={(e) => setNewUserForm({ ...newUserForm, username: e.target.value })}
-                    className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    className={`w-full mt-1 px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
+                      usernameStatus.checked
+                        ? usernameStatus.available
+                          ? 'border-[#15803D] focus:ring-[#15803D]'
+                          : 'border-[#B91C1C] focus:ring-[#B91C1C]'
+                        : 'border-[#CBD5E1] focus:ring-[#064E3B] focus:border-[#064E3B]'
+                    }`}
                   />
+                  {usernameStatus.checking && (
+                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability...</p>
+                  )}
+                  {!usernameStatus.checking && usernameStatus.checked && (
+                    <p className={`mt-1 text-[11px] font-semibold ${usernameStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                      {usernameStatus.message}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Role</span><span className="font-semibold text-slate-500 normal-case">(کردار)</span></label>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                    {isRTL ? 'کردار' : 'Role'} <span className="text-[#B91C1C]">*</span>
+                  </label>
                   <select
                     value={newUserForm.role}
                     onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                    className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                   >
-                    <option value="ADMIN">Admin — Super Administrator (ایڈمن)</option>
-                    <option value="SUB_ADMIN">Sub-Admin (سب ایڈمن)</option>
+                    <option value="ADMIN">Admin — Super Administrator</option>
+                    <option value="SUB_ADMIN">Sub-Admin</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Email</span><span className="font-semibold text-slate-500 normal-case">(ای میل)</span></label>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                    {isRTL ? 'ای میل' : 'Email'} <span className="text-[#B91C1C]">*</span>
+                  </label>
                   <input
                     type="email"
-                    required
                     placeholder="subadmin@gmail.com"
                     value={newUserForm.email}
                     onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                    className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    className={`w-full mt-1 px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
+                      emailStatus.checked
+                        ? emailStatus.available
+                          ? 'border-[#15803D] focus:ring-[#15803D]'
+                          : 'border-[#B91C1C] focus:ring-[#B91C1C]'
+                        : 'border-[#CBD5E1] focus:ring-[#064E3B] focus:border-[#064E3B]'
+                    }`}
                   />
+                  {emailStatus.checking && (
+                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability...</p>
+                  )}
+                  {!emailStatus.checking && emailStatus.checked && (
+                    <p className={`mt-1 text-[11px] font-semibold ${emailStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                      {emailStatus.message}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Phone</span><span className="font-semibold text-slate-500 normal-case">(فون)</span></label>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                    {isRTL ? 'فون' : 'Phone'}
+                  </label>
                   <input
                     type="text"
-                    placeholder="+92 300 1234567"
+                    placeholder="+923001234567"
+                    maxLength={13}
                     value={newUserForm.phone}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, phone: e.target.value })}
-                    className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                    onChange={(e) => setNewUserForm({ ...newUserForm, phone: formatPakPhoneInput(e.target.value) })}
+                    className="w-full mt-1 px-3 py-2 text-xs font-mono bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                   />
+                  <p className="mt-1 text-[10px] text-[#64748B]">+92 followed by 10 digits</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Password</span><span className="font-semibold text-slate-500 normal-case">(پاس ورڈ)</span></label>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                    {isRTL ? 'پاس ورڈ' : 'Password'} <span className="text-[#B91C1C]">*</span>
+                  </label>
                   <div className="relative mt-1">
-                    <Lock className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5" />
                     <input
-                      type="password"
-                      required
+                      type={showPassword ? 'text' : 'password'}
                       minLength={8}
-                      placeholder="Min 8 characters"
+                      placeholder="Enter password"
                       value={newUserForm.password}
                       onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                      className="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
+                      className="w-full pl-8 pr-9 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-2 text-[#64748B] hover:text-[#064E3B] cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                    <span className={newUserForm.password.length >= 8 ? 'text-[#15803D]' : 'text-[#64748B]'}>8+ chars</span>
+                    <span className="text-[#CBD5E1]">•</span>
+                    <span className={/[A-Z]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Capital (A-Z)</span>
+                    <span className="text-[#CBD5E1]">•</span>
+                    <span className={/\d/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Digit (0-9)</span>
+                    <span className="text-[#CBD5E1]">•</span>
+                    <span className={/[^A-Za-z0-9]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Special (!@#$)</span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-black text-slate-600 uppercase"><span>Territory / Division</span><span className="font-semibold text-slate-500 normal-case">(علاقہ / ڈویژن)</span></label>
-                  <select
-                    value={newUserForm.division}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, division: e.target.value })}
-                    className="w-full mt-1 px-3.5 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-none"
-                  >
-                    <option value="All Punjab (Apex HQ)">All Punjab — Apex HQ (پورا پنجاب)</option>
-                    <option value="Lahore">Lahore Division (لاہور ڈویژن)</option>
-                    <option value="Rawalpindi">Rawalpindi Division (راولپنڈی ڈویژن)</option>
-                    <option value="Faisalabad">Faisalabad Division (فیصل آباد ڈویژن)</option>
-                    <option value="Multan">Multan Division (ملتان ڈویژن)</option>
-                    <option value="Gujranwala">Gujranwala Division (گوجرانوالہ ڈویژن)</option>
-                    <option value="Bahawalpur">Bahawalpur Division (بہاولپور ڈویژن)</option>
-                    <option value="Sargodha">Sargodha Division (سرگودھا ڈویژن)</option>
-                    <option value="Sahiwal">Sahiwal Division (ساہیوال ڈویژن)</option>
-                    <option value="DG Khan">DG Khan Division (ڈی جی خان ڈویژن)</option>
-                  </select>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                    {isRTL ? 'پاس ورڈ کی تصدیق' : 'Confirm Password'} <span className="text-[#B91C1C]">*</span>
+                  </label>
+                  <div className="relative mt-1">
+                    <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5" />
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      minLength={8}
+                      placeholder="Confirm password"
+                      value={newUserForm.confirmPassword}
+                      onChange={(e) => setNewUserForm({ ...newUserForm, confirmPassword: e.target.value })}
+                      className={`w-full pl-8 pr-9 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
+                        newUserForm.confirmPassword
+                          ? newUserForm.confirmPassword === newUserForm.password
+                            ? 'border-[#15803D] focus:ring-[#15803D]'
+                            : 'border-[#B91C1C] focus:ring-[#B91C1C]'
+                          : 'border-[#CBD5E1] focus:ring-[#064E3B] focus:border-[#064E3B]'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      className="absolute right-2.5 top-2 text-[#64748B] hover:text-[#064E3B] cursor-pointer"
+                    >
+                      {showConfirmPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  {newUserForm.confirmPassword && (
+                    <p
+                      className={`mt-1 text-[10px] font-semibold ${
+                        newUserForm.confirmPassword === newUserForm.password ? 'text-[#15803D]' : 'text-[#B91C1C]'
+                      }`}
+                    >
+                      {newUserForm.confirmPassword === newUserForm.password
+                        ? 'Passwords match.'
+                        : 'Passwords do not match.'}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="pt-4 flex justify-end gap-2 border-t border-slate-100">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
+                  {isRTL ? 'علاقہ / ڈویژن' : 'Territory / Division'} <span className="text-[#B91C1C]">*</span>
+                </label>
+                <select
+                  value={newUserForm.division}
+                  onChange={(e) => setNewUserForm({ ...newUserForm, division: e.target.value })}
+                  className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                >
+                  <option value="All Punjab (Apex HQ)">All Punjab — Apex HQ</option>
+                  {PUNJAB_DIVISIONS.map((div) => (
+                    <option key={div} value={div}>{div} Division</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pt-4 flex justify-end gap-2 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setIsAddUserModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] rounded-md cursor-pointer"
                 >
-                  Cancel (منسوخ کریں)
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#C2410C] hover:bg-[#9A3412] rounded-xl shadow-xs cursor-pointer"
+                  disabled={submitting}
+                  className="px-5 py-2 text-xs font-semibold text-white bg-[#064E3B] hover:bg-[#047857] rounded-md cursor-pointer disabled:opacity-60"
                 >
-                  Create Account (اکاؤنٹ بنائیں)
+                  {submitting ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Creating...') : (isRTL ? 'اکاؤنٹ بنائیں' : 'Create Account')}
                 </button>
               </div>
             </form>
@@ -598,56 +890,98 @@ export const UserManagement = () => {
 
       {/* User Detail Modal */}
       {selectedUserDetail && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200">
-            <div className="flex justify-between items-start pb-4 border-b border-slate-100">
+        <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-[#CBD5E1]">
+            <div className="flex justify-between items-center px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
               <div className="flex items-center gap-3">
-                <img src={selectedUserDetail.avatar} alt={selectedUserDetail.name} className="h-12 w-12 rounded-2xl object-cover" />
+                <img src={selectedUserDetail.avatar} alt={selectedUserDetail.name} className="h-9 w-9 rounded-md object-cover border border-white/25" />
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">{selectedUserDetail.name} <span className="font-semibold text-slate-500">(صارف کی تفصیل)</span></h3>
-                  <span className="text-xs text-slate-400 font-bold">@{selectedUserDetail.username}</span>
+                  <h3 className="text-sm font-bold text-white">{selectedUserDetail.name}</h3>
+                  <span className="text-[11px] text-emerald-100">@{selectedUserDetail.username}</span>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedUserDetail(null)}
-                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="py-4 space-y-3 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Assigned Role (تفویض کردہ کردار)</span>
-                <span className="font-bold text-slate-900">{formatRoleLabel(selectedUserDetail.role)}</span>
+            <div className="p-5 space-y-2.5 text-xs">
+              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
+                <span className="text-[#64748B] font-medium">Assigned Role</span>
+                <span className="font-semibold text-[#0F172A]">{formatRoleLabel(selectedUserDetail.role)}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Email Address (ای میل پتہ)</span>
-                <span className="font-bold text-slate-900">{selectedUserDetail.email}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
+                <span className="text-[#64748B] font-medium">Email Address</span>
+                <span className="font-semibold text-[#0F172A]">{selectedUserDetail.email}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Phone Number (فون نمبر)</span>
-                <span className="font-bold text-slate-900">{selectedUserDetail.phone}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
+                <span className="text-[#64748B] font-medium">Phone Number</span>
+                <span className="font-semibold text-[#0F172A]">{selectedUserDetail.phone || '—'}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Territory / Division (علاقہ / ڈویژن)</span>
-                <span className="font-bold text-slate-900">{selectedUserDetail.division}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
+                <span className="text-[#64748B] font-medium">Territory / Division</span>
+                <span className="font-semibold text-[#0F172A]">{selectedUserDetail.division}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 font-medium">Account Status (اکاؤنٹ کی حیثیت)</span>
-                <span className="font-bold text-emerald-600">{selectedUserDetail.status}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
+                <span className="text-[#64748B] font-medium">Account Status</span>
+                <span className="font-semibold text-[#15803D]">{selectedUserDetail.status}</span>
+              </div>
+
+              <div className="pt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSelectedUserDetail(null)}
+                  className="px-4 py-1.5 text-xs font-semibold text-white bg-[#064E3B] hover:bg-[#047857] rounded-md cursor-pointer"
+                >
+                  Close
+                </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
 
-            <div className="pt-2 flex justify-end">
+      {/* Delete Sub-Admin Confirmation Modal */}
+      {confirmDeleteUser && (
+        <div className="fixed inset-0 z-[110] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-[#CBD5E1]">
+            <div className="flex justify-between items-center px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+              <h3 className="text-sm font-bold text-white">Delete Sub-Admin Account</h3>
               <button
                 type="button"
-                onClick={() => setSelectedUserDetail(null)}
-                className="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+                onClick={() => setConfirmDeleteUser(null)}
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"
               >
-                Close (بند کریں)
+                <X className="h-4 w-4" />
               </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs">
+              <p className="text-[#334155] leading-relaxed">
+                Are you sure you want to permanently delete Sub-Admin{' '}
+                <strong className="text-[#0F172A]">{confirmDeleteUser.name}</strong>{' '}
+                (<span className="font-mono text-[#064E3B]">@{confirmDeleteUser.username}</span>)? This action cannot be undone.
+              </p>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteUser(null)}
+                  className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] font-semibold hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingUser}
+                  onClick={handleConfirmDeleteUser}
+                  className="px-4 py-1.5 rounded-md bg-[#B91C1C] hover:bg-red-800 text-white font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  {deletingUser ? 'Deleting...' : 'Delete Sub-Admin'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

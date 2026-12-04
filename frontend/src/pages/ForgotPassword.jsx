@@ -4,9 +4,9 @@ import { authApi } from '../api/endpoints';
 import { useLanguage } from '../context/LanguageContext';
 import { LanguageToggle } from '../components/common/LanguageToggle';
 import { Spinner } from '../components/common/Spinner';
-import { ArrowLeft, CheckCircle2, Globe, Home, KeyRound, Lock, Mail } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Globe, Home, KeyRound, Lock, Mail } from 'lucide-react';
 
-const GMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const ForgotPassword = () => {
   const { t, isRTL, language } = useLanguage();
@@ -20,6 +20,8 @@ export const ForgotPassword = () => {
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -38,7 +40,7 @@ export const ForgotPassword = () => {
   const handleRequestOtp = async (e) => {
     if (e) e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
-    if (!GMAIL_REGEX.test(cleanEmail)) {
+    if (!EMAIL_REGEX.test(cleanEmail)) {
       setError(t('gmailError'));
       return;
     }
@@ -46,7 +48,7 @@ export const ForgotPassword = () => {
     setInfo('');
     setLoading(true);
     try {
-      const res = await authApi.forgotPassword({ email: cleanEmail });
+      const res = await authApi.requestForgotPasswordOtp(cleanEmail);
       const data = res?.data || {};
       setMaskedEmail(data.email_masked || cleanEmail);
       setDevOtp(data.dev_otp || '');
@@ -69,10 +71,10 @@ export const ForgotPassword = () => {
     setInfo('');
     setLoading(true);
     try {
-      const res = await authApi.verifyOtp({
-        email: email.trim().toLowerCase(),
-        otp: otp.trim(),
-      });
+      const res = await authApi.verifyForgotPasswordOtp(
+        email.trim().toLowerCase(),
+        otp.trim()
+      );
       const token = res?.data?.reset_token;
       if (!token) {
         throw new Error('Reset token missing.');
@@ -99,7 +101,7 @@ export const ForgotPassword = () => {
     setError('');
     setLoading(true);
     try {
-      await authApi.resetPassword({
+      await authApi.resetPasswordWithToken({
         email: email.trim().toLowerCase(),
         reset_token: resetToken,
         new_password: newPassword,
@@ -114,35 +116,32 @@ export const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-slate-900 flex flex-col justify-center pt-16 pb-10 sm:py-10 sm:px-6 lg:px-8 relative overflow-hidden">
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-[#0D5C3A]/30 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-emerald-600/20 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="absolute top-6 right-6 z-20 flex items-center gap-2 bg-slate-800/90 backdrop-blur-md px-3.5 py-1.5 rounded-2xl border border-white/10 shadow-lg">
-        <Globe className="h-4 w-4 text-emerald-400" />
+    <div className="min-h-screen min-h-[100dvh] bg-[#0F172A] flex flex-col justify-center pt-16 pb-10 sm:py-10 sm:px-6 lg:px-8 relative overflow-hidden">
+      <div className="absolute top-5 right-5 z-20 flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-[#CBD5E1] shadow-sm">
+        <Globe className="h-4 w-4 text-[#064E3B]" />
         <LanguageToggle />
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0D5C3A] text-white shadow-xl shadow-emerald-950/40 border border-emerald-500/30">
-          <Home className="h-8 w-8" />
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#064E3B] text-white border border-[#047857]">
+          <Home className="h-7 w-7" />
         </div>
-        <h2 className="mt-4 text-3xl font-black tracking-tight text-white">
+        <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">
           {t('brandTitle')}
         </h2>
-        <p className="mt-1 text-xs font-extrabold tracking-widest uppercase text-emerald-300">
+        <p className="mt-1 text-xs font-semibold tracking-widest uppercase text-[#FBBF24]">
           {t('brandSubtitle')}
         </p>
       </div>
 
-      <div className="mt-6 sm:mt-8 sm:mx-auto sm:w-full sm:max-w-xl z-10 px-3 sm:px-4">
-        <div className="bg-white/95 backdrop-blur-md py-6 sm:py-8 px-4 sm:px-10 shadow-2xl rounded-3xl border border-white/20">
-          <div className="flex items-center justify-between pb-5 mb-5 border-b border-slate-100">
+      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-lg z-10 px-3 sm:px-4">
+        <div className="bg-white overflow-hidden shadow-xl rounded-xl border border-[#CBD5E1]">
+          <div className="bg-[#064E3B] px-6 py-4 text-white flex items-center justify-between border-b border-[#047857]">
             <div>
-              <h3 className="text-lg font-extrabold text-slate-900">
+              <h3 className="text-sm font-bold text-white">
                 {t('forgotPasswordTitle')}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-[11px] text-emerald-100 mt-0.5">
                 {step === 'request' && t('forgotPasswordDesc')}
                 {step === 'otp' && `${t('otpPrompt')}${maskedEmail ? ` (${maskedEmail})` : ''}`}
                 {step === 'reset' && `${t('newPassword')} & ${t('confirmPassword')}`}
@@ -151,170 +150,188 @@ export const ForgotPassword = () => {
             </div>
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0D5C3A] hover:text-emerald-700 shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#FBBF24] shrink-0"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>{t('backToLogin')}</span>
             </Link>
           </div>
 
-          {error && (
-            <div className="mb-5 rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-700 font-bold flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {info && (
-            <div className="mb-5 rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-800 font-bold space-y-1">
-              <div>{info}</div>
-              {devOtp && (
-                <div className="text-[11px] font-semibold text-emerald-700">
-                  {language === 'ur'
-                    ? `لوکل ڈیو او ٹی پی (SMTP سیٹ نہ ہونے پر): ${devOtp}`
-                    : `Local Dev OTP (console mail mode): ${devOtp}`}
-                </div>
-              )}
-            </div>
-          )}
-
-          {step === 'request' && (
-            <form onSubmit={handleRequestOtp} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  {t('gmailAddress')}
-                </label>
-                <div className="mt-1 relative rounded-xl shadow-xs">
-                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-slate-400`}>
-                    <Mail className="h-4 w-4" />
-                  </div>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
-                    placeholder="yourname@gmail.com"
-                  />
-                </div>
+          <div className="p-6 sm:p-8">
+            {error && (
+              <div className="mb-5 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B] font-semibold flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#B91C1C] shrink-0" />
+                <span>{error}</span>
               </div>
+            )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 shadow-md shadow-orange-500/25 transition disabled:opacity-50 cursor-pointer"
-              >
-                {loading ? <Spinner size="sm" /> : t('sendOtp')}
-              </button>
-            </form>
-          )}
-
-          {step === 'otp' && (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  {t('otpCode')}
-                </label>
-                <div className="mt-1 relative rounded-xl shadow-xs">
-                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-slate-400`}>
-                    <KeyRound className="h-4 w-4" />
+            {info && (
+              <div className="mb-5 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] p-3 text-xs text-[#064E3B] font-semibold space-y-1">
+                <div>{info}</div>
+                {devOtp && (
+                  <div className="text-[11px] font-medium text-[#15803D]">
+                    {language === 'ur'
+                      ? `لوکل ڈیو او ٹی پی (SMTP سیٹ نہ ہونے پر): ${devOtp}`
+                      : `Local Dev OTP (console mail mode): ${devOtp}`}
                   </div>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                    className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm tracking-widest font-bold border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
-                    placeholder="123456"
-                  />
-                </div>
+                )}
               </div>
+            )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 shadow-md shadow-orange-500/25 transition disabled:opacity-50 cursor-pointer"
-              >
-                {loading ? <Spinner size="sm" /> : t('verifyOtp')}
-              </button>
+            {step === 'request' && (
+              <form onSubmit={handleRequestOtp} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                    {t('gmailAddress')}
+                  </label>
+                  <div className="mt-1 relative">
+                    <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
+                      <Mail className="h-4 w-4" />
+                    </div>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white text-[#0F172A]`}
+                      placeholder="Enter your Email"
+                    />
+                  </div>
+                </div>
 
-              <div className="flex justify-center">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#064E3B] hover:bg-[#047857] transition disabled:opacity-50 cursor-pointer"
+                >
+                  {loading ? <Spinner size="sm" /> : t('sendOtp')}
+                </button>
+              </form>
+            )}
+
+            {step === 'otp' && (
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                    {t('otpCode')}
+                  </label>
+                  <div className="mt-1 relative">
+                    <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
+                      <KeyRound className="h-4 w-4" />
+                    </div>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                      className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm tracking-widest font-bold border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white text-[#0F172A]`}
+                      placeholder="123456"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#064E3B] hover:bg-[#047857] transition disabled:opacity-50 cursor-pointer"
+                >
+                  {loading ? <Spinner size="sm" /> : t('verifyOtp')}
+                </button>
+
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleRequestOtp()}
+                    className="text-xs font-semibold text-[#064E3B] hover:text-[#047857] hover:underline cursor-pointer"
+                  >
+                    {t('resendOtp')}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {step === 'reset' && (
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                    {t('newPassword')}
+                  </label>
+                  <div className="mt-1 relative">
+                    <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
+                      <Lock className="h-4 w-4" />
+                    </div>
+                    <input
+                      type={showNewPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className={`block w-full ${isRTL ? 'pr-10 pl-10 text-right' : 'pl-10 pr-10'} py-2.5 text-sm border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white text-[#0F172A]`}
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((prev) => !prev)}
+                      aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                      className={`absolute inset-y-0 ${isRTL ? 'left-0 pl-3' : 'right-0 pr-3'} flex items-center text-[#64748B] hover:text-[#064E3B] cursor-pointer`}
+                    >
+                      {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
+                    {t('confirmPassword')}
+                  </label>
+                  <div className="mt-1 relative">
+                    <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
+                      <Lock className="h-4 w-4" />
+                    </div>
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className={`block w-full ${isRTL ? 'pr-10 pl-10 text-right' : 'pl-10 pr-10'} py-2.5 text-sm border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white text-[#0F172A]`}
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      className={`absolute inset-y-0 ${isRTL ? 'left-0 pl-3' : 'right-0 pr-3'} flex items-center text-[#64748B] hover:text-[#064E3B] cursor-pointer`}
+                    >
+                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#064E3B] hover:bg-[#047857] transition disabled:opacity-50 cursor-pointer"
+                >
+                  {loading ? <Spinner size="sm" /> : t('savePassword')}
+                </button>
+              </form>
+            )}
+
+            {step === 'done' && (
+              <div className="text-center space-y-4 py-4">
+                <CheckCircle2 className="h-12 w-12 text-[#15803D] mx-auto" />
+                <p className="text-sm font-semibold text-[#0F172A]">{t('passwordSavedMsg')}</p>
                 <button
                   type="button"
-                  disabled={loading}
-                  onClick={() => handleRequestOtp()}
-                  className="text-xs font-bold text-[#0D5C3A] hover:text-emerald-700 hover:underline cursor-pointer"
+                  onClick={() => navigate('/login')}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#064E3B] hover:bg-[#047857] transition cursor-pointer"
                 >
-                  {t('resendOtp')}
+                  {t('signIn')}
                 </button>
               </div>
-            </form>
-          )}
-
-          {step === 'reset' && (
-            <form onSubmit={handleResetPassword} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  {t('newPassword')}
-                </label>
-                <div className="mt-1 relative rounded-xl shadow-xs">
-                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-slate-400`}>
-                    <Lock className="h-4 w-4" />
-                  </div>
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  {t('confirmPassword')}
-                </label>
-                <div className="mt-1 relative rounded-xl shadow-xs">
-                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-slate-400`}>
-                    <Lock className="h-4 w-4" />
-                  </div>
-                  <input
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#0D5C3A] focus:border-[#0D5C3A] bg-slate-50/50`}
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 shadow-md shadow-orange-500/25 transition disabled:opacity-50 cursor-pointer"
-              >
-                {loading ? <Spinner size="sm" /> : t('savePassword')}
-              </button>
-            </form>
-          )}
-
-          {step === 'done' && (
-            <div className="text-center space-y-4 py-4">
-              <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
-              <p className="text-sm font-bold text-slate-800">{t('passwordSavedMsg')}</p>
-              <button
-                type="button"
-                onClick={() => navigate('/login')}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-extrabold text-white bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 hover:from-orange-700 hover:to-amber-700 shadow-md shadow-orange-500/25 transition cursor-pointer"
-              >
-                {t('signIn')}
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        <div className="mt-6 text-center text-xs text-slate-400 font-medium">
+        <div className="mt-6 text-center text-xs text-slate-300 font-medium">
           {t('copyright')}
         </div>
       </div>

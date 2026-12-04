@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { reviewApi } from '../../api/endpoints';
+import { Spinner } from '../../components/common/Spinner';
 import { PUNJAB_DIVISIONS } from '../../constants/acag';
 import {
   ClipboardList,
@@ -53,19 +54,19 @@ export const ReviewQueue = () => {
   });
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="bg-white rounded-2xl px-5 py-4 border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div className="space-y-4">
+      {/* Executive Header Strip */}
+      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-white">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 uppercase tracking-wider">
               HITL Quality Control
             </span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-1">
+          <h1 className="text-lg font-bold text-white tracking-tight mt-1">
             {isRTL ? 'ہیومن ان دی لوپ معائنہ جائزہ قطار' : 'HITL Milestone Review Queue'}
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-emerald-100/90 mt-0.5">
             {isRTL
               ? 'فیلڈ انجینئر کے مکمل کردہ مراحل، سائٹ تصاویر اور اے آئی تجزیے کا جائزہ لیں اور حتمی فیصلہ کریں'
               : 'Inspect submitted field milestones, review uploaded photos and advisory AI checks, and issue Accept / Override / Reject decisions'}
@@ -75,7 +76,7 @@ export const ReviewQueue = () => {
         <button
           type="button"
           onClick={fetchQueue}
-          className="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0 self-start lg:self-auto"
+          className="px-3.5 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer shrink-0 self-start lg:self-auto"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>{isRTL ? 'ریفریش کریں' : 'Refresh Queue'}</span>
@@ -83,24 +84,24 @@ export const ReviewQueue = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
-          <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3' : 'left-3'} top-2.5`} />
+          <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2.5`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isRTL ? 'مکان، مالک، مرحلہ تلاش کریں...' : 'Search case ID, owner, district, milestone...'}
-            className={`w-full ${isRTL ? 'pr-9 pl-3 text-right' : 'pl-9 pr-3'} py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600`}
+            className={`w-full ${isRTL ? 'pr-9 pl-3 text-right' : 'pl-9 pr-3'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A]`}
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <MapPin className="h-4 w-4 text-emerald-600 shrink-0" />
+          <MapPin className="h-4 w-4 text-[#064E3B] shrink-0" />
           <select
             value={division}
             onChange={(e) => setDivision(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+            className="px-3 py-1.5 rounded-md border border-[#CBD5E1] text-xs font-semibold bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#064E3B] cursor-pointer"
           >
             <option value="">{isRTL ? 'تمام ڈویژنز (پنجاب)' : 'All 10 Punjab Divisions'}</option>
             {PUNJAB_DIVISIONS.map((d) => (
@@ -111,20 +112,22 @@ export const ReviewQueue = () => {
       </div>
 
       {/* Queue Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-xs font-bold text-slate-400">
-            {isRTL ? 'جائزہ قطار لوڈ ہو رہی ہے...' : 'Loading review queue from database...'}
-          </div>
+          <Spinner
+            size="md"
+            message={isRTL ? 'جائزہ قطار لوڈ ہو رہی ہے...' : 'Loading review queue from database...'}
+            className="py-12"
+          />
         ) : filteredQueue.length === 0 ? (
           <div className="p-12 text-center space-y-2">
-            <div className="h-12 w-12 rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+            <div className="h-10 w-10 rounded-md bg-[#DCFCE7] text-[#15803D] flex items-center justify-center mx-auto">
+              <CheckCircle2 className="h-5 w-5" />
             </div>
-            <h3 className="text-sm font-black text-slate-800">
+            <h3 className="text-sm font-bold text-[#0F172A]">
               {isRTL ? 'کوئی مرحلہ جائزے کے لیے زیر التواء نہیں' : 'No Milestones Pending Review'}
             </h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
+            <p className="text-xs text-[#64748B] max-w-md mx-auto">
               {isRTL
                 ? 'جب فیلڈ انجینئر موبائل ایپ سے کوئی مرحلہ مکمل کرے گا تو وہ یہاں خودکار طریقے سے نظر آئے گا۔'
                 : 'Completed milestones submitted by field engineers with site photos appear here in FIFO order for HITL review.'}
@@ -134,41 +137,41 @@ export const ReviewQueue = () => {
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full text-xs min-w-[760px]">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/80 text-slate-500 font-extrabold uppercase tracking-wider">
-                  <th className={`py-3.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان آئی ڈی' : 'House ID'}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک / ضلع' : 'Owner & District'}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل مرحلہ' : 'Milestone'}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'فیلڈ انجینئر' : 'Field Engineer'}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'اے آئی تجزیہ (مشاورتی)' : 'AI Advisory'}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تاریخ جمع' : 'Submitted'}</th>
-                  <th className={`py-3.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائی' : 'Action'}</th>
+                <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
+                  <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان آئی ڈی' : 'House ID'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک / ضلع' : 'Owner & District'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکمل مرحلہ' : 'Milestone'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'فیلڈ انجینئر' : 'Field Engineer'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'اے آئی تجزیہ (مشاورتی)' : 'AI Advisory'}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تاریخ جمع' : 'Submitted'}</th>
+                  <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائی' : 'Action'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {filteredQueue.map((item, idx) => (
                   <tr
                     key={`${item.project_id}-${item.milestone_no}-${idx}`}
                     onClick={() => navigate(`/review/${item.project_id}/${item.milestone_no}`)}
-                    className="hover:bg-emerald-50/40 cursor-pointer transition group"
+                    className="h-[40px] hover:bg-[#ECFDF5] cursor-pointer transition group"
                   >
-                    <td className="py-4 px-5 font-mono font-black text-emerald-900">
+                    <td className="py-2.5 px-5 font-mono font-bold text-[#064E3B]">
                       {item.case_id}
                     </td>
-                    <td className="py-4 px-4">
-                      <div className="font-extrabold text-slate-900">{item.owner_name}</div>
-                      <div className="text-[10px] text-slate-500">{item.district}, {item.division}</div>
+                    <td className="py-2.5 px-4">
+                      <div className="font-semibold text-[#0F172A]">{item.owner_name}</div>
+                      <div className="text-[11px] text-[#64748B]">{item.district}, {item.division}</div>
                     </td>
-                    <td className="py-4 px-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-800 border border-amber-200">
+                    <td className="py-2.5 px-4">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]">
                         M{item.milestone_no}: {item.milestone_name}
                       </span>
                     </td>
-                    <td className="py-4 px-4 font-bold text-slate-700">
+                    <td className="py-2.5 px-4 font-semibold text-[#334155]">
                       {item.engineer_name || 'Field Engineer'}
                     </td>
-                    <td className="py-4 px-4">
+                    <td className="py-2.5 px-4">
                       {item.ai_proposed_grade ? (
-                        <div className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                        <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E40AF] bg-[#DBEAFE] px-2 py-0.5 rounded border border-[#93C5FD]">
                           <Cpu className="h-3 w-3" />
                           <span>{item.ai_proposed_grade}</span>
                           {item.ai_confidence !== null && item.ai_confidence !== undefined && (
@@ -176,22 +179,22 @@ export const ReviewQueue = () => {
                           )}
                         </div>
                       ) : (
-                        <span className="text-[11px] font-semibold text-slate-400">
+                        <span className="text-[11px] font-medium text-[#64748B]">
                           {isRTL ? 'اے آئی زیر التواء' : 'Pending AI Analysis'}
                         </span>
                       )}
                     </td>
-                    <td className="py-4 px-4 text-slate-500 font-mono">
+                    <td className="py-2.5 px-4 text-[#64748B] font-mono">
                       {item.submitted_date ? new Date(item.submitted_date).toLocaleDateString() : '—'}
                     </td>
-                    <td className={`py-4 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>
+                    <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/review/${item.project_id}/${item.milestone_no}`);
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-2xs transition cursor-pointer inline-flex items-center gap-1"
+                        className="px-3 py-1 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white font-semibold text-xs transition cursor-pointer inline-flex items-center gap-1"
                       >
                         <ClipboardList className="h-3.5 w-3.5" />
                         <span>{isRTL ? 'معائنہ کریں' : 'Inspect'}</span>

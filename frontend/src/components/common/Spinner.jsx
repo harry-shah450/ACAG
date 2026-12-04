@@ -10,8 +10,8 @@ export const Spinner = ({ size = 'md', className = '', message }) => {
 
   return (
     <div className={`flex flex-col items-center justify-center p-6 ${className}`}>
-      <Loader2 className={`animate-spin text-brand-600 ${sizeMap[size] || sizeMap.md}`} />
-      {message && <p className="mt-2 text-xs font-medium text-slate-500">{message}</p>}
+      <Loader2 className={`animate-spin text-[#064E3B] ${sizeMap[size] || sizeMap.md}`} />
+      {message && <p className="mt-2 text-xs font-semibold text-[#475569]">{message}</p>}
     </div>
   );
 };

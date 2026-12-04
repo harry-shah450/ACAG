@@ -24,60 +24,121 @@ const CompactAITab = ({
   subtitle,
   badge,
   icon: Icon,
-  iconClass,
+  iconBoxClass,
   badgeClass,
-  accentClass,
   isRTL,
   children,
 }) => (
   <div
-    className={`rounded-xl overflow-hidden border bg-white transition-all duration-150 ${
+    className={`rounded-[8px] overflow-hidden border bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-150 ${
       isOpen
-        ? 'border-slate-300/90 shadow-xs'
-        : 'border-slate-200/80 shadow-2xs hover:border-slate-300/80'
+        ? 'border-[#064E3B] shadow-sm'
+        : 'border-[#CBD5E1] hover:border-[#064E3B]'
     }`}
   >
     <button
       type="button"
       onClick={() => onToggle(id)}
       aria-expanded={isOpen}
-      className={`w-full px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3 bg-white hover:bg-slate-50/70 transition-colors duration-150 cursor-pointer border-l-[3px] ${accentClass} ${
-        isRTL ? 'text-right border-l-0 border-r-[3px]' : 'text-left'
+      className={`w-full px-3.5 py-2 min-h-[48px] flex items-center justify-between gap-2.5 bg-white hover:bg-[#ECFDF5]/40 transition-colors duration-150 cursor-pointer ${
+        isRTL ? 'text-right' : 'text-left'
       }`}
     >
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-        <span className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${iconClass}`}>
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <span className={`h-7 w-7 rounded-md flex items-center justify-center shrink-0 text-white ${iconBoxClass}`}>
           <Icon className="h-3.5 w-3.5" />
         </span>
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 truncate min-w-0">
-          {title}
-        </h2>
-        {subtitle && (
-          <span className="hidden lg:inline text-xs text-slate-400 font-normal truncate">
-            — {subtitle}
-          </span>
-        )}
+        <div className="min-w-0 flex-1">
+          <div className="text-[13.5px] font-semibold tracking-tight text-[#0F172A] leading-snug">
+            {title}
+          </div>
+          {subtitle && (
+            <div className="text-[11.5px] text-[#64748B] font-normal leading-snug">
+              {subtitle}
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         {badge && (
-          <span className={`hidden sm:inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap ${badgeClass}`}>
+          <span className={`hidden sm:inline-block px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${badgeClass}`}>
             <span className="ltr-isolate">{badge}</span>
           </span>
         )}
         <ChevronDown
-          className={`h-4 w-4 text-slate-400 transition-transform duration-150 ${
-            isOpen ? 'rotate-180 text-slate-700' : ''
+          className={`h-4 w-4 text-[#64748B] transition-transform duration-150 ${
+            isOpen ? 'rotate-180 text-[#064E3B]' : ''
           }`}
         />
       </div>
     </button>
 
     {isOpen && (
-      <div className="p-4 sm:p-5 bg-slate-50/35 border-t border-slate-100">{children}</div>
+      <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0]">{children}</div>
     )}
   </div>
 );
+
+const AI_HAZARD_LABELS = [
+  'Crack',
+  'Spallation',
+  'Missing safety helmet / PPE (Advisory)',
+  'Stage Mismatch Flag',
+  'Blurry Site Photo',
+  'Dark / Covered Lens Photo',
+  'Duplicate Photo Alert',
+  'Non-Construction Photo',
+];
+
+const parseNormalizedBoxes = (hazard) => {
+  if (!hazard) return [];
+  const rawList = [];
+  if (Array.isArray(hazard.boundingBoxes) && hazard.boundingBoxes.length > 0) {
+    rawList.push(...hazard.boundingBoxes);
+  } else if (hazard.boundingBox) {
+    rawList.push(hazard.boundingBox);
+  }
+
+  return rawList
+    .map((item) => {
+      let coords = item;
+      let label = hazard.hazardName || '';
+      let confidence = hazard.confidencePct;
+
+      if (typeof coords === 'string') {
+        try {
+          coords = JSON.parse(coords);
+        } catch {
+          coords = coords.split(',').map((s) => Number(s.trim()));
+        }
+      }
+
+      if (Array.isArray(coords) && coords.length >= 4) {
+        const [x, y, w, h] = coords.map(Number);
+        if ([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0) {
+          return { x, y, w, h, label, confidence };
+        }
+      } else if (coords && typeof coords === 'object') {
+        const x = Number(coords.x);
+        const y = Number(coords.y);
+        const w = Number(coords.w !== undefined ? coords.w : coords.width);
+        const h = Number(coords.h !== undefined ? coords.h : coords.height);
+        if ([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0) {
+          return {
+            x,
+            y,
+            w,
+            h,
+            label: coords.label || label,
+            confidence: coords.confidence !== undefined && coords.confidence !== null ? coords.confidence : confidence,
+          };
+        }
+      }
+      return null;
+    })
+    .filter(Boolean);
+};
 
 export const AIHazardDetection = () => {
   const { isRTL } = useLanguage();
@@ -85,6 +146,7 @@ export const AIHazardDetection = () => {
 
   const [selectedHazard, setSelectedHazard] = useState(null);
   const [activeFilter, setActiveFilter] = useState('ALL');
+  const [labelFilter, setLabelFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [openSections, setOpenSections] = useState({ metrics: true, gallery: true });
 
@@ -108,6 +170,9 @@ export const AIHazardDetection = () => {
     if (activeFilter === 'PENDING' && h.status !== 'Pending Review') return false;
     if (activeFilter === 'RESOLVED' && h.status !== 'Resolved') return false;
     if (activeFilter === 'CRITICAL' && h.severity !== 'Critical') return false;
+    if (labelFilter !== 'ALL' && !String(h.hazardName || '').toLowerCase().includes(labelFilter.toLowerCase())) {
+      return false;
+    }
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -123,19 +188,19 @@ export const AIHazardDetection = () => {
 
   return (
     <div className="space-y-3.5">
-      {/* Header */}
-      <div className="bg-white rounded-2xl px-5 py-4 border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      {/* Executive Header Strip */}
+      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-white">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-800 border border-purple-200/80 flex items-center gap-1 uppercase tracking-wider">
-              <Sparkles className="h-3 w-3 text-purple-600" />
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 flex items-center gap-1 uppercase tracking-wider">
+              <Sparkles className="h-3 w-3 text-[#FBBF24]" />
               <span>{isRTL ? 'اے آئی مشاورتی وژن انجن' : 'Advisory AI Vision Audit'}</span>
             </span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-1">
+          <h1 className="text-lg font-bold text-white tracking-tight mt-1">
             {isRTL ? 'اے آئی ویژن اور خطرات کی شناخت' : 'AI Vision & Hazard Detection'}
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-emerald-100/90 mt-0.5">
             {isRTL
               ? 'سائٹ کی تصاویر سے حفاظتی خلاف ورزیوں اور تعمیراتی نقائص کا ڈیٹا بیس جائزہ'
               : 'Database-backed inspection photo analysis for safety non-compliance and structural quality anomalies (advisory only)'}
@@ -146,9 +211,9 @@ export const AIHazardDetection = () => {
           <button
             type="button"
             onClick={toggleAllSections}
-            className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 rounded-md bg-[#047857] hover:bg-[#047857]/80 text-white border border-white/20 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <ChevronsUpDown className="h-3.5 w-3.5 text-slate-500" />
+            <ChevronsUpDown className="h-3.5 w-3.5 text-emerald-100" />
             <span>
               {anySectionOpen
                 ? isRTL ? 'سب چھپائیں' : 'Collapse All'
@@ -156,8 +221,8 @@ export const AIHazardDetection = () => {
             </span>
           </button>
 
-          <span className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap">
-            <Cpu className="h-3.5 w-3.5 text-purple-600" />
+          <span className="px-3 py-1.5 rounded-md bg-white text-[#064E3B] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap">
+            <Cpu className="h-3.5 w-3.5 text-[#064E3B]" />
             <span>{totalHazardsDetected} {isRTL ? 'ریکارڈز' : 'DB Records'}</span>
           </span>
         </div>
@@ -169,78 +234,77 @@ export const AIHazardDetection = () => {
         isOpen={!!openSections.metrics}
         onToggle={toggleSection}
         icon={BarChart3}
-        accentClass="border-l-purple-500"
-        iconClass="bg-purple-50 text-purple-700"
-        badgeClass="bg-purple-50 text-purple-800 border border-purple-200/70"
+        iconBoxClass="bg-[#1D4ED8]"
+        badgeClass="bg-[#DBEAFE] text-[#1E40AF] border border-[#93C5FD]"
         title={isRTL ? 'اے آئی تجزیاتی اعداد و شمار' : 'AI Vision Audit Overview'}
         subtitle={isRTL ? 'تصاویر کا جائزہ، اہم خطرات اور زیر التواء' : 'Audited photos, critical flags & review queue'}
         badge={`${totalImagesAnalyzed} ${isRTL ? 'تصاویر' : 'Audited'}`}
         isRTL={isRTL}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-purple-200 transition flex items-center gap-3.5">
-            <div className="h-12 min-w-[4rem] px-2.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200/80 flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] hover:border-[#1D4ED8] transition flex items-center gap-3.5">
+            <div className="h-11 min-w-[3.5rem] px-2.5 rounded-md bg-[#DBEAFE] text-[#1E40AF] border border-[#93C5FD] flex items-center justify-center shrink-0">
               <span className="text-base font-bold leading-none ltr-isolate">{totalImagesAnalyzed}</span>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10.5px] font-semibold text-[#64748B] uppercase tracking-wider block">
                 {isRTL ? 'جانچ شدہ تصاویر' : 'Photos Audited'}
               </span>
-              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+              <span className="text-sm font-bold text-[#0F172A] block mt-0.5">
                 {isRTL ? 'سائٹ کی تصاویر' : 'Site Captures'}
               </span>
-              <span className="text-[11px] text-purple-700 font-medium block mt-0.5">
+              <span className="text-[11px] text-[#1D4ED8] font-medium block mt-0.5">
                 {isRTL ? 'ڈیٹا بیس میں محفوظ' : 'Geo-tagged & Stored'}
               </span>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-rose-200 transition flex items-center gap-3.5">
-            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200/80 flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] hover:border-[#B91C1C] transition flex items-center gap-3.5">
+            <div className="h-11 min-w-[3rem] px-2.5 rounded-md bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] flex items-center justify-center shrink-0">
               <span className="text-lg font-bold leading-none ltr-isolate">{criticalHazards}</span>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10.5px] font-semibold text-[#64748B] uppercase tracking-wider block">
                 {isRTL ? 'اہم خطرات' : 'Critical Detections'}
               </span>
-              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+              <span className="text-sm font-bold text-[#0F172A] block mt-0.5">
                 {isRTL ? 'فوری توجہ' : 'Flagged Hazards'}
               </span>
-              <span className="text-[11px] text-rose-600 font-medium block mt-0.5">
+              <span className="text-[11px] text-[#B91C1C] font-medium block mt-0.5">
                 {isRTL ? 'معائنہ کی نشاندہی' : 'Automated Quality Flags'}
               </span>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-amber-200 transition flex items-center gap-3.5">
-            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] hover:border-[#B45309] transition flex items-center gap-3.5">
+            <div className="h-11 min-w-[3rem] px-2.5 rounded-md bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D] flex items-center justify-center shrink-0">
               <span className="text-lg font-bold leading-none ltr-isolate">{pendingHazards}</span>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10.5px] font-semibold text-[#64748B] uppercase tracking-wider block">
                 {isRTL ? 'زیر جائزہ سائٹس' : 'Pending Review'}
               </span>
-              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+              <span className="text-sm font-bold text-[#0F172A] block mt-0.5">
                 {isRTL ? 'سائٹس باقی' : 'Items in Queue'}
               </span>
-              <span className="text-[11px] text-amber-700 font-medium block mt-0.5">
+              <span className="text-[11px] text-[#B45309] font-medium block mt-0.5">
                 {isRTL ? 'انجینئر کی منظوری درکار' : 'Awaiting Officer Clearance'}
               </span>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-emerald-200 transition flex items-center gap-3.5">
-            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] hover:border-[#15803D] transition flex items-center gap-3.5">
+            <div className="h-11 min-w-[3rem] px-2.5 rounded-md bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0] flex items-center justify-center shrink-0">
               <span className="text-lg font-bold leading-none ltr-isolate">{resolvedHazards}</span>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10.5px] font-semibold text-[#64748B] uppercase tracking-wider block">
                 {isRTL ? 'حل شدہ خطرات' : 'Resolved & Cleared'}
               </span>
-              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+              <span className="text-sm font-bold text-[#0F172A] block mt-0.5">
                 {isRTL ? 'تصدیق شدہ کیسز' : 'Verified Cleared'}
               </span>
-              <span className="text-[11px] text-emerald-700 font-medium block mt-0.5">
+              <span className="text-[11px] text-[#15803D] font-medium block mt-0.5">
                 {isRTL ? 'تصدیق شدہ' : 'Closed in System'}
               </span>
             </div>
@@ -254,25 +318,39 @@ export const AIHazardDetection = () => {
         isOpen={!!openSections.gallery}
         onToggle={toggleSection}
         icon={Cpu}
-        accentClass="border-l-amber-500"
-        iconClass="bg-amber-50 text-amber-700"
-        badgeClass="bg-slate-100 text-slate-700 border border-slate-200/80"
+        iconBoxClass="bg-[#064E3B]"
+        badgeClass="bg-[#ECFDF5] text-[#064E3B] border border-[#A7F3D0]"
         title={isRTL ? 'شناخت شدہ خطرات کی گیلری' : 'Detected Hazards Visual Gallery'}
         subtitle={isRTL ? 'تلاش، فلٹر اور ثبوت کا معائنہ' : 'Search detections & inspect uploaded evidence'}
         badge={`${filteredHazards.length} ${isRTL ? 'نتائج' : 'Items'}`}
         isRTL={isRTL}
       >
         <div className="space-y-4">
-          <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative w-full sm:w-80">
-              <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-2.5`} />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isRTL ? 'خطرہ، مکان آئی ڈی یا انجینئر تلاش کریں...' : 'Search hazard name, house ID, engineer...'}
-                className={`w-full ${isRTL ? 'pr-10 pl-4 text-right' : 'pl-10 pr-4'} py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-500/15 focus:border-purple-400 text-slate-800 font-medium transition`}
-              />
+          <div className="bg-white p-3 rounded-[8px] border border-[#CBD5E1] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+              <div className="relative w-full sm:w-72">
+                <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2`} />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={isRTL ? 'خطرہ، مکان آئی ڈی یا انجینئر تلاش کریں...' : 'Search hazard name, house ID, engineer...'}
+                  className={`w-full ${isRTL ? 'pr-9 pl-4 text-right' : 'pl-9 pr-4'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] transition`}
+                />
+              </div>
+
+              <select
+                value={labelFilter}
+                onChange={(e) => setLabelFilter(e.target.value)}
+                className="px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B]"
+              >
+                <option value="ALL">{isRTL ? 'تمام AI لیبلز' : 'All AI Labels'}</option>
+                {AI_HAZARD_LABELS.map((lbl) => (
+                  <option key={lbl} value={lbl}>
+                    {lbl}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
@@ -286,10 +364,10 @@ export const AIHazardDetection = () => {
                   key={f.id}
                   type="button"
                   onClick={() => setActiveFilter(f.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer whitespace-nowrap ${
                     activeFilter === f.id
-                      ? 'bg-slate-800 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-[#F8FAFC] border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
                   }`}
                 >
                   {f.label}
@@ -299,12 +377,12 @@ export const AIHazardDetection = () => {
           </div>
 
           {filteredHazards.length === 0 ? (
-            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200/80 space-y-2">
-              <Camera className="h-8 w-8 text-slate-300 mx-auto" />
-              <h3 className="text-sm font-black text-slate-800">
+            <div className="bg-white rounded-[8px] p-12 text-center border border-[#CBD5E1] space-y-2">
+              <Camera className="h-8 w-8 text-[#94A3B8] mx-auto" />
+              <h3 className="text-sm font-bold text-[#0F172A]">
                 {isRTL ? 'ابھی تک کوئی اے آئی خطرہ ریکارڈ نہیں ہوا' : 'No AI Hazard Detections Yet'}
               </h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
+              <p className="text-xs text-[#64748B] max-w-md mx-auto">
                 {isRTL
                   ? 'موبائل ایپ سے سائٹ کی تصاویر اپ لوڈ ہونے کے بعد اے آئی ماڈل کی نشاندہی یہاں نظر آئے گی۔'
                   : 'Real hazard analysis results will appear here automatically once inspection photos are uploaded and processed.'}
@@ -315,12 +393,12 @@ export const AIHazardDetection = () => {
               {filteredHazards.map((hazard) => (
                 <div
                   key={hazard.id}
-                  className={`bg-white rounded-2xl p-4 border shadow-2xs space-y-3.5 hover:shadow-sm transition duration-150 flex flex-col justify-between ${
-                    hazard.status === 'Pending Review' ? 'border-rose-200 ring-1 ring-rose-100' : 'border-slate-200/80'
+                  className={`bg-white rounded-[8px] p-4 border shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3 hover:border-[#064E3B] transition duration-150 flex flex-col justify-between ${
+                    hazard.status === 'Pending Review' ? 'border-[#FCA5A5]' : 'border-[#CBD5E1]'
                   }`}
                 >
                   <div>
-                    <div className="relative h-48 sm:h-56 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 flex items-center justify-center">
+                    <div className="relative h-48 sm:h-52 rounded-md overflow-hidden border border-[#CBD5E1] bg-slate-900 flex items-center justify-center">
                       {hazard.photoUrl ? (
                         <img
                           src={hazard.photoUrl}
@@ -334,44 +412,46 @@ export const AIHazardDetection = () => {
                         </div>
                       )}
 
-                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                        <span className="text-[10.5px] font-bold bg-slate-900/80 backdrop-blur-md text-white px-2.5 py-1 rounded-lg ltr-isolate">
+                      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+                        <span className="text-[10.5px] font-bold bg-[#0F172A]/90 text-white px-2 py-0.5 rounded ltr-isolate">
                           {hazard.id} • {hazard.houseId}
                         </span>
                         <span
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold backdrop-blur-md ${
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             hazard.severity === 'Critical'
-                              ? 'bg-rose-600/90 text-white'
-                              : 'bg-amber-600/90 text-white'
+                              ? 'bg-[#B91C1C] text-white'
+                              : hazard.severity === 'High'
+                              ? 'bg-[#B45309] text-white'
+                              : 'bg-[#1D4ED8] text-white'
                           }`}
                         >
                           {hazard.severity}
                         </span>
                       </div>
 
-                      <div className="absolute bottom-3 left-3 right-3 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-lg text-white flex items-center justify-between text-xs font-semibold">
+                      <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-[#0F172A]/90 px-3 py-1.5 rounded text-white flex items-center justify-between text-xs font-semibold">
                         <div className="flex items-center gap-1.5">
-                          <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                          <Sparkles className="h-3.5 w-3.5 text-[#FBBF24]" />
                           <span>{isRTL ? 'ماڈل اعتماد:' : 'Confidence:'}</span>
                         </div>
-                        <span className="text-emerald-400 font-bold ltr-isolate">{hazard.confidencePct}%</span>
+                        <span className="text-[#4ADE80] font-bold ltr-isolate">{hazard.confidencePct}%</span>
                       </div>
                     </div>
 
-                    <div className="space-y-2.5 mt-3.5">
+                    <div className="space-y-2 mt-3">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-bold text-slate-900">{hazard.hazardName}</h3>
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
-                            <MapPin className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                          <h3 className="text-sm font-bold text-[#0F172A]">{hazard.hazardName}</h3>
+                          <div className="flex items-center gap-1 text-[11px] text-[#475569] mt-0.5">
+                            <MapPin className="h-3.5 w-3.5 text-[#B91C1C] shrink-0" />
                             <span>{hazard.houseId}</span>
                           </div>
                         </div>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${
                             hazard.status === 'Resolved'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-rose-50 text-rose-800 border-rose-200'
+                              ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]'
+                              : 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
                           }`}
                         >
                           {hazard.status}
@@ -379,23 +459,23 @@ export const AIHazardDetection = () => {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                          <span className="text-[10px] text-slate-400 font-bold block">{isRTL ? 'متعلقہ افسر' : 'Assigned Officer'}</span>
-                          <span className="font-bold text-slate-800 truncate block">{hazard.engineerAssigned}</span>
+                        <div className="p-2 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                          <span className="text-[10px] text-[#64748B] font-semibold block">{isRTL ? 'متعلقہ افسر' : 'Assigned Officer'}</span>
+                          <span className="font-semibold text-[#0F172A] truncate block">{hazard.engineerAssigned}</span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                          <span className="text-[10px] text-slate-400 font-bold block">{isRTL ? 'وقت' : 'Detected At'}</span>
-                          <span className="font-bold text-slate-800 block ltr-isolate">{hazard.detectedAt}</span>
+                        <div className="p-2 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
+                          <span className="text-[10px] text-[#64748B] font-semibold block">{isRTL ? 'وقت' : 'Detected At'}</span>
+                          <span className="font-semibold text-[#0F172A] block ltr-isolate">{hazard.detectedAt}</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#E2E8F0]">
                     <button
                       type="button"
                       onClick={() => setSelectedHazard(hazard)}
-                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5"
+                      className="px-3.5 py-1.5 bg-white border border-[#CBD5E1] hover:border-[#064E3B] text-[#0F172A] text-xs font-semibold rounded-md transition cursor-pointer flex items-center gap-1.5"
                     >
                       <Maximize2 className="h-3.5 w-3.5" />
                       <span>{isRTL ? 'تفصیل' : 'Inspect'}</span>
@@ -405,14 +485,14 @@ export const AIHazardDetection = () => {
                       <button
                         type="button"
                         onClick={() => resolveAiHazard(hazard.id)}
-                        className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="flex-1 py-1.5 bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold rounded-md transition flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <Check className="h-4 w-4" />
+                        <Check className="h-3.5 w-3.5" />
                         <span>{isRTL ? 'حل شدہ قرار دیں' : 'Mark Resolved'}</span>
                       </button>
                     ) : (
-                      <div className="flex-1 py-2 bg-emerald-50 text-emerald-800 text-center text-xs font-bold rounded-xl border border-emerald-200 flex items-center justify-center gap-1.5">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <div className="flex-1 py-1.5 bg-[#DCFCE7] text-[#166534] text-center text-xs font-semibold rounded-md border border-[#A7F3D0] flex items-center justify-center gap-1.5">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D]" />
                         <span>{isRTL ? 'حل شدہ' : 'Cleared'}</span>
                       </div>
                     )}
@@ -424,59 +504,118 @@ export const AIHazardDetection = () => {
         </div>
       </CompactAITab>
 
-      {selectedHazard && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex-1 pr-3">
-                <h3 className="text-base font-black text-slate-900">{selectedHazard.hazardName}</h3>
-                <p className="text-xs text-slate-400 font-mono">{selectedHazard.id} • {selectedHazard.houseId}</p>
+      {selectedHazard && (() => {
+        const normalizedBoxes = parseNormalizedBoxes(selectedHazard);
+        return (
+          <div className="fixed inset-0 z-[100] !mt-0 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#CBD5E1] shadow-xl">
+              <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+                <div className="flex-1 pr-3">
+                  <h3 className="text-sm font-bold text-white">{selectedHazard.hazardName}</h3>
+                  <p className="text-[11px] text-emerald-100 font-mono">
+                    {selectedHazard.id} • {selectedHazard.houseId} • {selectedHazard.severity} • {selectedHazard.status}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setSelectedHazard(null)}
+                  className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                onClick={() => setSelectedHazard(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
 
-            {selectedHazard.photoUrl ? (
-              <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
-                <img src={selectedHazard.photoUrl} alt="Hazard Evidence" className="w-full h-80 object-contain" />
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 h-48 flex items-center justify-center text-xs text-slate-400">
-                No image file attached
-              </div>
-            )}
+              <div className="p-5 overflow-y-auto space-y-4">
+              {selectedHazard.photoUrl ? (
+                <div className="rounded-lg border border-[#CBD5E1] bg-slate-950 p-2 flex items-center justify-center overflow-hidden">
+                  <div className="relative inline-block max-w-full">
+                    <img
+                      src={selectedHazard.photoUrl}
+                      alt="Hazard Evidence"
+                      className="block max-h-[55vh] w-auto max-w-full rounded"
+                    />
+                    {normalizedBoxes.map((box, idx) => {
+                      const leftPct = Math.max(0, Math.min(1, box.x)) * 100;
+                      const topPct = Math.max(0, Math.min(1, box.y)) * 100;
+                      const widthPct = Math.max(0, Math.min(1 - box.x, box.w)) * 100;
+                      const heightPct = Math.max(0, Math.min(1 - box.y, box.h)) * 100;
+                      const boxColor =
+                        selectedHazard.severity === 'Critical'
+                          ? 'border-[#B91C1C] bg-red-500/15'
+                          : selectedHazard.severity === 'High'
+                          ? 'border-[#B45309] bg-amber-400/15'
+                          : 'border-[#1D4ED8] bg-blue-400/15';
+                      const labelBg =
+                        selectedHazard.severity === 'Critical'
+                          ? 'bg-[#B91C1C]'
+                          : selectedHazard.severity === 'High'
+                          ? 'bg-[#B45309]'
+                          : 'bg-[#1D4ED8]';
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            left: `${leftPct}%`,
+                            top: `${topPct}%`,
+                            width: `${widthPct}%`,
+                            height: `${heightPct}%`,
+                          }}
+                          className={`absolute border-2 ${boxColor} pointer-events-none rounded-sm`}
+                        >
+                          <span className={`absolute -top-5 left-0 px-1.5 py-0.5 rounded text-[10px] font-bold text-white whitespace-nowrap shadow ${labelBg}`}>
+                            {box.label || selectedHazard.hazardName}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] h-48 flex items-center justify-center text-xs text-[#64748B]">
+                  No image file attached
+                </div>
+              )}
 
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">{isRTL ? 'درجہ بندی:' : 'Classification:'}</span>
-                <span className="font-black text-slate-900">{selectedHazard.hazardName}</span>
+              <div className="p-4 bg-[#F8FAFC] rounded-lg border border-[#CBD5E1] space-y-2 text-xs">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64748B]">{isRTL ? 'درجہ بندی:' : 'Classification:'}</span>
+                  <span className="font-bold text-[#0F172A] text-right">{selectedHazard.hazardName}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64748B]">{isRTL ? 'شدت / حیثیت:' : 'Severity / Status:'}</span>
+                  <span className="font-semibold text-[#0F172A]">{selectedHazard.severity} • {selectedHazard.status}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64748B]">{isRTL ? 'اعتماد سکور:' : 'Confidence Score:'}</span>
+                  <span className="font-mono font-bold text-[#15803D]">{selectedHazard.confidencePct}%</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64748B]">{isRTL ? 'فیلڈ انجینئر:' : 'Assigned Engineer:'}</span>
+                  <span className="font-semibold text-[#064E3B]">{selectedHazard.engineerAssigned}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#64748B]">Bounding Boxes [x, y, w, h]:</span>
+                  <span className="font-mono text-[11px] font-semibold text-[#0F172A] ltr-isolate">
+                    {normalizedBoxes.length > 0
+                      ? normalizedBoxes.map((b) => `[${b.x}, ${b.y}, ${b.w}, ${b.h}]`).join(' • ')
+                      : 'None recorded'}
+                  </span>
+                </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">{isRTL ? 'اعتماد سکور:' : 'Confidence Score:'}</span>
-                <span className="font-mono font-black text-emerald-700">{selectedHazard.confidencePct}%</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">{isRTL ? 'فیلڈ انجینئر:' : 'Assigned Engineer:'}</span>
-                <span className="font-bold text-orange-700">{selectedHazard.engineerAssigned}</span>
-              </div>
-            </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setSelectedHazard(null)}
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
-              >
-                {isRTL ? 'بند کریں' : 'Close'}
-              </button>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setSelectedHazard(null)}
+                  className="px-4 py-1.5 rounded-md bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] transition cursor-pointer"
+                >
+                  {isRTL ? 'بند کریں' : 'Close'}
+                </button>
+              </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

@@ -53,12 +53,12 @@ const CompactDropdownPanel = ({
   const Icon = config.icon;
   return (
     <div
-      className={`rounded-2xl overflow-hidden border bg-white transition-all duration-150 ${
+      className={`rounded-[8px] overflow-hidden border bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-150 ${
         isOpen || fullWidth ? 'md:col-span-2' : ''
       } ${
         isOpen
-          ? 'border-slate-300/90 shadow-sm'
-          : 'border-slate-200/80 shadow-2xs hover:border-slate-300/90 hover:shadow-xs'
+          ? 'border-[#064E3B] shadow-sm'
+          : 'border-[#CBD5E1] hover:border-[#064E3B] hover:shadow-sm'
       }`}
     >
       <button
@@ -66,20 +66,20 @@ const CompactDropdownPanel = ({
         onClick={() => onToggle(config.id)}
         aria-expanded={isOpen}
         title={config.title}
-        className={`w-full px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2.5 bg-white hover:bg-slate-50/70 transition-colors duration-150 cursor-pointer border-l-[3px] ${config.accentClass} ${
-          isRTL ? 'text-right border-l-0 border-r-[3px]' : 'text-left'
+        className={`w-full px-3.5 py-2 min-h-[48px] flex items-center justify-between gap-2.5 bg-white hover:bg-[#ECFDF5]/40 transition-colors duration-150 cursor-pointer ${
+          isRTL ? 'text-right' : 'text-left'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <span className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${config.iconClass}`}>
-            <Icon className="h-4 w-4" />
+          <span className={`h-7 w-7 rounded-md flex items-center justify-center shrink-0 text-white ${config.iconBoxClass}`}>
+            <Icon className="h-3.5 w-3.5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-bold tracking-tight text-slate-900 truncate">
+            <div className="text-[13.5px] font-semibold tracking-tight text-[#0F172A] leading-snug">
               {config.title}
-            </h2>
+            </div>
             {config.subtitle && (
-              <p className="text-[11px] text-slate-400 font-normal truncate mt-0.5">
+              <p className="text-[11.5px] text-[#64748B] font-normal leading-snug">
                 {config.subtitle}
               </p>
             )}
@@ -88,20 +88,20 @@ const CompactDropdownPanel = ({
 
         <div className="flex items-center gap-2 shrink-0">
           {config.badge && (
-            <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap ltr-isolate ${config.badgeClass}`}>
+            <span className={`px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ltr-isolate ${config.badgeClass}`}>
               {config.badge}
             </span>
           )}
           <ChevronDown
-            className={`h-4 w-4 text-slate-400 transition-transform duration-150 ${
-              isOpen ? 'rotate-180 text-slate-700' : ''
+            className={`h-4 w-4 text-[#64748B] transition-transform duration-150 ${
+              isOpen ? 'rotate-180 text-[#064E3B]' : ''
             }`}
           />
         </div>
       </button>
 
       {isOpen && (
-        <div className="p-4 sm:p-5 bg-slate-50/35 border-t border-slate-100">{children}</div>
+        <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0]">{children}</div>
       )}
     </div>
   );
@@ -119,6 +119,7 @@ export const Dashboard = () => {
     safetyIssues,
     essInspections,
     auditLogs,
+    showToast,
   } = useDashboardData();
 
   const [selectedMapHouse, setSelectedMapHouse] = useState(null);
@@ -153,10 +154,10 @@ export const Dashboard = () => {
 
   // Construction Phase counts (4 official ACAG Phases matching the 15 Milestones)
   const phaseColors = {
-    Foundation: 'bg-emerald-500',
-    Plinth: 'bg-sky-500',
-    Roof: 'bg-amber-500',
-    Finishing: 'bg-indigo-600',
+    Foundation: 'bg-[#15803D]',
+    Plinth: 'bg-[#1D4ED8]',
+    Roof: 'bg-[#B45309]',
+    Finishing: 'bg-[#064E3B]',
   };
   const stageStats = ACAG_PHASES.map((phase) => ({
     stage: phase,
@@ -178,20 +179,18 @@ export const Dashboard = () => {
   };
 
   const getMarkerColor = (house) => {
-    if (house.safetyIssuesCount > 0 || house.environmentalRisk === 'Critical') return 'bg-rose-600 ring-rose-300';
-    if (house.status === 'Completed') return 'bg-emerald-600 ring-emerald-300';
-    if (house.status === 'Under Construction') return 'bg-blue-600 ring-blue-300';
-    return 'bg-amber-500 ring-amber-200';
+    if (house.safetyIssuesCount > 0 || house.environmentalRisk === 'Critical') return 'bg-[#B91C1C] ring-red-300';
+    if (house.status === 'Completed') return 'bg-[#15803D] ring-emerald-300';
+    if (house.status === 'Under Construction') return 'bg-[#1D4ED8] ring-blue-300';
+    return 'bg-[#B45309] ring-amber-200';
   };
 
   const tabConfigs = [
     {
       id: 'kpis',
       icon: Building2,
-      accentClass: 'border-l-emerald-500',
-      activeBtnClass: 'border-emerald-400 bg-emerald-50/70 ring-1 ring-emerald-200',
-      iconClass: 'bg-emerald-50 text-emerald-700',
-      badgeClass: 'bg-emerald-50 text-emerald-800 border border-emerald-200/70',
+      iconBoxClass: 'bg-[#064E3B]',
+      badgeClass: 'bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0]',
       shortTitle: isRTL ? 'کلیدی اعداد' : 'Program Stats',
       title: isRTL ? 'کلیدی اعداد و شمار' : 'Key Program Statistics',
       subtitle: isRTL ? 'مکانات، درخواستیں، معائنے، انجینئرز' : 'Houses, applications, inspections & engineers',
@@ -200,10 +199,8 @@ export const Dashboard = () => {
     {
       id: 'stages',
       icon: BarChart3,
-      accentClass: 'border-l-sky-500',
-      activeBtnClass: 'border-sky-400 bg-sky-50/70 ring-1 ring-sky-200',
-      iconClass: 'bg-sky-50 text-sky-700',
-      badgeClass: 'bg-sky-50 text-sky-800 border border-sky-200/70',
+      iconBoxClass: 'bg-[#1D4ED8]',
+      badgeClass: 'bg-[#DBEAFE] text-[#1E40AF] border border-[#93C5FD]',
       shortTitle: isRTL ? 'تعمیراتی مراحل' : 'Stage Overview',
       title: isRTL ? 'تعمیراتی مراحل کا جائزہ' : 'Construction Stage Overview',
       subtitle: isRTL ? `تکمیل انڈیکس: ${avgProgramProgress}%` : `Program completion index: ${avgProgramProgress}%`,
@@ -212,10 +209,8 @@ export const Dashboard = () => {
     {
       id: 'status',
       icon: PieChart,
-      accentClass: 'border-l-indigo-500',
-      activeBtnClass: 'border-indigo-400 bg-indigo-50/70 ring-1 ring-indigo-200',
-      iconClass: 'bg-indigo-50 text-indigo-700',
-      badgeClass: 'bg-indigo-50 text-indigo-800 border border-indigo-200/70',
+      iconBoxClass: 'bg-[#15803D]',
+      badgeClass: 'bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0]',
       shortTitle: isRTL ? 'مکانات کی صورتحال' : 'House Status',
       title: isRTL ? 'مکانات کی صورتحال' : 'House Status',
       subtitle: isRTL ? 'مراحل کی مجموعی تقسیم' : 'Lifecycle distribution',
@@ -224,10 +219,8 @@ export const Dashboard = () => {
     {
       id: 'gis',
       icon: MapPin,
-      accentClass: 'border-l-slate-500',
-      activeBtnClass: 'border-slate-400 bg-slate-100/80 ring-1 ring-slate-200',
-      iconClass: 'bg-slate-100 text-slate-700',
-      badgeClass: 'bg-slate-100 text-slate-800 border border-slate-200/80',
+      iconBoxClass: 'bg-[#0F172A]',
+      badgeClass: 'bg-[#F8FAFC] text-[#475569] border border-[#CBD5E1]',
       shortTitle: isRTL ? 'پنجاب جی آئی ایس' : 'Punjab GIS Grid',
       title: isRTL ? 'پنجاب جی آئی ایس جیو اسپیتیل گرڈ' : 'Punjab GIS Geospatial Grid',
       subtitle: isRTL ? 'لائیو لوکیشن اور صورتحال' : 'Live Punjab project geo-pins & status',
@@ -236,10 +229,8 @@ export const Dashboard = () => {
     {
       id: 'alerts',
       icon: ShieldAlert,
-      accentClass: 'border-l-rose-500',
-      activeBtnClass: 'border-rose-400 bg-rose-50/70 ring-1 ring-rose-200',
-      iconClass: 'bg-rose-50 text-rose-700',
-      badgeClass: 'bg-rose-50 text-rose-800 border border-rose-200/70',
+      iconBoxClass: 'bg-[#B91C1C]',
+      badgeClass: 'bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]',
       shortTitle: isRTL ? 'الرٹس و خطرات' : 'Alerts & Hazards',
       title: isRTL ? 'لائیو الرٹس و خطرات کا مرکز' : 'Live Alerts & Hazards Hub',
       subtitle: isRTL ? 'سیفٹی خلاف ورزیاں اور موسمی انتباہات' : 'Safety violations & climate advisories',
@@ -248,10 +239,8 @@ export const Dashboard = () => {
     {
       id: 'visits',
       icon: ClipboardCheck,
-      accentClass: 'border-l-teal-500',
-      activeBtnClass: 'border-teal-400 bg-teal-50/70 ring-1 ring-teal-200',
-      iconClass: 'bg-teal-50 text-teal-700',
-      badgeClass: 'bg-teal-50 text-teal-800 border border-teal-200/70',
+      iconBoxClass: 'bg-[#047857]',
+      badgeClass: 'bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0]',
       shortTitle: isRTL ? 'انجینئر دورے' : 'Engineer Visits',
       title: isRTL ? 'فیلڈ انجینئرز کے حالیہ معائناتی دورے' : 'Recent Field Engineer Visits & Inspections',
       subtitle: isRTL ? 'کوالٹی چیک پوائنٹس اور سیفٹی آڈٹس' : 'Quality checkpoints & safety audits',
@@ -260,10 +249,8 @@ export const Dashboard = () => {
     {
       id: 'activity',
       icon: Activity,
-      accentClass: 'border-l-amber-500',
-      activeBtnClass: 'border-amber-400 bg-amber-50/70 ring-1 ring-amber-200',
-      iconClass: 'bg-amber-50 text-amber-700',
-      badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200/70',
+      iconBoxClass: 'bg-[#B45309]',
+      badgeClass: 'bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]',
       shortTitle: isRTL ? 'سسٹم سرگرمیاں' : 'System Activity',
       title: isRTL ? 'حالیہ انتظامی و سسٹم سرگرمیاں' : 'Recent Admin & System Activity',
       subtitle: isRTL ? 'انتظامی اور فیلڈ کارروائیوں کا ریکارڈ' : 'Administrative & field audit trail',
@@ -275,20 +262,20 @@ export const Dashboard = () => {
   return (
     <div className="space-y-3">
       {/* =========================================================================
-          HEADER: Refined Light Surface + Single-Row Action Bar
+          EXECUTIVE HEADER STRIP: Solid Forest Emerald (#064E3B) + White Typography
          ========================================================================= */}
-      <div className="bg-white rounded-2xl px-5 py-4 border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-white">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-[#A7F3D0]/30 uppercase tracking-wider">
               ACAG Government Administrative MIS
             </span>
-            <span className="text-xs text-slate-400 font-medium">• Punjab Region</span>
+            <span className="text-[11px] text-emerald-100/85 font-medium">• Punjab Region</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-1">
+          <h1 className="text-lg font-bold text-white tracking-tight mt-1">
             {t('dashboardOverview')}
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-emerald-100/90 mt-0.5">
             {t('dashboardDesc')}
           </p>
         </div>
@@ -297,9 +284,9 @@ export const Dashboard = () => {
           <button
             type="button"
             onClick={toggleAllTabs}
-            className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 rounded-md bg-[#047857] hover:bg-[#047857]/80 text-white border border-white/20 text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-emerald-100" />
             <span>
               {anyTabOpen
                 ? isRTL
@@ -323,18 +310,19 @@ export const Dashboard = () => {
                 scope: 'Punjab Province (All Divisions)',
                 generatedBy: user?.username || 'Admin',
               });
+              showToast('Daily Progress Report (PDF) downloaded.');
             }}
-            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] border border-white text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             title="Download Daily Progress Report (PDF)"
           >
-            <Download className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+            <Download className="h-3.5 w-3.5 text-[#064E3B] shrink-0" />
             <span>Download DPR</span>
           </button>
 
           <button
             type="button"
             onClick={() => navigate('/engineer-visits')}
-            className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-2xs"
+            className="px-3.5 py-1.5 rounded-md bg-[#15803D] hover:bg-[#166534] text-white border border-[#A7F3D0]/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" />
             <span>{t('newProjectBtn')}</span>
@@ -451,21 +439,21 @@ export const Dashboard = () => {
           {/* 5. Pending Inspections */}
           <div
             onClick={() => navigate('/engineer-visits?filter=SCHEDULED')}
-            className="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col justify-between hover:shadow-sm hover:border-orange-300 transition duration-150 cursor-pointer group min-w-0"
+            className="bg-white rounded-lg p-3 border border-[#CBD5E1] flex flex-col justify-between hover:border-[#B45309] transition duration-150 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
-              <div className="h-7 w-7 rounded-lg bg-orange-50 text-orange-600 group-hover:bg-orange-600 group-hover:text-white transition flex items-center justify-center shrink-0">
+              <div className="h-7 w-7 rounded-md bg-[#FEF3C7] text-[#B45309] group-hover:bg-[#B45309] group-hover:text-white transition flex items-center justify-center shrink-0">
                 <ClipboardCheck className="h-3.5 w-3.5" />
               </div>
-              <span className="text-[10px] font-semibold text-orange-600 shrink-0">
+              <span className="text-[10px] font-semibold text-[#92400E] bg-[#FEF3C7] px-1.5 py-0.5 rounded shrink-0">
                 {isRTL ? 'قطار میں' : 'Queue'}
               </span>
             </div>
             <div className="mt-2.5 min-w-0">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block truncate">
+              <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider block truncate">
                 {isRTL ? 'زیر التواء معائنے' : 'Pending Insp.'}
               </span>
-              <span className="text-lg font-bold text-orange-700 mt-0.5 block ltr-isolate">
+              <span className="text-lg font-bold text-[#92400E] mt-0.5 block ltr-isolate">
                 {pendingInspectionsCount}
               </span>
             </div>
@@ -474,21 +462,21 @@ export const Dashboard = () => {
           {/* 6. Total Engineers */}
           <div
             onClick={() => navigate('/engineers')}
-            className="bg-white rounded-xl p-3 border border-slate-200/80 flex flex-col justify-between hover:shadow-sm hover:border-purple-300 transition duration-150 cursor-pointer group min-w-0"
+            className="bg-white rounded-lg p-3 border border-[#CBD5E1] flex flex-col justify-between hover:border-[#1D4ED8] transition duration-150 cursor-pointer group min-w-0"
           >
             <div className="flex items-center justify-between gap-1">
-              <div className="h-7 w-7 rounded-lg bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition flex items-center justify-center shrink-0">
+              <div className="h-7 w-7 rounded-md bg-[#DBEAFE] text-[#1D4ED8] group-hover:bg-[#1D4ED8] group-hover:text-white transition flex items-center justify-center shrink-0">
                 <HardHat className="h-3.5 w-3.5" />
               </div>
-              <span className="text-[10px] font-semibold text-slate-500 shrink-0">
+              <span className="text-[10px] font-semibold text-[#1E40AF] shrink-0">
                 {isRTL ? 'پی ای سی' : 'PEC Reg.'}
               </span>
             </div>
             <div className="mt-2.5 min-w-0">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block truncate">
+              <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider block truncate">
                 {t('totalEngineers')}
               </span>
-              <span className="text-lg font-bold text-slate-900 mt-0.5 block ltr-isolate">
+              <span className="text-lg font-bold text-[#0F172A] mt-0.5 block ltr-isolate">
                 {totalEngineersCount}
               </span>
             </div>
@@ -670,11 +658,11 @@ export const Dashboard = () => {
 
           <div className="md:col-span-8 space-y-1.5 text-xs">
             {[
-              { key: 'completed', label: isRTL ? 'مکمل شدہ' : 'Completed', count: statusCounts.completed, color: 'bg-emerald-500', tab: 'COMPLETED' },
-              { key: 'construction', label: isRTL ? 'زیر تعمیر' : 'Under Construction', count: statusCounts.construction, color: 'bg-blue-500', tab: 'UNDER_CONSTRUCTION' },
-              { key: 'revisit', label: isRTL ? 'دوبارہ معائنہ مطلوب' : 'Re-Visit Required', count: statusCounts.revisit, color: 'bg-purple-500', tab: 'REVISIT' },
-              { key: 'approved', label: isRTL ? 'منظور شدہ' : 'Approved', count: statusCounts.approved, color: 'bg-amber-500', tab: 'APPROVED' },
-              { key: 'rejected', label: isRTL ? 'مسترد شدہ' : 'Rejected', count: statusCounts.rejected, color: 'bg-rose-500', tab: 'REJECTED' },
+              { key: 'completed', label: isRTL ? 'مکمل شدہ' : 'Completed', count: statusCounts.completed, color: 'bg-[#15803D]', tab: 'COMPLETED' },
+              { key: 'construction', label: isRTL ? 'زیر تعمیر' : 'Under Construction', count: statusCounts.construction, color: 'bg-[#1D4ED8]', tab: 'UNDER_CONSTRUCTION' },
+              { key: 'revisit', label: isRTL ? 'دوبارہ معائنہ مطلوب' : 'Re-Visit Required', count: statusCounts.revisit, color: 'bg-[#B45309]', tab: 'REVISIT' },
+              { key: 'approved', label: isRTL ? 'منظور شدہ' : 'Approved', count: statusCounts.approved, color: 'bg-[#047857]', tab: 'APPROVED' },
+              { key: 'rejected', label: isRTL ? 'مسترد شدہ' : 'Rejected', count: statusCounts.rejected, color: 'bg-[#B91C1C]', tab: 'REJECTED' },
             ].map((item) => (
               <button
                 key={item.key}
@@ -946,7 +934,7 @@ export const Dashboard = () => {
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full text-xs min-w-[620px]">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-bold uppercase tracking-wider">
+                <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
                   <th className={`py-2.5 px-3.5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان' : 'House'}</th>
                   <th className={`py-2.5 px-3.5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Engineer'}</th>
                   <th className={`py-2.5 px-3.5 ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورے کی نوعیت' : 'Visit Type'}</th>
@@ -955,7 +943,7 @@ export const Dashboard = () => {
                   <th className={`py-2.5 px-3.5 ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائی' : 'Action'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {visits.slice(0, 5).map((v) => {
                   const visitTypeUrdu =
                     {
@@ -966,7 +954,7 @@ export const Dashboard = () => {
                     }[v.visitType] || v.visitType;
 
                   return (
-                    <tr key={v.id} className="hover:bg-slate-50/80 transition">
+                    <tr key={v.id} className="h-[40px] hover:bg-[#ECFDF5] transition">
                       <td className="py-2.5 px-3.5">
                         <div className="font-bold text-emerald-700 ltr-isolate">{v.houseId}</div>
                         <div className="text-[11px] text-slate-500">{v.houseAddress}</div>
@@ -978,8 +966,10 @@ export const Dashboard = () => {
                         </span>
                       </td>
                       <td className="py-2.5 px-3.5 text-slate-600 font-medium">
-                        <div className="ltr-isolate">{v.visitDate}</div>
-                        <div className="text-[11px] text-slate-400 ltr-isolate">{v.visitTime}</div>
+                        <div className="flex flex-col gap-0.5">
+                          <div className="font-bold text-slate-800 ltr-isolate">{v.visitDate}</div>
+                          <div className="text-[11px] text-slate-400 ltr-isolate">{v.visitTime}</div>
+                        </div>
                       </td>
                       <td className="py-2.5 px-3.5">
                         {v.status === 'Completed' ? (

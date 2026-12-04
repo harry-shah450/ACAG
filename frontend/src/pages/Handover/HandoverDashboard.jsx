@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useDashboardData } from '../../context/DashboardDataContext';
 import { handoverApi, projectsApi } from '../../api/endpoints';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -24,6 +25,7 @@ import {
 export const HandoverDashboard = () => {
   const { user, isAdmin, isEngineer, isOwner } = useAuth();
   const { t, isRTL } = useLanguage();
+  const { showToast } = useDashboardData();
 
   const [summary, setSummary] = useState(null);
   const [handovers, setHandovers] = useState([]);
@@ -80,9 +82,10 @@ export const HandoverDashboard = () => {
     try {
       await handoverApi.updateUtilities(pid, checklist);
       setModalOpen(false);
+      showToast('Handover utilities checklist updated.');
       fetchData();
     } catch (e) {
-      alert(e?.response?.data?.message || 'Failed to update utilities');
+      showToast(e?.response?.data?.message || 'Failed to update utilities', 'error');
     } finally {
       setSaving(false);
     }
@@ -95,13 +98,15 @@ export const HandoverDashboard = () => {
     try {
       if (type === 'BENEFICIARY') {
         await handoverApi.signBeneficiary(pid);
+        showToast('Beneficiary signature recorded.');
       } else {
         await handoverApi.signEngineer(pid);
+        showToast('Engineer signature recorded.');
       }
       setModalOpen(false);
       fetchData();
     } catch (e) {
-      alert(e?.response?.data?.message || 'Signing failed');
+      showToast(e?.response?.data?.message || 'Signing failed', 'error');
     } finally {
       setSaving(false);
     }
@@ -120,78 +125,85 @@ export const HandoverDashboard = () => {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+      showToast('Completion certificate downloaded.');
     } catch (e) {
-      alert(e?.response?.data?.message || 'Failed to download certificate');
+      showToast(e?.response?.data?.message || 'Failed to download certificate', 'error');
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner with ACAG Forest Green theme */}
-      <div className="rounded-2xl bg-[#0D5C3A] p-6 text-white shadow-lg border border-emerald-600/30 flex items-center gap-4">
-        <div className="h-12 w-12 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white border border-white/20 shadow-inner">
-          <KeyRound className="h-6 w-6" />
+    <div className="space-y-4">
+      {/* Executive Header Strip */}
+      <div className="rounded-[8px] bg-[#064E3B] px-5 py-3.5 text-white border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
+        <div className="h-9 w-9 rounded-md bg-[#047857] flex items-center justify-center text-white border border-white/15 shrink-0">
+          <KeyRound className="h-4.5 w-4.5" />
         </div>
         <div>
-          <h1 className="text-xl font-extrabold">{t('handoverTitle')}</h1>
-          <p className="text-xs text-emerald-100 mt-0.5">{t('handoverDesc')}</p>
+          <h1 className="text-lg font-bold text-white">{t('handoverTitle')}</h1>
+          <p className="text-xs text-emerald-100/90 mt-0.5">{t('handoverDesc')}</p>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-emerald-700 text-white shadow-sm border border-emerald-600/50 flex items-center justify-between">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="p-4 rounded-[8px] bg-white border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-extrabold uppercase text-emerald-200 block">{t('totalHandedOver')}</span>
-            <span className="text-3xl font-black mt-1 block">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] block">{t('totalHandedOver')}</span>
+            <span className="text-2xl font-bold text-[#15803D] mt-1 block ltr-isolate">
               {summary?.total_handovers_completed !== undefined ? summary.total_handovers_completed : (summary?.total_handed_over || 0)}
             </span>
           </div>
-          <CheckCircle2 className="h-8 w-8 text-white/30" />
+          <div className="h-9 w-9 rounded-md bg-[#DCFCE7] text-[#15803D] flex items-center justify-center">
+            <CheckCircle2 className="h-5 w-5" />
+          </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-amber-500 text-slate-950 shadow-sm border border-amber-400/50 flex items-center justify-between">
+        <div className="p-4 rounded-[8px] bg-white border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-extrabold uppercase text-amber-950 block">{t('pendingHandover')}</span>
-            <span className="text-3xl font-black mt-1 block">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] block">{t('pendingHandover')}</span>
+            <span className="text-2xl font-bold text-[#B45309] mt-1 block ltr-isolate">
               {summary?.pending_handover_count !== undefined ? summary.pending_handover_count : (summary?.pending_handover || 0)}
             </span>
           </div>
-          <Clock className="h-8 w-8 text-slate-950/30" />
+          <div className="h-9 w-9 rounded-md bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
+            <Clock className="h-5 w-5" />
+          </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-blue-800 text-white shadow-sm border border-blue-700/50 flex items-center justify-between">
+        <div className="p-4 rounded-[8px] bg-white border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-extrabold uppercase text-blue-200 block">{t('underConstructionCount')}</span>
-            <span className="text-3xl font-black mt-1 block">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] block">{t('underConstructionCount')}</span>
+            <span className="text-2xl font-bold text-[#1D4ED8] mt-1 block ltr-isolate">
               {summary?.under_construction_count !== undefined ? summary.under_construction_count : (summary?.total_under_construction || 0)}
             </span>
           </div>
-          <Building className="h-8 w-8 text-white/30" />
+          <div className="h-9 w-9 rounded-md bg-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center">
+            <Building className="h-5 w-5" />
+          </div>
         </div>
       </div>
 
       {/* Handovers Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
         {loading ? (
           <Spinner message="Loading handover status..." className="h-64" />
         ) : (
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full text-xs min-w-[700px]">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 font-extrabold uppercase">
-                  <th className={`py-3.5 px-6 ${isRTL ? 'text-right' : 'text-left'}`}>{t('caseId')}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('applicantName')}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('utilitiesChecklist')}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('dualSignatures')}</th>
-                  <th className={`py-3.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('status')}</th>
-                  <th className={`py-3.5 px-6 ${isRTL ? 'text-left' : 'text-right'}`}>{t('actions')}</th>
+                <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
+                  <th className={`py-2.5 px-5 ${isRTL ? 'text-right' : 'text-left'}`}>{t('caseId')}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('applicantName')}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('utilitiesChecklist')}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('dualSignatures')}</th>
+                  <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>{t('status')}</th>
+                  <th className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'}`}>{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {handovers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-slate-400 font-bold">
+                    <td colSpan={6} className="py-10 text-center text-[#64748B] font-medium">
                       {isRTL ? 'کوئی حوالگی ریکارڈ موجود نہیں ہے۔' : 'No handover records found in database.'}
                     </td>
                   </tr>
@@ -204,51 +216,51 @@ export const HandoverDashboard = () => {
                   const isHandedOver = h.handover_status === 'HANDED_OVER' || Boolean(h.handover_completed);
                   const isPendingHandover = h.handover_status === 'PENDING_HANDOVER';
                   return (
-                    <tr key={getProjectId(h) || caseId || idx} className="hover:bg-emerald-50/30 transition">
-                      <td className="py-4 px-6 font-mono font-black text-emerald-950 ltr-isolate">
+                    <tr key={getProjectId(h) || caseId || idx} className="h-[40px] hover:bg-[#ECFDF5] transition">
+                      <td className="py-2.5 px-5 font-mono font-bold text-[#064E3B] ltr-isolate">
                         {caseId}
                       </td>
-                      <td className="py-4 px-4 font-bold text-slate-900">
+                      <td className="py-2.5 px-4 font-semibold text-[#0F172A]">
                         <div>{ownerName}</div>
                         {h.location && (
-                          <div className="text-[11px] font-normal text-slate-400 mt-0.5">{h.location}</div>
+                          <div className="text-[11px] font-normal text-[#64748B]">{h.location}</div>
                         )}
                       </td>
-                      <td className="py-4 px-4">
-                        <div className="flex gap-2">
-                          <span title="Electricity" className={`p-1 rounded-md ${h.electricity_connected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
+                      <td className="py-2.5 px-4">
+                        <div className="flex gap-1.5">
+                          <span title="Electricity" className={`p-1 rounded ${h.electricity_connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
                             <Zap className="h-3.5 w-3.5" />
                           </span>
-                          <span title="Gas" className={`p-1 rounded-md ${h.gas_connected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
+                          <span title="Gas" className={`p-1 rounded ${h.gas_connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
                             <Flame className="h-3.5 w-3.5" />
                           </span>
-                          <span title="Water" className={`p-1 rounded-md ${waterConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
+                          <span title="Water" className={`p-1 rounded ${waterConnected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
                             <Droplet className="h-3.5 w-3.5" />
                           </span>
-                          <span title="Drainage" className={`p-1 rounded-md ${h.drainage_connected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
+                          <span title="Drainage" className={`p-1 rounded ${h.drainage_connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
                             <Waves className="h-3.5 w-3.5" />
                           </span>
                         </div>
                       </td>
-                      <td className="py-4 px-4 text-[11px] font-bold">
+                      <td className="py-2.5 px-4 text-[11px] font-medium">
                         <div className="space-y-0.5">
-                          <div className={benSigned ? 'text-emerald-700' : 'text-slate-400'}>
+                          <div className={benSigned ? 'text-[#15803D] font-semibold' : 'text-[#64748B]'}>
                             &bull; Owner: {benSigned ? 'Signed' : 'Pending'}
                           </div>
-                          <div className={engSigned ? 'text-emerald-700' : 'text-slate-400'}>
+                          <div className={engSigned ? 'text-[#15803D] font-semibold' : 'text-[#64748B]'}>
                             &bull; Engineer: {engSigned ? 'Signed' : 'Pending'}
                           </div>
                         </div>
                       </td>
-                      <td className="py-4 px-4">
-                        <Badge variant={isHandedOver ? 'success' : isPendingHandover ? 'warning' : 'info'} size="sm">
+                      <td className="py-2.5 px-4">
+                        <Badge variant={isHandedOver ? 'success' : isPendingHandover ? 'warning' : 'primary'} size="sm">
                           {isHandedOver ? 'Handed Over' : isPendingHandover ? 'Pending Handover' : 'Under Construction'}
                         </Badge>
                       </td>
-                      <td className={`py-4 px-6 ${isRTL ? 'text-left' : 'text-right'} space-x-2`}>
+                      <td className={`py-2.5 px-5 ${isRTL ? 'text-left' : 'text-right'} space-x-2`}>
                         <button
                           onClick={() => handleOpenManage(h)}
-                          className="px-3 py-1.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-700 bg-white hover:bg-slate-50 transition cursor-pointer"
+                          className="px-3 py-1 rounded-md border border-[#CBD5E1] font-semibold text-xs text-[#0F172A] bg-white hover:border-[#064E3B] hover:bg-[#ECFDF5] transition cursor-pointer"
                         >
                           {t('manageHandover')}
                         </button>
@@ -256,7 +268,7 @@ export const HandoverDashboard = () => {
                           <button
                             type="button"
                             onClick={() => handleDownloadCertificate(h)}
-                            className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs inline-flex items-center gap-1 transition cursor-pointer"
+                            className="px-3 py-1 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white font-semibold text-xs inline-flex items-center gap-1 transition cursor-pointer"
                           >
                             <Download className="h-3.5 w-3.5" />
                             <span>PDF</span>
@@ -276,48 +288,121 @@ export const HandoverDashboard = () => {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={`${t('manageHandover')}${isRTL ? '' : ' (حوالگی کا انتظام)'} - ${selectedHandover?.case_id || selectedHandover?.project?.case_id || ''}`}
+        title={`${t('manageHandover')} — ${selectedHandover?.case_id || selectedHandover?.project?.case_id || ''}`}
       >
         <div className="space-y-5 text-xs">
-          <div>
-            <h3 className="font-bold text-slate-800 mb-2 flex items-center justify-between">
-              <span>{t('utilitiesChecklist')}</span>
-              {!isRTL && <span className="font-semibold text-slate-500">(بنیادی سہولیات کی فہرست)</span>}
-            </h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { id: 'electricity_connected', label: `${t('electricity')}${isRTL ? '' : ' (بجلی)'}` },
-                { id: 'gas_connected', label: `${t('gas')}${isRTL ? '' : ' (گیس)'}` },
-                { id: 'water_supply_connected', label: `${t('water')}${isRTL ? '' : ' (پانی)'}` },
-                { id: 'drainage_connected', label: `${t('drainage')}${isRTL ? '' : ' (نکاسی آب)'}` },
-              ].map((u) => (
-                <label key={u.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
-                  <span className="font-semibold text-slate-700">{u.label}</span>
-                  <input
-                    type="checkbox"
-                    checked={!!checklist[u.id]}
-                    onChange={(e) => setChecklist({ ...checklist, [u.id]: e.target.checked })}
-                    className="h-4 w-4 rounded text-emerald-700"
-                  />
-                </label>
-              ))}
+          {/* Summary Banner */}
+          {selectedHandover && (
+            <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2 py-0.5 rounded bg-[#064E3B] text-white font-mono font-bold text-[11px] ltr-isolate">
+                    {selectedHandover.case_id || selectedHandover.project?.case_id || '—'}
+                  </span>
+                  <span className="font-bold text-[#0F172A] text-sm truncate">
+                    {selectedHandover.owner_name || selectedHandover.project?.owner_name || '—'}
+                  </span>
+                </div>
+                {selectedHandover.location && (
+                  <p className="text-[11px] text-[#475569] font-medium truncate">
+                    {selectedHandover.location} {selectedHandover.stage ? `• ${selectedHandover.stage}` : ''}
+                  </p>
+                )}
+              </div>
+              <Badge
+                variant={
+                  selectedHandover.handover_status === 'HANDED_OVER'
+                    ? 'success'
+                    : selectedHandover.handover_status === 'PENDING_HANDOVER'
+                    ? 'warning'
+                    : 'primary'
+                }
+                size="sm"
+              >
+                {selectedHandover.handover_status === 'HANDED_OVER'
+                  ? 'Handed Over'
+                  : selectedHandover.handover_status === 'PENDING_HANDOVER'
+                  ? 'Pending Handover'
+                  : 'Under Construction'}
+              </Badge>
             </div>
+          )}
+
+          {/* Utilities Checklist */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="font-black text-slate-900 text-xs uppercase tracking-wider">
+                {t('utilitiesChecklist')}
+              </h4>
+              <span className="text-[11px] font-bold text-slate-500">
+                {[
+                  checklist.electricity_connected,
+                  checklist.gas_connected,
+                  checklist.water_supply_connected,
+                  checklist.drainage_connected,
+                ].filter(Boolean).length}{' '}
+                / 4 {isRTL ? 'منسلک' : 'Connected'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {[
+                { id: 'electricity_connected', label: t('electricity'), icon: Zap, activeColor: 'text-[#92400E] bg-[#FEF3C7]' },
+                { id: 'gas_connected', label: t('gas'), icon: Flame, activeColor: 'text-[#B45309] bg-[#FEF3C7]' },
+                { id: 'water_supply_connected', label: t('water'), icon: Droplet, activeColor: 'text-[#1E40AF] bg-[#DBEAFE]' },
+                { id: 'drainage_connected', label: t('drainage'), icon: Waves, activeColor: 'text-[#166534] bg-[#DCFCE7]' },
+              ].map((u) => {
+                const Icon = u.icon;
+                const checked = !!checklist[u.id];
+                return (
+                  <label
+                    key={u.id}
+                    className={`flex items-center justify-between p-3 rounded-xl border transition cursor-pointer ${
+                      checked
+                        ? 'bg-emerald-50/80 border-emerald-300 shadow-2xs'
+                        : 'bg-slate-50/80 border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${
+                          checked ? u.activeColor : 'bg-white text-slate-400 border border-slate-200'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className={`font-bold ${checked ? 'text-emerald-950' : 'text-slate-700'}`}>
+                        {u.label}
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => setChecklist({ ...checklist, [u.id]: e.target.checked })}
+                      className="h-4 w-4 rounded accent-emerald-600 cursor-pointer"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+
             <button
               type="button"
               onClick={handleSaveChecklist}
               disabled={saving}
-              className="mt-3 w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl cursor-pointer"
+              className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-sm transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              {t('save')}{isRTL ? '' : ' (محفوظ کریں)'}
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{saving ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...') : (isRTL ? 'سہولیات کی فہرست محفوظ کریں' : 'Save Utilities Checklist')}</span>
             </button>
           </div>
 
-          <div className="pt-4 border-t border-slate-100">
-            <h3 className="font-bold text-slate-800 mb-2 flex items-center justify-between">
-              <span>{t('dualSignatures')}</span>
-              {!isRTL && <span className="font-semibold text-slate-500">(دوہرے دستخط)</span>}
-            </h3>
-            <div className="grid grid-cols-2 gap-3">
+          {/* Dual Digital Signatures */}
+          <div className="pt-4 border-t border-slate-200 space-y-3">
+            <h4 className="font-black text-slate-900 text-xs uppercase tracking-wider">
+              {t('dualSignatures')}
+            </h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(() => {
                 const modalBenSigned = Boolean(selectedHandover?.beneficiary_signed || selectedHandover?.beneficiary_signed_at || selectedHandover?.beneficiary_signature);
                 const modalEngSigned = Boolean(selectedHandover?.engineer_signed || selectedHandover?.engineer_signed_at || selectedHandover?.field_engineer_signature);
@@ -327,26 +412,36 @@ export const HandoverDashboard = () => {
                       type="button"
                       onClick={() => handleSign('BENEFICIARY')}
                       disabled={saving || modalBenSigned}
-                      className={`p-3 rounded-xl border text-center font-bold transition ${
+                      className={`p-3.5 rounded-2xl border flex items-center justify-center gap-2 font-extrabold transition ${
                         modalBenSigned
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800 cursor-default'
-                          : 'bg-white border-blue-200 text-blue-900 hover:bg-blue-50 cursor-pointer'
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800 cursor-default'
+                          : 'bg-white border-blue-300 text-blue-900 hover:bg-blue-50 shadow-2xs cursor-pointer'
                       }`}
                     >
-                      {modalBenSigned ? '✓ Beneficiary Signed (دستخط ہو گئے)' : `${t('signBeneficiary')}${isRTL ? '' : ' (مالک کے دستخط)'}`}
+                      <UserCheck className={`h-4 w-4 ${modalBenSigned ? 'text-emerald-600' : 'text-blue-600'}`} />
+                      <span>
+                        {modalBenSigned
+                          ? (isRTL ? 'مالک کے دستخط مکمل ✓' : 'Beneficiary Signed ✓')
+                          : t('signBeneficiary')}
+                      </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleSign('ENGINEER')}
                       disabled={saving || modalEngSigned}
-                      className={`p-3 rounded-xl border text-center font-bold transition ${
+                      className={`p-3.5 rounded-2xl border flex items-center justify-center gap-2 font-extrabold transition ${
                         modalEngSigned
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-800 cursor-default'
-                          : 'bg-white border-teal-200 text-teal-900 hover:bg-teal-50 cursor-pointer'
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800 cursor-default'
+                          : 'bg-white border-teal-300 text-teal-900 hover:bg-teal-50 shadow-2xs cursor-pointer'
                       }`}
                     >
-                      {modalEngSigned ? '✓ Engineer Signed (دستخط ہو گئے)' : `${t('signEngineer')}${isRTL ? '' : ' (انجینئر کے دستخط)'}`}
+                      <HardHat className={`h-4 w-4 ${modalEngSigned ? 'text-emerald-600' : 'text-teal-600'}`} />
+                      <span>
+                        {modalEngSigned
+                          ? (isRTL ? 'انجینئر کے دستخط مکمل ✓' : 'Engineer Signed ✓')
+                          : t('signEngineer')}
+                      </span>
                     </button>
                   </>
                 );

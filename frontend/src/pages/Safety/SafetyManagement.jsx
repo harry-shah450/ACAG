@@ -36,57 +36,58 @@ const CompactSafetyTab = ({
   subtitle,
   badge,
   icon: Icon,
-  iconClass,
+  iconBoxClass,
   badgeClass,
-  accentClass,
   isRTL,
   children,
 }) => (
   <div
-    className={`rounded-xl overflow-hidden border bg-white transition-all duration-150 ${
+    className={`rounded-[8px] overflow-hidden border bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-150 ${
       isOpen
-        ? 'border-slate-300/90 shadow-xs'
-        : 'border-slate-200/80 shadow-2xs hover:border-slate-300/80'
+        ? 'border-[#064E3B] shadow-sm'
+        : 'border-[#CBD5E1] hover:border-[#064E3B]'
     }`}
   >
     <button
       type="button"
       onClick={() => onToggle(id)}
       aria-expanded={isOpen}
-      className={`w-full px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3 bg-white hover:bg-slate-50/70 transition-colors duration-150 cursor-pointer border-l-[3px] ${accentClass} ${
-        isRTL ? 'text-right border-l-0 border-r-[3px]' : 'text-left'
+      className={`w-full px-3.5 py-2 min-h-[48px] flex items-center justify-between gap-2.5 bg-white hover:bg-[#ECFDF5]/40 transition-colors duration-150 cursor-pointer ${
+        isRTL ? 'text-right' : 'text-left'
       }`}
     >
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-        <span className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${iconClass}`}>
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <span className={`h-7 w-7 rounded-md flex items-center justify-center shrink-0 text-white ${iconBoxClass}`}>
           <Icon className="h-3.5 w-3.5" />
         </span>
-        <h2 className="text-xl font-bold tracking-tight text-slate-900 truncate min-w-0">
-          {title}
-        </h2>
-        {subtitle && (
-          <span className="hidden lg:inline text-xs text-slate-400 font-normal truncate">
-            — {subtitle}
-          </span>
-        )}
+        <div className="min-w-0 flex-1">
+          <div className="text-[13.5px] font-semibold tracking-tight text-[#0F172A] leading-snug">
+            {title}
+          </div>
+          {subtitle && (
+            <div className="text-[11.5px] text-[#64748B] font-normal leading-snug">
+              {subtitle}
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         {badge && (
-          <span className={`hidden sm:inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold whitespace-nowrap ${badgeClass}`}>
+          <span className={`hidden sm:inline-block px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${badgeClass}`}>
             <span className="ltr-isolate">{badge}</span>
           </span>
         )}
         <ChevronDown
-          className={`h-4 w-4 text-slate-400 transition-transform duration-150 ${
-            isOpen ? 'rotate-180 text-slate-700' : ''
+          className={`h-4 w-4 text-[#64748B] transition-transform duration-150 ${
+            isOpen ? 'rotate-180 text-[#064E3B]' : ''
           }`}
         />
       </div>
     </button>
 
     {isOpen && (
-      <div className="p-4 sm:p-5 bg-slate-50/35 border-t border-slate-100">{children}</div>
+      <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0]">{children}</div>
     )}
   </div>
 );
@@ -99,7 +100,8 @@ export const SafetyManagement = () => {
     engineers,
     resolveSafetyIssue,
     assignSafetyIssue,
-    logSafetyViolation
+    logSafetyViolation,
+    showToast
   } = useDashboardData();
 
   const [activeSeverity, setActiveSeverity] = useState('ALL');
@@ -124,11 +126,12 @@ export const SafetyManagement = () => {
   const [selectedIssueDetail, setSelectedIssueDetail] = useState(null);
   const [resolveModalIssue, setResolveModalIssue] = useState(null);
   const [resolutionNotes, setResolutionNotes] = useState('');
+  const [violationErrors, setViolationErrors] = useState({});
 
   // Log Violation Form State
   const [violationForm, setViolationForm] = useState({
     houseId: houses[0]?.id || '',
-    issueType: 'Missing safety helmet (PPE)',
+    issueType: 'Missing safety helmet / PPE (Advisory)',
     severity: 'High',
     assignedEngineer: engineers[0]?.name || '',
     description: '',
@@ -161,9 +164,21 @@ export const SafetyManagement = () => {
 
   const handleLogViolationSubmit = async (e) => {
     e.preventDefault();
+    const errs = {};
+    if (!violationForm.houseId) errs.houseId = true;
+    if (!violationForm.severity) errs.severity = true;
+    if (!violationForm.issueType) errs.issueType = true;
+    if (!violationForm.assignedEngineer) errs.assignedEngineer = true;
+    if (!violationForm.description || !violationForm.description.trim()) errs.description = true;
+
+    if (Object.keys(errs).length > 0) {
+      setViolationErrors(errs);
+      return;
+    }
+
     const targetHouse = houses.find((h) => h.id === violationForm.houseId) || houses[0];
     if (!targetHouse) {
-      alert('Please register a house first before logging a safety incident.');
+      showToast('Please register a house first before logging a safety incident.', 'warning');
       return;
     }
     await logSafetyViolation({
@@ -172,13 +187,14 @@ export const SafetyManagement = () => {
       issueType: violationForm.issueType,
       severity: violationForm.severity,
       assignedEngineer: violationForm.assignedEngineer,
-      description: violationForm.description,
+      description: violationForm.description.trim(),
       photoUrl: '',
     });
+    setViolationErrors({});
     setIsLogViolationModalOpen(false);
     setViolationForm({
       houseId: houses[0]?.id || '',
-      issueType: 'Missing safety helmet (PPE)',
+      issueType: 'Missing safety helmet / PPE (Advisory)',
       severity: 'High',
       assignedEngineer: engineers[0]?.name || '',
       description: '',
@@ -196,10 +212,15 @@ export const SafetyManagement = () => {
 
   const handleResolveSubmit = (e) => {
     e.preventDefault();
+    if (!resolutionNotes || !resolutionNotes.trim()) {
+      setViolationErrors((prev) => ({ ...prev, resolutionNotes: true }));
+      return;
+    }
     if (resolveModalIssue) {
-      resolveSafetyIssue(resolveModalIssue.id, resolutionNotes);
+      resolveSafetyIssue(resolveModalIssue.id, resolutionNotes.trim());
       setResolveModalIssue(null);
       setResolutionNotes('');
+      setViolationErrors((prev) => ({ ...prev, resolutionNotes: false }));
       if (selectedIssueDetail?.id === resolveModalIssue.id) {
         setSelectedIssueDetail(null);
       }
@@ -208,21 +229,21 @@ export const SafetyManagement = () => {
 
   return (
     <div className="space-y-3.5">
-      {/* Header */}
-      <div className="bg-white rounded-2xl px-5 py-4 border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      {/* Executive Header Strip */}
+      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-white">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200/80 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 uppercase tracking-wider">
               {isRTL ? 'زیرو ٹالرینس پروٹوکول' : 'Zero Tolerance Protocol'}
             </span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-1">
+          <h1 className="text-lg font-bold text-white tracking-tight mt-1">
             {isRTL ? 'سیفٹی اور ماحولیاتی تحفظ (HSE)' : 'Safety & HSE Management'}
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-emerald-100/90 mt-0.5">
             {isRTL
               ? 'سائٹ پر حفاظتی خطرات، حفاظتی سامان کی جانچ اور فوری اصلاحی احکامات'
-              : 'Monitor HSE hazards, site PPE compliance, scaffolding integrity, and dispatch immediate rectification orders'}
+              : 'Monitor HSE hazards, site PPE compliance, structural checks, and dispatch immediate rectification orders'}
           </p>
         </div>
 
@@ -230,9 +251,9 @@ export const SafetyManagement = () => {
           <button
             type="button"
             onClick={toggleAllSections}
-            className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 rounded-md bg-[#047857] hover:bg-[#047857]/80 text-white border border-white/20 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <ChevronsUpDown className="h-3.5 w-3.5 text-slate-500" />
+            <ChevronsUpDown className="h-3.5 w-3.5 text-emerald-100" />
             <span>
               {anySectionOpen
                 ? isRTL ? 'سب چھپائیں' : 'Collapse All'
@@ -249,17 +270,18 @@ export const SafetyManagement = () => {
                 districtFilter: activeSeverity === 'ALL' ? 'All Severity Levels' : `${activeSeverity} Severity`,
                 dateRange: 'All Open & Closed'
               });
+              showToast('Safety compliance PDF report generated.');
             }}
-            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Download className="h-3.5 w-3.5 text-rose-600" />
+            <Download className="h-3.5 w-3.5 text-[#064E3B]" />
             <span>{isRTL ? 'سیفٹی رپورٹ پی ڈی ایف' : 'Export Safety Dossier'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsLogViolationModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+            className="px-3.5 py-1.5 rounded-md bg-[#B91C1C] hover:bg-red-800 border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{isRTL ? 'سیفٹی مسئلہ درج کریں' : 'Log Safety Incident'}</span>
@@ -273,80 +295,79 @@ export const SafetyManagement = () => {
         isOpen={!!openSections.kpis}
         onToggle={toggleSection}
         icon={BarChart3}
-        accentClass="border-l-rose-500"
-        iconClass="bg-rose-50 text-rose-700"
-        badgeClass="bg-rose-50 text-rose-800 border border-rose-200/70"
+        iconBoxClass="bg-[#B91C1C]"
+        badgeClass="bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]"
         title={isRTL ? 'حفاظتی اعداد و شمار' : 'HSE Safety Overview'}
         subtitle={isRTL ? 'فعال خطرات، بندش کے احکامات اور تعمیل' : 'Open incidents, stop-work & compliance index'}
         badge={`${totalOpen} ${isRTL ? 'فعال' : 'Active'}`}
         isRTL={isRTL}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-amber-200 transition flex items-center gap-3.5">
-            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] hover:border-[#B45309] transition flex items-center gap-3.5">
+            <div className="h-11 min-w-[3rem] px-2.5 rounded-md bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D] flex items-center justify-center shrink-0">
               <span className="text-lg font-bold leading-none ltr-isolate">{totalOpen}</span>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10.5px] font-semibold text-[#64748B] uppercase tracking-wider block">
                 {isRTL ? 'زیر کارروائی مسائل' : 'Open Incidents'}
               </span>
-              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+              <span className="text-sm font-bold text-[#0F172A] block mt-0.5">
                 {isRTL ? 'فعال مسائل' : 'Active Cases'}
               </span>
-              <span className="text-[11px] text-amber-700 font-medium block mt-0.5">
+              <span className="text-[11px] text-[#B45309] font-medium block mt-0.5">
                 {isRTL ? 'فوری کارروائی درکار' : 'Field Action Required'}
               </span>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-rose-200 transition flex items-center gap-3.5">
-            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200/80 flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] hover:border-[#B91C1C] transition flex items-center gap-3.5">
+            <div className="h-11 min-w-[3rem] px-2.5 rounded-md bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] flex items-center justify-center shrink-0">
               <span className="text-lg font-bold leading-none ltr-isolate">{criticalCount}</span>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10.5px] font-semibold text-[#64748B] uppercase tracking-wider block">
                 {isRTL ? 'کام روکنے کے احکامات' : 'Stop-Work Orders'}
               </span>
-              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+              <span className="text-sm font-bold text-[#0F172A] block mt-0.5">
                 {isRTL ? 'شدید خطرہ' : 'Critical Priority'}
               </span>
-              <span className="text-[11px] text-rose-600 font-medium block mt-0.5">
+              <span className="text-[11px] text-[#B91C1C] font-medium block mt-0.5">
                 {isRTL ? 'فوری خطرہ ختم کریں' : 'Immediate Hazard Clearance'}
               </span>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-emerald-200 transition flex items-center gap-3.5">
-            <div className="h-12 min-w-[3.25rem] px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] hover:border-[#15803D] transition flex items-center gap-3.5">
+            <div className="h-11 min-w-[3rem] px-2.5 rounded-md bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0] flex items-center justify-center shrink-0">
               <span className="text-lg font-bold leading-none ltr-isolate">{resolvedCount}</span>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10.5px] font-semibold text-[#64748B] uppercase tracking-wider block">
                 {isRTL ? 'حل شدہ مسائل' : 'Rectified & Closed'}
               </span>
-              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+              <span className="text-sm font-bold text-[#0F172A] block mt-0.5">
                 {isRTL ? 'تصدیق شدہ مسائل' : 'Resolved Issues'}
               </span>
-              <span className="text-[11px] text-emerald-700 font-medium block mt-0.5">
+              <span className="text-[11px] text-[#15803D] font-medium block mt-0.5">
                 {isRTL ? 'انجینئرز سے تصدیق شدہ' : 'Audit Verified by Engineers'}
               </span>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-purple-200 transition flex items-center gap-3.5">
-            <div className="h-12 min-w-[4.25rem] px-2.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200/80 flex items-center justify-center shrink-0">
+          <div className="bg-white rounded-[8px] p-3.5 border border-[#CBD5E1] hover:border-[#064E3B] transition flex items-center gap-3.5">
+            <div className="h-11 min-w-[4rem] px-2.5 rounded-md bg-[#ECFDF5] text-[#064E3B] border border-[#A7F3D0] flex items-center justify-center shrink-0">
               <span className="text-base font-bold leading-none ltr-isolate">
                 {totalReports > 0 ? `${complianceRate}%` : '0%'}
               </span>
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[10.5px] font-semibold text-[#64748B] uppercase tracking-wider block">
                 {isRTL ? 'سیفٹی انڈیکس' : 'HSE Resolution Rate'}
               </span>
-              <span className="text-sm font-bold text-slate-900 block mt-0.5">
+              <span className="text-sm font-bold text-[#0F172A] block mt-0.5">
                 {totalReports > 0 ? (isRTL ? 'حل شدہ شرح' : 'Verified Closure') : (isRTL ? 'کوئی ڈیٹا نہیں' : 'No Incidents Yet')}
               </span>
-              <span className="text-[11px] text-purple-700 font-medium block mt-0.5">
+              <span className="text-[11px] text-[#047857] font-medium block mt-0.5">
                 {totalReports > 0 ? `${resolvedCount} / ${totalReports} closed` : (isRTL ? 'ڈیٹا بیس سے منسلک' : 'Live from Database')}
               </span>
             </div>
@@ -360,9 +381,8 @@ export const SafetyManagement = () => {
         isOpen={!!openSections.incidents}
         onToggle={toggleSection}
         icon={ShieldAlert}
-        accentClass="border-l-amber-500"
-        iconClass="bg-amber-50 text-amber-700"
-        badgeClass="bg-slate-100 text-slate-700 border border-slate-200/80"
+        iconBoxClass="bg-[#B45309]"
+        badgeClass="bg-[#F8FAFC] text-[#475569] border border-[#CBD5E1]"
         title={isRTL ? 'حفاظتی واقعات اور نقائص' : 'Safety Incidents & Defects Register'}
         subtitle={isRTL ? 'تلاش، فلٹر اور اصلاحی کارروائیاں' : 'Filter incidents, view evidence & dispatch actions'}
         badge={`${filteredIssues.length} ${isRTL ? 'ریکارڈ' : 'Items'}`}
@@ -370,15 +390,15 @@ export const SafetyManagement = () => {
       >
         <div className="space-y-4">
           {/* Filter Toolbar */}
-          <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white p-3 rounded-[8px] border border-[#CBD5E1] flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="relative w-full sm:w-80">
-              <Search className={`h-4 w-4 text-slate-400 absolute ${isRTL ? 'right-3.5' : 'left-3.5'} top-2.5 pointer-events-none`} />
+              <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2 pointer-events-none`} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isRTL ? 'خطرے کی نوعیت، مکان نمبر یا انجینئر سے تلاش کریں...' : 'Search hazard type, house ID, engineer...'}
-                className={`w-full ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-rose-500/15 focus:border-rose-400 text-slate-800 font-medium transition`}
+                className={`w-full ${isRTL ? 'pr-9 pl-4' : 'pl-9 pr-4'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] transition`}
               />
             </div>
 
@@ -394,10 +414,10 @@ export const SafetyManagement = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveSeverity(tab.id)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                       activeSeverity === tab.id
-                        ? 'bg-slate-800 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80'
+                        ? 'bg-[#064E3B] text-white'
+                        : 'bg-[#F8FAFC] border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     {tab.label}
@@ -405,14 +425,14 @@ export const SafetyManagement = () => {
                 ))}
               </div>
 
-              <div className="h-5 w-[1px] bg-slate-200 mx-1 hidden sm:block" />
+              <div className="h-5 w-[1px] bg-[#CBD5E1] mx-1 hidden sm:block" />
 
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveStatus('ALL')}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
-                    activeStatus === 'ALL' ? 'bg-slate-100 text-slate-900 border border-slate-300' : 'text-slate-600 hover:bg-slate-100'
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
+                    activeStatus === 'ALL' ? 'bg-[#064E3B] text-white' : 'text-[#475569] hover:bg-[#F1F5F9]'
                   }`}
                 >
                   {isRTL ? 'تمام' : 'All'}
@@ -420,8 +440,8 @@ export const SafetyManagement = () => {
                 <button
                   type="button"
                   onClick={() => setActiveStatus('OPEN')}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
-                    activeStatus === 'OPEN' ? 'bg-rose-50 text-rose-900 border border-rose-200' : 'text-slate-600 hover:bg-slate-100'
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
+                    activeStatus === 'OPEN' ? 'bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]' : 'text-[#475569] hover:bg-[#F1F5F9]'
                   }`}
                 >
                   {isRTL ? 'زیر التواء' : 'Open'} (<span className="ltr-isolate">{totalOpen}</span>)
@@ -429,8 +449,8 @@ export const SafetyManagement = () => {
                 <button
                   type="button"
                   onClick={() => setActiveStatus('RESOLVED')}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
-                    activeStatus === 'RESOLVED' ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'text-slate-600 hover:bg-slate-100'
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
+                    activeStatus === 'RESOLVED' ? 'bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0]' : 'text-[#475569] hover:bg-[#F1F5F9]'
                   }`}
                 >
                   {isRTL ? 'حل شدہ' : 'Resolved'} (<span className="ltr-isolate">{resolvedCount}</span>)
@@ -440,41 +460,40 @@ export const SafetyManagement = () => {
           </div>
 
           {/* Safety Issues Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5">
             {filteredIssues.map((issue) => (
               <div
                 key={issue.id}
-                className={`bg-white rounded-2xl p-4 border shadow-2xs flex flex-col justify-between space-y-3.5 hover:shadow-sm transition duration-150 ${
+                className={`bg-white rounded-[8px] p-4 border shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between space-y-3 hover:border-[#064E3B] transition duration-150 ${
                   issue.severity === 'Critical' && issue.status === 'Open'
-                    ? 'border-rose-200 ring-1 ring-rose-100'
-                    : 'border-slate-200/80'
+                    ? 'border-[#FCA5A5] ring-1 ring-[#FCA5A5]'
+                    : 'border-[#CBD5E1]'
                 }`}
               >
                 <div className="space-y-2.5">
-                  {/* Header */}
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200 ltr-isolate">
+                    <span className="text-xs font-bold text-[#0F172A] bg-[#F8FAFC] px-2 py-0.5 rounded border border-[#CBD5E1] ltr-isolate">
                       {issue.id}
                     </span>
 
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase border ${
                           issue.severity === 'Critical'
-                            ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                            ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
                             : issue.severity === 'High'
-                            ? 'bg-orange-50 text-orange-800 border border-orange-200'
-                            : 'bg-amber-50 text-amber-800 border border-amber-200'
+                            ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
+                            : 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1]'
                         }`}
                       >
                         {issue.severity}
                       </span>
 
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                           issue.status === 'Resolved'
-                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                            : 'bg-rose-50 text-rose-800 border border-rose-200'
+                            ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]'
+                            : 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
                         }`}
                       >
                         {issue.status}
@@ -482,37 +501,33 @@ export const SafetyManagement = () => {
                     </div>
                   </div>
 
-                  {/* Title & House */}
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 leading-snug">{issue.issueType}</h3>
-                    <div className="text-xs font-semibold text-slate-600 mt-0.5 flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                    <h3 className="text-sm font-bold text-[#0F172A] leading-snug">{issue.issueType}</h3>
+                    <div className="text-xs font-semibold text-[#475569] mt-0.5 flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5 text-[#B91C1C] shrink-0" />
                       <span className="truncate">{issue.houseId} — {issue.houseAddress}</span>
                     </div>
                   </div>
 
-                  {/* Description */}
-                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{issue.description}</p>
+                  <p className="text-xs text-[#475569] line-clamp-2 leading-relaxed">{issue.description}</p>
 
-                  {/* Photo Evidence Preview */}
                   {issue.photoUrl && (
                     <div
-                      className="rounded-xl overflow-hidden h-36 border border-slate-200 relative group cursor-pointer"
+                      className="rounded-md overflow-hidden h-36 border border-[#CBD5E1] relative group cursor-pointer"
                       onClick={() => setSelectedIssueDetail(issue)}
                     >
                       <img src={issue.photoUrl} alt="Safety Evidence" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                      <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white font-bold text-xs gap-1.5 backdrop-blur-2xs">
+                      <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white font-semibold text-xs gap-1.5 backdrop-blur-2xs">
                         <Eye className="h-4 w-4" /> <span>View Evidence Photo</span>
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* Bottom Actions & Assigned Engineer */}
-                <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                <div className="pt-3 border-t border-[#E2E8F0] space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-400 font-medium">Assigned Officer:</span>
-                    <span className="font-bold text-slate-900 truncate max-w-[170px]">{issue.assignedEngineer}</span>
+                    <span className="text-[#64748B] font-medium">Assigned Officer:</span>
+                    <span className="font-semibold text-[#0F172A] truncate max-w-[170px]">{issue.assignedEngineer}</span>
                   </div>
 
                   <div className="flex items-center gap-2 pt-0.5">
@@ -521,9 +536,9 @@ export const SafetyManagement = () => {
                         <button
                           type="button"
                           onClick={() => setResolveModalIssue(issue)}
-                          className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 py-1.5 bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold rounded-md transition flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <Check className="h-4 w-4" />
+                          <Check className="h-3.5 w-3.5" />
                           <span>Mark Resolved</span>
                         </button>
 
@@ -533,15 +548,15 @@ export const SafetyManagement = () => {
                             setAssignEngineerModalIssue(issue);
                             setSelectedEngineerName(issue.assignedEngineer || engineers[0]?.name);
                           }}
-                          className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer"
+                          className="p-1.5 bg-white border border-[#CBD5E1] hover:border-[#064E3B] text-[#334155] rounded-md transition cursor-pointer"
                           title="Reassign Engineer"
                         >
                           <UserCheck className="h-4 w-4" />
                         </button>
                       </>
                     ) : (
-                      <div className="w-full py-2 bg-emerald-50 text-emerald-800 text-center text-xs font-bold rounded-xl border border-emerald-200 flex items-center justify-center gap-1.5">
-                        <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                      <div className="w-full py-1.5 bg-[#DCFCE7] text-[#166534] text-center text-xs font-semibold rounded-md border border-[#A7F3D0] flex items-center justify-center gap-1.5">
+                        <ShieldCheck className="h-4 w-4 text-[#15803D]" />
                         <span>Rectified & Closed</span>
                       </div>
                     )}
@@ -555,37 +570,50 @@ export const SafetyManagement = () => {
 
       {/* MODAL 1: LOG SAFETY VIOLATION */}
       {isLogViolationModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#CBD5E1] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] border-b border-[#047857] text-white shrink-0">
               <div className="flex-1 pr-3">
-                <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2">
-                  <span>Log Safety Incident / Defect</span>
-                  <span className="text-sm font-bold text-slate-500">(حفاظتی خرابی / واقعہ درج کریں)</span>
+                <h3 className="text-sm font-bold text-white">
+                  {isRTL ? 'حفاظتی خرابی / واقعہ درج کریں' : 'Log Safety Incident / Defect'}
                 </h3>
-                <p className="text-xs text-slate-500">Field HSE Non-Compliance Record (سائٹ حفاظتی خلاف ورزی کا ریکارڈ)</p>
+                <p className="text-[11px] text-emerald-100">{isRTL ? 'سائٹ حفاظتی خلاف ورزی کا ریکارڈ' : 'Field HSE Non-Compliance Record'}</p>
               </div>
               <button
-                onClick={() => setIsLogViolationModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer"
+                type="button"
+                onClick={() => {
+                  setIsLogViolationModalOpen(false);
+                  setViolationErrors({});
+                }}
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleLogViolationSubmit} className="space-y-3.5">
+            <form onSubmit={handleLogViolationSubmit} noValidate className="p-5 overflow-y-auto space-y-3.5">
+              {Object.keys(violationErrors).some((k) => k !== 'resolutionNotes' && violationErrors[k]) && (
+                <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-2 text-xs font-semibold text-[#991B1B]">
+                  {isRTL
+                    ? 'براہ کرم * نشان زدہ تمام لازمی خانے پُر کریں۔'
+                    : 'Please fill all mandatory fields marked with * before logging the incident.'}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    <span>Select House Site</span>
-                    <span className="font-semibold text-slate-500 normal-case">(گھر منتخب کریں)</span>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
+                    {isRTL ? 'گھر منتخب کریں' : 'Select House Site'} <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={violationForm.houseId}
-                    onChange={(e) => setViolationForm({ ...violationForm, houseId: e.target.value })}
-                    required
-                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                    onChange={(e) => {
+                      setViolationForm({ ...violationForm, houseId: e.target.value });
+                      setViolationErrors((prev) => ({ ...prev, houseId: false }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.houseId ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
+                    <option value="">{isRTL ? 'گھر منتخب کریں...' : 'Select House...'}</option>
                     {houses.map((h) => (
                       <option key={h.id} value={h.id}>
                         {h.id} — {h.ownerName}
@@ -595,53 +623,62 @@ export const SafetyManagement = () => {
                 </div>
 
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    <span>Severity Level</span>
-                    <span className="font-semibold text-slate-500 normal-case">(شدت کی سطح)</span>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
+                    {isRTL ? 'شدت کی سطح' : 'Severity Level'} <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={violationForm.severity}
-                    onChange={(e) => setViolationForm({ ...violationForm, severity: e.target.value })}
-                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                    onChange={(e) => {
+                      setViolationForm({ ...violationForm, severity: e.target.value });
+                      setViolationErrors((prev) => ({ ...prev, severity: false }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.severity ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="Critical">Critical — Immediate Stop Work (انتہائی سنگین / فوری کام بند)</option>
-                    <option value="High">High Severity (زیادہ سنگین)</option>
-                    <option value="Medium">Medium Severity (درمیانی شدت)</option>
-                    <option value="Low">Low / Advisory (کم / ہدایتی)</option>
+                    <option value="Critical">Critical — Immediate Stop Work</option>
+                    <option value="High">High Severity</option>
+                    <option value="Medium">Medium Severity</option>
+                    <option value="Low">Low / Advisory</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    <span>Safety Issue Type</span>
-                    <span className="font-semibold text-slate-500 normal-case">(حفاظتی مسئلے کی قسم)</span>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
+                    {isRTL ? 'حفاظتی مسئلے کی قسم' : 'Safety Issue Type'} <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={violationForm.issueType}
-                    onChange={(e) => setViolationForm({ ...violationForm, issueType: e.target.value })}
-                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                    onChange={(e) => {
+                      setViolationForm({ ...violationForm, issueType: e.target.value });
+                      setViolationErrors((prev) => ({ ...prev, issueType: false }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.issueType ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="Missing safety helmet (PPE)">Missing safety helmet (PPE) (بغیر ہیلمٹ)</option>
-                    <option value="Missing PPE">Missing PPE (حفاظتی سامان غائب)</option>
-                    <option value="Unsafe scaffolding">Unsafe scaffolding (غیر محفوظ مچان)</option>
-                    <option value="Electrical hazard">Electrical hazard (بجلی کا خطرہ)</option>
-                    <option value="Working at height without harness">Working at height without harness (بغیر بیلٹ بلندی پر کام)</option>
-                    <option value="Unsafe material storage">Unsafe material storage (سامان کی غیر محفوظ ذخیرہ اندوزی)</option>
+                    <option value="Missing safety helmet / PPE (Advisory)">Missing safety helmet / PPE (Advisory)</option>
+                    <option value="Spallation / Exposed Rebar">Spallation / Exposed Rebar</option>
+                    <option value="Structural Crack">Structural Crack</option>
+                    <option value="Dust / Mask Non-Compliance">Dust / Mask Non-Compliance</option>
+                    <option value="No Clean Drinking Water">No Clean Drinking Water</option>
+                    <option value="Child Labour Violation">Child Labour Violation</option>
+                    <option value="Worker Injury Reported">Worker Injury Reported</option>
+                    <option value="Debris / Drainage Blockage">Debris / Drainage Blockage</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    <span>Assigned Field Officer</span>
-                    <span className="font-semibold text-slate-500 normal-case">(متعلقہ فیلڈ افسر)</span>
+                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
+                    {isRTL ? 'متعلقہ فیلڈ افسر' : 'Assigned Field Officer'} <span className="text-[#B91C1C]">*</span>
                   </label>
                   <select
                     value={violationForm.assignedEngineer}
-                    onChange={(e) => setViolationForm({ ...violationForm, assignedEngineer: e.target.value })}
-                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                    onChange={(e) => {
+                      setViolationForm({ ...violationForm, assignedEngineer: e.target.value });
+                      setViolationErrors((prev) => ({ ...prev, assignedEngineer: false }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.assignedEngineer ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
+                    <option value="">{isRTL ? 'فیلڈ افسر منتخب کریں...' : 'Select Officer...'}</option>
                     {engineers.map((eng) => (
                       <option key={eng.id} value={eng.name}>{eng.name}</option>
                     ))}
@@ -650,33 +687,37 @@ export const SafetyManagement = () => {
               </div>
 
               <div>
-                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  <span>Incident Description</span>
-                  <span className="font-semibold text-slate-500 normal-case">(واقعے کی تفصیل)</span>
+                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
+                  {isRTL ? 'واقعے کی تفصیل' : 'Incident Description'} <span className="text-[#B91C1C]">*</span>
                 </label>
                 <textarea
                   value={violationForm.description}
-                  onChange={(e) => setViolationForm({ ...violationForm, description: e.target.value })}
-                  placeholder="Describe observed hazard on site..."
+                  onChange={(e) => {
+                    setViolationForm({ ...violationForm, description: e.target.value });
+                    setViolationErrors((prev) => ({ ...prev, description: false }));
+                  }}
+                  placeholder={isRTL ? 'سائٹ پر دیکھی گئی حفاظتی خلاف ورزی کی تفصیل لکھیں...' : 'Describe observed hazard on site...'}
                   rows={2}
-                  required
-                  className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                  className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.description ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
-                  onClick={() => setIsLogViolationModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+                  onClick={() => {
+                    setIsLogViolationModalOpen(false);
+                    setViolationErrors({});
+                  }}
+                  className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  Cancel (منسوخ کریں)
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  Log Incident (واقعہ درج کریں)
+                  {isRTL ? 'واقعہ درج کریں' : 'Log Incident'}
                 </button>
               </div>
             </form>
@@ -686,50 +727,63 @@ export const SafetyManagement = () => {
 
       {/* MODAL 2: RESOLVE INCIDENT */}
       {resolveModalIssue && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-black text-emerald-800 flex items-center justify-between gap-2 flex-1 pr-3">
-                <span>Mark Issue Resolved: {resolveModalIssue.id}</span>
-                <span className="text-xs font-bold text-emerald-700">(مسئلہ حل قرار دیں)</span>
+        <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+              <h3 className="text-sm font-bold text-white">
+                {isRTL ? `مسئلہ حل قرار دیں: ${resolveModalIssue.id}` : `Mark Issue Resolved: ${resolveModalIssue.id}`}
               </h3>
               <button
-                onClick={() => setResolveModalIssue(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer"
+                type="button"
+                onClick={() => {
+                  setResolveModalIssue(null);
+                  setViolationErrors((prev) => ({ ...prev, resolutionNotes: false }));
+                }}
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleResolveSubmit} className="space-y-3.5">
+            <form onSubmit={handleResolveSubmit} noValidate className="p-5 space-y-3.5">
+              {violationErrors.resolutionNotes && (
+                <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-2 text-xs font-semibold text-[#991B1B]">
+                  {isRTL ? 'براہ کرم اصلاحی اقدام کی تفصیل درج کریں۔' : 'Please enter corrective action notes before confirming resolution.'}
+                </div>
+              )}
+
               <div>
-                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  <span>Corrective Action Notes</span>
-                  <span className="font-semibold text-slate-500 normal-case">(اصلاحی اقدام کی تفصیل)</span>
+                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
+                  {isRTL ? 'اصلاحی اقدام کی تفصیل' : 'Corrective Action Notes'} <span className="text-[#B91C1C]">*</span>
                 </label>
                 <textarea
                   value={resolutionNotes}
-                  onChange={(e) => setResolutionNotes(e.target.value)}
-                  placeholder="e.g. Scaffolding planks secured with steel clamps; helmets distributed."
+                  onChange={(e) => {
+                    setResolutionNotes(e.target.value);
+                    setViolationErrors((prev) => ({ ...prev, resolutionNotes: false }));
+                  }}
+                  placeholder="e.g. Safety helmets distributed; drainage cleared."
                   rows={3}
-                  required
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-slate-800"
+                  className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.resolutionNotes ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
-                  onClick={() => setResolveModalIssue(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+                  onClick={() => {
+                    setResolveModalIssue(null);
+                    setViolationErrors((prev) => ({ ...prev, resolutionNotes: false }));
+                  }}
+                  className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  Cancel (منسوخ کریں)
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  Confirm Resolution (حل کی تصدیق کریں)
+                  {isRTL ? 'حل کی تصدیق کریں' : 'Confirm Resolution'}
                 </button>
               </div>
             </form>
@@ -739,31 +793,29 @@ export const SafetyManagement = () => {
 
       {/* MODAL 3: REASSIGN ENGINEER */}
       {assignEngineerModalIssue && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2 flex-1 pr-3">
-                <span>Reassign Rectification Officer</span>
-                <span className="text-xs font-bold text-slate-500">(افسر تبدیل کریں)</span>
+        <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+              <h3 className="text-sm font-bold text-white">
+                {isRTL ? 'افسر تبدیل کریں' : 'Reassign Rectification Officer'}
               </h3>
               <button
                 onClick={() => setAssignEngineerModalIssue(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAssignEngineerSubmit} className="space-y-4">
+            <form onSubmit={handleAssignEngineerSubmit} className="p-5 space-y-4">
               <div>
-                <label className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  <span>Select Field Engineer</span>
-                  <span className="font-semibold text-slate-500 normal-case">(فیلڈ انجینئر منتخب کریں)</span>
+                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
+                  {isRTL ? 'فیلڈ انجینئر منتخب کریں' : 'Select Field Engineer'} <span className="text-[#B91C1C]">*</span>
                 </label>
                 <select
                   value={selectedEngineerName}
                   onChange={(e) => setSelectedEngineerName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl font-bold focus:ring-2 focus:ring-orange-600/20 focus:border-orange-600 text-slate-800"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A]"
                 >
                   {engineers.map((eng) => (
                     <option key={eng.id} value={eng.name}>{eng.name}</option>
@@ -771,19 +823,19 @@ export const SafetyManagement = () => {
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setAssignEngineerModalIssue(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  Cancel (منسوخ کریں)
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  Assign Officer (افسر تفویض کریں)
+                  {isRTL ? 'افسر تفویض کریں' : 'Assign Officer'}
                 </button>
               </div>
             </form>
@@ -793,38 +845,37 @@ export const SafetyManagement = () => {
 
       {/* MODAL 4: FULL EVIDENCE PHOTO VIEWER */}
       {selectedIssueDetail && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="fixed inset-0 z-[100] !mt-0 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-xl w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
               <div className="flex-1 pr-3">
-                <h3 className="text-base font-black text-slate-900 flex items-center justify-between gap-2">
-                  <span>{selectedIssueDetail.issueType}</span>
-                  <span className="text-xs font-bold text-slate-500">(ثبوت کی تصویر)</span>
-                </h3>
-                <span className="text-xs font-mono text-orange-700 font-bold">{selectedIssueDetail.houseId}</span>
+                <h3 className="text-sm font-bold text-white">{selectedIssueDetail.issueType}</h3>
+                <span className="text-[11px] font-mono text-emerald-100">{selectedIssueDetail.houseId}</span>
               </div>
               <button
                 onClick={() => setSelectedIssueDetail(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl overflow-hidden max-h-[350px] border border-slate-200">
-              <img src={selectedIssueDetail.photoUrl} alt="Full Evidence" className="w-full h-full object-cover" />
-            </div>
+            <div className="p-5 space-y-4">
+              <div className="rounded-md overflow-hidden max-h-[350px] border border-[#CBD5E1]">
+                <img src={selectedIssueDetail.photoUrl} alt="Full Evidence" className="w-full h-full object-cover" />
+              </div>
 
-            <p className="text-xs text-slate-600">{selectedIssueDetail.description}</p>
+              <p className="text-xs text-[#475569]">{selectedIssueDetail.description}</p>
 
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setSelectedIssueDetail(null)}
-                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer"
-              >
-                Close Evidence (بند کریں)
-              </button>
+              <div className="flex justify-end pt-2 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setSelectedIssueDetail(null)}
+                  className="px-4 py-1.5 rounded-md bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] transition cursor-pointer"
+                >
+                  {isRTL ? 'بند کریں' : 'Close Evidence'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

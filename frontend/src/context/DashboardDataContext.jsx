@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+import { useAuth } from './AuthContext';
 import {
   auditLogsApi,
   complianceApi,
@@ -16,6 +18,7 @@ import {
 const DashboardDataContext = createContext(null);
 
 export const DashboardDataProvider = ({ children }) => {
+  const { token: authToken } = useAuth();
   const [houses, setHouses] = useState([]);
   const [engineers, setEngineers] = useState([]);
   const [visits, setVisits] = useState([]);
@@ -26,14 +29,27 @@ export const DashboardDataProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const [auditLogs, setAuditLogs] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const toastSeqRef = useRef(0);
+
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const showToast = useCallback((message, type = 'success') => {
+    if (!message) return;
+    const id = ++toastSeqRef.current;
+    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 4000);
+  }, []);
 
   const [settings, setSettings] = useState({
     profile: {
-      name: 'Muhammad Admin',
-      email: 'admin.acag@punjab.gov.pk',
-      phone: '+92 300 4123456',
-      designation: 'Director General / Super Admin',
-      department: 'Housing & Urban Development Department, Punjab',
+      name: '',
+      email: '',
+      phone: '',
     },
     safetyRules: {
       mandatoryHelmet: true,
@@ -174,9 +190,10 @@ export const DashboardDataProvider = ({ children }) => {
   }, []);
 
   const fetchBackendData = useCallback(async () => {
-    const token = localStorage.getItem('access_token');
+    const token = authToken || localStorage.getItem('access_token');
     if (!token) {
       setHouses([]);
+      setEngineers([]);
       setVisits([]);
       setSafetyIssues([]);
       setEssInspections([]);
@@ -209,66 +226,70 @@ export const DashboardDataProvider = ({ children }) => {
         auditLogsApi.list(),
       ]);
 
+      const extractList = (res) => {
+        if (!res) return [];
+        if (Array.isArray(res?.data?.results)) return res.data.results;
+        if (Array.isArray(res?.data?.data?.results)) return res.data.data.results;
+        if (Array.isArray(res?.results)) return res.results;
+        if (Array.isArray(res?.data)) return res.data;
+        return [];
+      };
+
       if (projRes.status === 'fulfilled') {
-        const rawList = projRes.value?.data?.results || projRes.value?.data?.data?.results || projRes.value?.data?.data || [];
-        if (Array.isArray(rawList)) {
-          setHouses(rawList.map(formatBackendProject));
-        }
+        setHouses(extractList(projRes.value).map(formatBackendProject));
+      } else {
+        console.warn('Projects fetch failed:', projRes.reason);
       }
 
       if (engRes.status === 'fulfilled') {
-        const rawEng = engRes.value?.data?.results || engRes.value?.data?.data?.results || [];
-        if (Array.isArray(rawEng)) {
-          setEngineers(rawEng.map(formatBackendEngineer));
-        }
+        setEngineers(extractList(engRes.value).map(formatBackendEngineer));
+      } else {
+        console.warn('Engineers fetch failed:', engRes.reason);
       }
 
       if (visitRes.status === 'fulfilled') {
-        const rawVisits = visitRes.value?.data?.data?.results || visitRes.value?.data?.results || [];
-        if (Array.isArray(rawVisits)) {
-          setVisits(rawVisits.map(formatBackendVisit));
-        }
+        setVisits(extractList(visitRes.value).map(formatBackendVisit));
+      } else {
+        console.warn('Visits fetch failed:', visitRes.reason);
       }
 
       if (incRes.status === 'fulfilled') {
-        const rawInc = incRes.value?.data?.data?.results || incRes.value?.data?.results || [];
-        if (Array.isArray(rawInc)) {
-          setSafetyIssues(rawInc);
-        }
+        setSafetyIssues(extractList(incRes.value));
+      } else {
+        console.warn('Incidents fetch failed:', incRes.reason);
       }
 
       if (essRes.status === 'fulfilled') {
-        const rawEss = essRes.value?.data?.data?.results || essRes.value?.data?.results || [];
-        if (Array.isArray(rawEss)) {
-          setEssInspections(rawEss);
-        }
+        setEssInspections(extractList(essRes.value));
+      } else {
+        console.warn('ESS inspections fetch failed:', essRes.reason);
       }
 
       if (aiRes.status === 'fulfilled') {
         const payload = aiRes.value?.data?.data || aiRes.value?.data || {};
         setAiHazards(Array.isArray(payload.results) ? payload.results : []);
         setAiPhotosAudited(Number(payload.total_photos_audited || 0));
+      } else {
+        console.warn('AI hazards fetch failed:', aiRes.reason);
       }
 
       if (notifRes.status === 'fulfilled') {
-        const rawNotifs = notifRes.value?.data?.data?.results || notifRes.value?.data?.results || [];
-        if (Array.isArray(rawNotifs)) {
-          setNotifications(rawNotifs);
-        }
+        setNotifications(extractList(notifRes.value));
+      } else {
+        console.warn('Notifications fetch failed:', notifRes.reason);
       }
 
       if (auditRes.status === 'fulfilled') {
-        const rawLogs = auditRes.value?.data?.data?.results || auditRes.value?.data?.results || [];
-        if (Array.isArray(rawLogs)) {
-          setAuditLogs(rawLogs);
-        }
+        setAuditLogs(extractList(auditRes.value));
+      } else {
+        console.warn('Audit logs fetch failed:', auditRes.reason);
       }
     } catch (err) {
       console.error('Failed to synchronize dashboard data:', err);
     } finally {
       setLoading(false);
     }
-  }, [formatBackendEngineer, formatBackendProject, formatBackendVisit]);
+  }, [authToken, formatBackendEngineer, formatBackendProject, formatBackendVisit]);
 
   useEffect(() => {
     fetchBackendData();
@@ -304,183 +325,304 @@ export const DashboardDataProvider = ({ children }) => {
       remarks: houseForm.remarks || '',
     };
 
-    const res = await projectsApi.createProject(payload);
-    await fetchBackendData();
-    const created = res?.data?.data || res?.data;
-    return created ? formatBackendProject(created) : null;
+    try {
+      const res = await projectsApi.createProject(payload);
+      await fetchBackendData();
+      const created = res?.data?.data || res?.data;
+      const formatted = created ? formatBackendProject(created) : null;
+      showToast(`House ${formatted?.id || payload.owner_name} registered successfully.`);
+      return formatted;
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to register house.', 'error');
+      throw err;
+    }
   };
 
   const approveHouse = async (houseId) => {
-    const dbId = resolveProjectDbId(houseId);
-    await projectsApi.updateProject(dbId, { status: 'Approved' });
-    await fetchBackendData();
+    try {
+      const dbId = resolveProjectDbId(houseId);
+      await projectsApi.updateProject(dbId, { status: 'Approved' });
+      await fetchBackendData();
+      showToast(`House ${houseId} approved.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to approve house.', 'error');
+      throw err;
+    }
   };
 
   const rejectHouse = async (houseId, reason) => {
-    const dbId = resolveProjectDbId(houseId);
-    await projectsApi.updateProject(dbId, {
-      status: 'Rejected',
-      remarks: reason || 'Application rejected during administrative review.',
-    });
-    await fetchBackendData();
+    try {
+      const dbId = resolveProjectDbId(houseId);
+      await projectsApi.updateProject(dbId, {
+        status: 'Rejected',
+        remarks: reason || 'Application rejected during administrative review.',
+      });
+      await fetchBackendData();
+      showToast(`House ${houseId} rejected.`, 'warning');
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to reject house.', 'error');
+      throw err;
+    }
   };
 
   const assignEngineerToHouse = async (houseId, engineerId) => {
-    const dbId = resolveProjectDbId(houseId);
-    const eng = engineers.find((e) => String(e.id) === String(engineerId));
-    await projectsApi.updateProject(dbId, {
-      assigned_junior_engineer: eng ? eng.id : null,
-      assigned_engineer_name: eng ? eng.name : 'Unassigned',
-    });
-    await fetchBackendData();
+    try {
+      const dbId = resolveProjectDbId(houseId);
+      const eng = engineers.find((e) => String(e.id) === String(engineerId));
+      await projectsApi.updateProject(dbId, {
+        assigned_junior_engineer: eng ? eng.id : null,
+        assigned_engineer_name: eng ? eng.name : 'Unassigned',
+      });
+      await fetchBackendData();
+      showToast(`Assigned ${eng ? eng.name : 'engineer'} to ${houseId}.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to assign engineer.', 'error');
+      throw err;
+    }
   };
 
   const updateHouseStatus = async (houseId, newStatus, extra = {}) => {
-    const dbId = resolveProjectDbId(houseId);
-    await projectsApi.updateProject(dbId, { status: newStatus, ...extra });
-    await fetchBackendData();
+    try {
+      const dbId = resolveProjectDbId(houseId);
+      await projectsApi.updateProject(dbId, { status: newStatus, ...extra });
+      await fetchBackendData();
+      showToast(`House ${houseId} status updated to ${newStatus}.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to update house status.', 'error');
+      throw err;
+    }
   };
 
   const scheduleHouseReVisit = async (houseId, engineerId, visitDate, visitTime, reason) => {
-    const dbId = resolveProjectDbId(houseId);
-    const house = houses.find((h) => h.id === houseId || String(h.dbId) === String(houseId));
-    const eng = engineers.find((e) => String(e.id) === String(engineerId));
-    await visitsApi.create({
-      project: dbId,
-      case_id: house ? house.id : houseId,
-      assigned_junior_engineer: eng ? eng.id : null,
-      assigned_engineer_name: eng ? eng.name : (house ? house.engineerName : 'Field Engineer'),
-      visit_date: visitDate,
-      visit_time: visitTime || '11:00 AM',
-      visit_type: 'Re-Visit Verification',
-      stage: house ? house.stage : 'Site Preparation',
-      purpose: reason || 'Field Engineer re-inspection ordered by admin.',
-      status: 'Scheduled',
-      reinspection_required: true,
-    });
-    await fetchBackendData();
+    try {
+      const dbId = resolveProjectDbId(houseId);
+      const house = houses.find((h) => h.id === houseId || String(h.dbId) === String(houseId));
+      const eng = engineers.find((e) => String(e.id) === String(engineerId));
+      await visitsApi.create({
+        project: dbId,
+        case_id: house ? house.id : houseId,
+        assigned_junior_engineer: eng ? eng.id : null,
+        assigned_engineer_name: eng ? eng.name : (house ? house.engineerName : 'Field Engineer'),
+        visit_date: visitDate,
+        visit_time: visitTime || '11:00 AM',
+        visit_type: 'Re-Visit Verification',
+        stage: house ? house.stage : 'Site Preparation',
+        purpose: reason || 'Field Engineer re-inspection ordered by admin.',
+        status: 'Scheduled',
+        reinspection_required: true,
+      });
+      await fetchBackendData();
+      showToast(`Re-visit scheduled for ${house ? house.id : houseId}.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to schedule re-visit.', 'error');
+      throw err;
+    }
   };
 
   // --- ENGINEER OPERATIONS ---
 
   const addEngineer = async (engineerData) => {
-    const payload = {
-      sr_no: Number(engineerData.sr_no) || undefined,
-      name: (engineerData.name || '').replace(/^Engr\.\s*/i, '').trim(),
-      cnic: engineerData.cnic,
-      email: engineerData.email || '',
-      phone: engineerData.phone || '',
-      degree_16: engineerData.degree_16 || 'Civil Engineering',
-      degree_18: engineerData.degree_18 || '',
-      division: engineerData.division || 'Lahore',
-      assigned_district: engineerData.assigned_district || engineerData.division || 'Lahore',
-      is_active: engineerData.is_active !== false,
-    };
-    const res = await engineersApi.createEngineer(payload);
-    await fetchBackendData();
-    return res?.data?.data || res?.data;
+    try {
+      const payload = {
+        sr_no: Number(engineerData.sr_no) || undefined,
+        name: (engineerData.name || '').replace(/^Engr\.\s*/i, '').trim(),
+        cnic: engineerData.cnic,
+        email: engineerData.email || '',
+        phone: engineerData.phone || '',
+        degree_16: engineerData.degree_16 || 'Civil Engineering',
+        degree_18: engineerData.degree_18 || '',
+        division: engineerData.division || 'Lahore',
+        assigned_district: engineerData.assigned_district || engineerData.division || 'Lahore',
+        is_active: engineerData.is_active !== false,
+      };
+      const res = await engineersApi.createEngineer(payload);
+      await fetchBackendData();
+      showToast(`Field Engineer ${payload.name} registered.`);
+      return res?.data?.data || res?.data;
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to add engineer.', 'error');
+      throw err;
+    }
   };
 
   const toggleEngineerStatus = async (engineerId) => {
     const eng = engineers.find((e) => e.id === engineerId);
     if (!eng) return;
-    await engineersApi.updateEngineer(engineerId, { is_active: !eng.isActive });
-    await fetchBackendData();
+    try {
+      await engineersApi.updateEngineer(engineerId, { is_active: !eng.isActive });
+      await fetchBackendData();
+      showToast(`${eng.name} marked as ${eng.isActive ? 'Inactive' : 'Active'}.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to update engineer status.', 'error');
+      throw err;
+    }
+  };
+
+  const deleteEngineer = async (engineerId) => {
+    const eng = engineers.find((e) => e.id === engineerId);
+    try {
+      await engineersApi.deleteEngineer(engineerId);
+      await fetchBackendData();
+      showToast(`${eng?.name || 'Engineer'} deleted permanently.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to delete engineer.', 'error');
+      throw err;
+    }
   };
 
   // --- VISIT OPERATIONS ---
 
   const scheduleVisit = async (visitForm) => {
-    const house = houses.find((h) => h.id === visitForm.houseId || String(h.dbId) === String(visitForm.houseId));
-    const eng = engineers.find((e) => String(e.id) === String(visitForm.engineerId));
-    await visitsApi.create({
-      project: house ? house.dbId : visitForm.houseId,
-      case_id: house ? house.id : visitForm.houseId,
-      assigned_junior_engineer: eng ? eng.id : null,
-      assigned_engineer_name: eng ? eng.name : (house ? house.engineerName : 'Field Engineer'),
-      visit_date: visitForm.visitDate,
-      visit_time: visitForm.visitTime || '10:00 AM',
-      visit_type: visitForm.visitType || 'Routine Milestone Audit',
-      stage: house ? house.stage : 'Site Preparation',
-      purpose: visitForm.purpose || '',
-      status: visitForm.status || 'Scheduled',
-      reinspection_required: Boolean(visitForm.reInspectionRequired),
-    });
-    await fetchBackendData();
+    try {
+      const house = houses.find((h) => h.id === visitForm.houseId || String(h.dbId) === String(visitForm.houseId));
+      const eng = engineers.find((e) => String(e.id) === String(visitForm.engineerId));
+      await visitsApi.create({
+        project: house ? house.dbId : visitForm.houseId,
+        case_id: house ? house.id : visitForm.houseId,
+        assigned_junior_engineer: eng ? eng.id : null,
+        assigned_engineer_name: eng ? eng.name : (house ? house.engineerName : 'Field Engineer'),
+        visit_date: visitForm.visitDate,
+        visit_time: visitForm.visitTime || '10:00 AM',
+        visit_type: visitForm.visitType || 'Routine Milestone Audit',
+        stage: house ? house.stage : 'Site Preparation',
+        purpose: visitForm.purpose || '',
+        status: visitForm.status || 'Scheduled',
+        reinspection_required: Boolean(visitForm.reInspectionRequired),
+      });
+      await fetchBackendData();
+      showToast(`Site visit scheduled for ${house ? house.id : visitForm.houseId}.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to schedule visit.', 'error');
+      throw err;
+    }
   };
 
   const approveVisitReport = async (visitId) => {
-    await visitsApi.approve(visitId);
-    await fetchBackendData();
+    try {
+      await visitsApi.approve(visitId);
+      await fetchBackendData();
+      showToast('Visit report approved.');
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to approve visit report.', 'error');
+      throw err;
+    }
   };
 
   const requestReInspection = async (visitId, reason) => {
-    await visitsApi.reInspect(visitId, reason);
-    await fetchBackendData();
+    try {
+      await visitsApi.reInspect(visitId, reason);
+      await fetchBackendData();
+      showToast('Re-inspection requested.', 'warning');
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to request re-inspection.', 'error');
+      throw err;
+    }
   };
 
   // --- SAFETY, ESS & AI HAZARDS ---
 
   const resolveSafetyIssue = async (issueId, notes) => {
-    const found = safetyIssues.find((s) => s.id === issueId || String(s.pk) === String(issueId));
-    await complianceApi.resolveIncident(found ? found.pk : issueId, notes);
-    await fetchBackendData();
+    try {
+      const found = safetyIssues.find((s) => s.id === issueId || String(s.pk) === String(issueId));
+      await complianceApi.resolveIncident(found ? found.pk : issueId, notes);
+      await fetchBackendData();
+      showToast('Safety incident resolved.');
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to resolve safety incident.', 'error');
+      throw err;
+    }
   };
 
   const assignSafetyIssue = async (issueId, engineerName) => {
-    const found = safetyIssues.find((s) => s.id === issueId || String(s.pk) === String(issueId));
-    await complianceApi.assignIncident(found ? found.pk : issueId, engineerName);
-    await fetchBackendData();
+    try {
+      const found = safetyIssues.find((s) => s.id === issueId || String(s.pk) === String(issueId));
+      await complianceApi.assignIncident(found ? found.pk : issueId, engineerName);
+      await fetchBackendData();
+      showToast(`Safety incident assigned to ${engineerName}.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to assign safety incident.', 'error');
+      throw err;
+    }
   };
 
   const logSafetyViolation = async (violationData) => {
-    const house = houses.find((h) => h.id === violationData.houseId || String(h.dbId) === String(violationData.houseId));
-    await complianceApi.createIncident({
-      project_id: house ? house.dbId : null,
-      house_id: violationData.houseId,
-      issue_type: violationData.issueType,
-      severity: violationData.severity,
-      assigned_engineer: violationData.assignedEngineer,
-      description: violationData.description,
-      photo_path: violationData.photoUrl || '',
-    });
-    await fetchBackendData();
+    try {
+      const house = houses.find((h) => h.id === violationData.houseId || String(h.dbId) === String(violationData.houseId));
+      await complianceApi.createIncident({
+        project_id: house ? house.dbId : null,
+        house_id: violationData.houseId,
+        issue_type: violationData.issueType,
+        severity: violationData.severity,
+        assigned_engineer: violationData.assignedEngineer,
+        description: violationData.description,
+        photo_path: violationData.photoUrl || '',
+      });
+      await fetchBackendData();
+      showToast('Safety incident logged.');
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to log safety incident.', 'error');
+      throw err;
+    }
   };
 
   const saveESSInspection = async (inspectionPayload) => {
-    const house = houses.find((h) => h.id === inspectionPayload.houseId || String(h.dbId) === String(inspectionPayload.houseId));
-    const res = await complianceApi.createESSInspection({
-      project_id: house ? house.dbId : null,
-      house_id: inspectionPayload.houseId,
-      contractor_mason: inspectionPayload.contractorMason,
-      engineer_name: inspectionPayload.engineerName,
-      stage: inspectionPayload.stage,
-      inspection_date: inspectionPayload.inspectionDate,
-      answers: inspectionPayload.answers,
-      item_remarks: inspectionPayload.itemRemarks,
-      rejected_items: inspectionPayload.rejectedItems,
-      general_remarks: inspectionPayload.generalRemarks,
-    });
-    await fetchBackendData();
-    return res?.data?.data || res?.data;
+    try {
+      const house = houses.find((h) => h.id === inspectionPayload.houseId || String(h.dbId) === String(inspectionPayload.houseId));
+      const res = await complianceApi.createESSInspection({
+        project_id: house ? house.dbId : null,
+        house_id: inspectionPayload.houseId,
+        contractor_mason: inspectionPayload.contractorMason,
+        engineer_name: inspectionPayload.engineerName,
+        stage: inspectionPayload.stage,
+        inspection_date: inspectionPayload.inspectionDate,
+        answers: inspectionPayload.answers,
+        item_remarks: inspectionPayload.itemRemarks,
+        rejected_items: inspectionPayload.rejectedItems,
+        general_remarks: inspectionPayload.generalRemarks,
+      });
+      await fetchBackendData();
+      showToast('ESS/HSE inspection saved successfully.');
+      return res?.data?.data || res?.data;
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to save ESS inspection.', 'error');
+      throw err;
+    }
   };
 
   const resolveAiHazard = async (hazardId) => {
-    const found = aiHazards.find((h) => h.id === hazardId || String(h.pk) === String(hazardId));
-    await complianceApi.resolveAIHazard(found ? found.pk : hazardId);
-    await fetchBackendData();
+    try {
+      const found = aiHazards.find((h) => h.id === hazardId || String(h.pk) === String(hazardId));
+      await complianceApi.resolveAIHazard(found ? found.pk : hazardId);
+      await fetchBackendData();
+      showToast('AI hazard flagged as resolved.');
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to resolve AI hazard.', 'error');
+      throw err;
+    }
   };
 
   // --- NOTIFICATIONS ---
 
   const markNotificationRead = async (notifId) => {
-    await notificationsApi.markRead(notifId);
-    setNotifications((prev) => prev.map((n) => (n.id === notifId ? { ...n, unread: false, is_read: true } : n)));
+    try {
+      await notificationsApi.markRead(notifId);
+      setNotifications((prev) => prev.map((n) => (n.id === notifId ? { ...n, unread: false, is_read: true } : n)));
+      showToast('Notification marked as read.', 'info');
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to update notification.', 'error');
+      throw err;
+    }
   };
 
   const markAllNotificationsRead = async () => {
-    await notificationsApi.markAllRead();
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false, is_read: true })));
+    try {
+      await notificationsApi.markAllRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, unread: false, is_read: true })));
+      showToast('All notifications marked as read.');
+    } catch (err) {
+      showToast(err?.response?.data?.message || 'Failed to mark notifications read.', 'error');
+      throw err;
+    }
   };
 
   // --- SETTINGS HELPERS ---
@@ -516,6 +658,7 @@ export const DashboardDataProvider = ({ children }) => {
         auditLogs,
         settings,
         loading,
+        showToast,
         fetchBackendData,
         addHouse,
         approveHouse,
@@ -525,6 +668,7 @@ export const DashboardDataProvider = ({ children }) => {
         scheduleHouseReVisit,
         addEngineer,
         toggleEngineerStatus,
+        deleteEngineer,
         scheduleVisit,
         approveVisitReport,
         requestReInspection,
@@ -542,6 +686,59 @@ export const DashboardDataProvider = ({ children }) => {
       }}
     >
       {children}
+      {toasts.length > 0 && (
+        <div className="fixed top-4 right-4 z-[300] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+          {toasts.map((toast) => {
+            const variant = {
+              success: {
+                box: 'bg-white border-[#064E3B] text-[#0F172A]',
+                badge: 'bg-[#DCFCE7] text-[#166534]',
+                Icon: CheckCircle2,
+              },
+              error: {
+                box: 'bg-white border-[#B91C1C] text-[#0F172A]',
+                badge: 'bg-[#FEE2E2] text-[#991B1B]',
+                Icon: XCircle,
+              },
+              warning: {
+                box: 'bg-white border-[#B45309] text-[#0F172A]',
+                badge: 'bg-[#FEF3C7] text-[#92400E]',
+                Icon: AlertTriangle,
+              },
+              info: {
+                box: 'bg-white border-[#1D4ED8] text-[#0F172A]',
+                badge: 'bg-[#DBEAFE] text-[#1E40AF]',
+                Icon: Info,
+              },
+            }[toast.type] || {
+              box: 'bg-white border-[#064E3B] text-[#0F172A]',
+              badge: 'bg-[#DCFCE7] text-[#166534]',
+              Icon: CheckCircle2,
+            };
+            const ToastIcon = variant.Icon;
+            return (
+              <div
+                key={toast.id}
+                role="status"
+                className={`pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg border-l-4 border shadow-lg text-xs font-semibold ${variant.box}`}
+              >
+                <span className={`h-6 w-6 rounded-md flex items-center justify-center shrink-0 ${variant.badge}`}>
+                  <ToastIcon className="h-4 w-4" />
+                </span>
+                <span className="flex-1 leading-snug">{toast.message}</span>
+                <button
+                  type="button"
+                  onClick={() => dismissToast(toast.id)}
+                  className="p-1 rounded hover:bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                  aria-label="Close notification"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </DashboardDataContext.Provider>
   );
 };

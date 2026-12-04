@@ -429,6 +429,15 @@ class CreateProjectSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Longitude must be between -180 and 180 degrees.')
         return value
 
+    def validate_owner_phone(self, value):
+        import re
+        clean = (value or '').strip()
+        if clean and not re.fullmatch(r'\+92\d{10}', clean):
+            raise serializers.ValidationError(
+                'Phone number must start with +92 followed by exactly 10 digits (e.g. +923001234567).'
+            )
+        return clean
+
     def validate_overall_progress_pct(self, value):
         if value is not None and (value < 0 or value > 100):
             raise serializers.ValidationError('Progress percentage must be between 0 and 100.')
@@ -542,6 +551,15 @@ class UpdateProjectSerializer(serializers.ModelSerializer):
         if value is not None and (value < -180 or value > 180):
             raise serializers.ValidationError('Longitude must be between -180 and 180 degrees.')
         return value
+
+    def validate_owner_phone(self, value):
+        import re
+        clean = (value or '').strip()
+        if clean and not re.fullmatch(r'\+92\d{10}', clean):
+            raise serializers.ValidationError(
+                'Phone number must start with +92 followed by exactly 10 digits (e.g. +923001234567).'
+            )
+        return clean
 
     def validate_assigned_engineer(self, value):
         if value and value.role != UserRole.FIELD_ENGINEER:
