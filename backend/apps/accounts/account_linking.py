@@ -589,8 +589,6 @@ def build_mobile_project_payload(
     project_code,
     owner_user_id=None,
     assigned_engineer_id=None,
-    owner_name='',
-    engineer_name='',
     owner_phone='',
     district='',
     tehsil='',
@@ -605,12 +603,19 @@ def build_mobile_project_payload(
     construction_area_sqft=None,
     plot_size_marla=None,
     start_date=None,
+    assigned_date=None,
     estimated_completion=None,
-    next_inspection_at=None,
-    last_inspection_at=None,
     title='',
 ):
-    """Map dashboard house fields onto columns the Flutter app reads from `projects`."""
+    """
+    Map dashboard house fields onto mobile `projects` columns only.
+
+    Contract (mobile Supabase):
+    project_code, title, address, city, owner_user_id, assigned_engineer_id,
+    status, current_phase, progress_percent, project_type, plot_size_label,
+    construction_area_sqft, start_date, assigned_date, estimated_completion,
+    lat, lng, owner_phone, district, tehsil
+    """
     progress = float(progress_percent if progress_percent is not None else 0)
     plot_label = None
     if plot_size_marla is not None and plot_size_marla != '':
@@ -620,28 +625,29 @@ def build_mobile_project_payload(
         except (TypeError, ValueError):
             plot_label = str(plot_size_marla)
 
+    phase = (current_phase or '').strip()
+    if not phase:
+        phase = 'Not started' if progress <= 0 else 'In progress'
+
     payload = {
         'project_code': (project_code or '').strip(),
         'title': (title or '').strip() or f'House #{project_code}',
-        'owner_name': owner_name or '',
-        'engineer_name': engineer_name or '',
         'owner_phone': (owner_phone or '').strip(),
         'district': district or '',
         'tehsil': tehsil or '',
         'address': address or '',
         'city': city or district or '',
-        'latitude': latitude,
-        'longitude': longitude,
+        'lat': latitude,
+        'lng': longitude,
         'project_type': project_type or 'VACANT_PLOT',
         'status': _map_project_status(status, progress),
         'progress_percent': progress,
-        'current_phase': current_phase or '',
+        'current_phase': phase,
         'construction_area_sqft': construction_area_sqft,
         'plot_size_label': plot_label,
         'start_date': _iso_date(start_date),
+        'assigned_date': _iso_date(assigned_date),
         'estimated_completion': _iso_date(estimated_completion),
-        'next_inspection_at': _iso_date(next_inspection_at),
-        'last_inspection_at': _iso_date(last_inspection_at),
     }
     if owner_user_id:
         payload['owner_user_id'] = owner_user_id
@@ -700,8 +706,6 @@ def sync_supabase_mobile_account(
     project_type='',
     assigned_engineer_email='',
     is_active=True,
-    owner_name='',
-    engineer_name='',
     owner_phone='',
     status='',
     progress_percent=None,
@@ -709,9 +713,8 @@ def sync_supabase_mobile_account(
     construction_area_sqft=None,
     plot_size_marla=None,
     start_date=None,
+    assigned_date=None,
     estimated_completion=None,
-    next_inspection_at=None,
-    last_inspection_at=None,
     title='',
     clear_assigned_engineer=False,
 ):
@@ -787,8 +790,6 @@ def sync_supabase_mobile_account(
                 project_code=project_code,
                 owner_user_id=user_id if mobile_role == 'owner' else None,
                 assigned_engineer_id=assigned_eng_id if engineer_resolved else None,
-                owner_name=owner_name or (full_name if mobile_role == 'owner' else ''),
-                engineer_name=engineer_name or (full_name if mobile_role == 'engineer' else ''),
                 owner_phone=owner_phone or (phone if mobile_role == 'owner' else ''),
                 district=district,
                 tehsil=tehsil,
@@ -803,9 +804,8 @@ def sync_supabase_mobile_account(
                 construction_area_sqft=construction_area_sqft,
                 plot_size_marla=plot_size_marla,
                 start_date=start_date,
+                assigned_date=assigned_date,
                 estimated_completion=estimated_completion,
-                next_inspection_at=next_inspection_at,
-                last_inspection_at=last_inspection_at,
                 title=title,
             )
             # If engineer was not resolved, do not include assigned_engineer_id key at all
@@ -838,22 +838,31 @@ def sync_supabase_mobile_project(project, *, password=None, clear_assigned_engin
         return None
 
     assigned_eng_email = ''
-    engineer_name = getattr(project, 'assigned_engineer_name', '') or ''
     assigned_user = getattr(project, 'assigned_engineer', None)
     assigned_junior = getattr(project, 'assigned_junior_engineer', None)
     if assigned_user and getattr(assigned_user, 'email', None):
         assigned_eng_email = assigned_user.email
-        if not engineer_name:
-            engineer_name = assigned_user.get_full_name() or assigned_user.username
     elif assigned_junior and getattr(assigned_junior, 'email', None):
         assigned_eng_email = assigned_junior.email
-        if not engineer_name:
-            engineer_name = assigned_junior.name
 
     no_engineer = not assigned_eng_email and (
         clear_assigned_engineer
         or (assigned_user is None and assigned_junior is None)
     )
+
+    progress = getattr(project, 'overall_progress_pct', None)
+    # Scratch houses: seed mobile phase as "Not started" until progress moves.
+    try:
+        progress_val = float(progress or 0)
+    except (TypeError, ValueError):
+        progress_val = 0.0
+    current_phase = '' if progress_val <= 0 else (getattr(project, 'current_stage', '') or '')
+
+    from django.utils import timezone
+
+    assigned_date = None
+    if assigned_eng_email or not no_engineer:
+        assigned_date = timezone.now().date()
 
     return sync_supabase_mobile_account(
         role=UserRole.HOUSE_OWNER,
@@ -871,18 +880,15 @@ def sync_supabase_mobile_project(project, *, password=None, clear_assigned_engin
         longitude=getattr(project, 'longitude', None),
         project_type=getattr(project, 'project_type', '') or '',
         assigned_engineer_email=assigned_eng_email,
-        owner_name=getattr(project, 'owner_name', '') or '',
-        engineer_name=engineer_name,
         owner_phone=getattr(project, 'owner_phone', '') or '',
         status=getattr(project, 'status', '') or '',
-        progress_percent=getattr(project, 'overall_progress_pct', None),
-        current_phase=getattr(project, 'current_stage', '') or '',
+        progress_percent=progress,
+        current_phase=current_phase,
         construction_area_sqft=getattr(project, 'covered_area_sqft', None),
         plot_size_marla=getattr(project, 'plot_size_marla', None),
         start_date=getattr(project, 'start_date', None),
+        assigned_date=assigned_date,
         estimated_completion=getattr(project, 'expected_completion_date', None),
-        next_inspection_at=getattr(project, 'next_inspection_date', None),
-        last_inspection_at=getattr(project, 'last_inspection_date', None),
         title=f"{getattr(project, 'case_id', '')} — {getattr(project, 'owner_name', '')}".strip(' —'),
         clear_assigned_engineer=no_engineer,
     )
