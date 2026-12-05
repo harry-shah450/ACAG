@@ -68,3 +68,35 @@ class Notification(models.Model):
 
     def __str__(self):
         return f'{self.title} ({self.user})'
+
+
+class SystemSettings(models.Model):
+    """Singleton portal configuration for security policy and notification triggers."""
+
+    session_timeout_minutes = models.PositiveIntegerField(default=60)
+    max_failed_login_attempts = models.PositiveSmallIntegerField(default=5)
+    email_on_critical_safety_hazard = models.BooleanField(default=True)
+    milestone_and_handover_updates = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='updated_system_settings',
+    )
+
+    class Meta:
+        verbose_name = 'System Settings'
+        verbose_name_plural = 'System Settings'
+
+    def __str__(self):
+        return (
+            f'SystemSettings(timeout={self.session_timeout_minutes}m, '
+            f'max_attempts={self.max_failed_login_attempts})'
+        )
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj

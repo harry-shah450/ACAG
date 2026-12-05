@@ -6,6 +6,7 @@ import { usersApi } from '../../api/endpoints';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
 import { Spinner } from '../../components/common/Spinner';
 import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
+import { BilingualLabel, BilingualTitle } from '../../components/common/BilingualLabel';
 import { PUNJAB_DIVISIONS } from '../../constants/acag';
 import {
   UserCog,
@@ -686,22 +687,21 @@ export const UserManagement = () => {
       {isAddUserModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl border border-[#CBD5E1]">
-            <div className="flex justify-between items-center px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
-              <h3 className="text-sm font-bold text-white">
-                {isRTL
-                  ? 'نیا صارف اکاؤنٹ شامل کریں (Add New User Account)'
-                  : 'Add New User Account (نیا صارف اکاؤنٹ شامل کریں)'}
-              </h3>
+            <div className="flex justify-between items-start gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+              <BilingualTitle
+                en="Add New User Account"
+                ur="نیا صارف اکاؤنٹ شامل کریں"
+              />
               <button
                 type="button"
                 onClick={() => setIsAddUserModalOpen(false)}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddUserSubmit} noValidate className="p-5 overflow-y-auto space-y-3.5">
+            <form onSubmit={handleAddUserSubmit} noValidate className="p-5 overflow-y-auto space-y-4">
               {formError && (
                 <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B] font-semibold">
                   {formError}
@@ -709,36 +709,25 @@ export const UserManagement = () => {
               )}
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                  {isRTL ? 'مکمل نام' : 'Full Name'}{' '}
-                  <span className="font-normal normal-case tracking-normal text-[#475569]">
-                    ({isRTL ? 'Full Name' : 'مکمل نام'})
-                  </span>
-                </label>
+                <BilingualLabel en="Full Name" ur="مکمل نام" />
                 <input
                   type="text"
-                  placeholder="e.g. Ali Raza (مثلاً علی رضا)"
+                  placeholder="e.g. Ali Raza"
                   value={newUserForm.name}
                   onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'صارف نام' : 'Username'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Username' : 'صارف نام'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Username" ur="صارف نام" required />
                   <input
                     type="text"
                     placeholder="e.g. admin_ali"
                     value={newUserForm.username}
                     onChange={(e) => setNewUserForm({ ...newUserForm, username: e.target.value })}
-                    className={`w-full mt-1 px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
+                    className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
                       usernameStatus.checked
                         ? usernameStatus.available
                           ? 'border-[#15803D] focus:ring-[#15803D]'
@@ -747,7 +736,7 @@ export const UserManagement = () => {
                     }`}
                   />
                   {usernameStatus.checking && (
-                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability... (دستیابی چیک کی جا رہی ہے...)</p>
+                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability...</p>
                   )}
                   {!usernameStatus.checking && usernameStatus.checked && (
                     <p className={`mt-1 text-[11px] font-semibold ${usernameStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
@@ -756,38 +745,26 @@ export const UserManagement = () => {
                   )}
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'کردار' : 'Role'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Role' : 'کردار'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Role" ur="کردار" required />
                   <select
                     value={newUserForm.role}
                     onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                    className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                   >
-                    <option value="ADMIN">Admin — Super Administrator (سپر ایڈمن)</option>
+                    <option value="ADMIN">{isRTL ? 'سپر ایڈمن' : 'Admin — Super Administrator'}</option>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'ای میل' : 'Email'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Email' : 'ای میل'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Email" ur="ای میل" required />
                   <input
                     type="email"
                     placeholder="admin@gmail.com"
                     value={newUserForm.email}
                     onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                    className={`w-full mt-1 px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
+                    className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
                       emailStatus.checked
                         ? emailStatus.available
                           ? 'border-[#15803D] focus:ring-[#15803D]'
@@ -796,7 +773,7 @@ export const UserManagement = () => {
                     }`}
                   />
                   {emailStatus.checking && (
-                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability... (دستیابی چیک کی جا رہی ہے...)</p>
+                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability...</p>
                   )}
                   {!emailStatus.checking && emailStatus.checked && (
                     <p className={`mt-1 text-[11px] font-semibold ${emailStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
@@ -805,39 +782,28 @@ export const UserManagement = () => {
                   )}
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'فون' : 'Phone'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Phone' : 'فون نمبر'})
-                    </span>
-                  </label>
+                  <BilingualLabel en="Phone" ur="فون نمبر" />
                   <input
                     type="text"
                     placeholder="+923001234567"
                     maxLength={13}
                     value={newUserForm.phone}
                     onChange={(e) => setNewUserForm({ ...newUserForm, phone: formatPakPhoneInput(e.target.value) })}
-                    className="w-full mt-1 px-3 py-2 text-xs font-mono bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                    className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                   />
-                  <p className="mt-1 text-[10px] text-[#64748B]">+92 followed by 10 digits (+92 کے بعد 10 ہندسے)</p>
+                  <p className="mt-1 text-[10px] text-[#64748B]">+92 followed by 10 digits</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'پاس ورڈ' : 'Password'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Password' : 'پاس ورڈ'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
-                  <div className="relative mt-1">
+                  <BilingualLabel en="Password" ur="پاس ورڈ" required />
+                  <div className="relative">
                     <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       minLength={8}
-                      placeholder="Enter password (پاس ورڈ)"
+                      placeholder="Enter password"
                       value={newUserForm.password}
                       onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
                       className="w-full pl-8 pr-9 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
@@ -852,30 +818,24 @@ export const UserManagement = () => {
                     </button>
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-x-1.5 gap-y-0.5 text-[10px] font-semibold">
-                    <span className={newUserForm.password.length >= 8 ? 'text-[#15803D]' : 'text-[#64748B]'}>8+ chars (8 حروف)</span>
+                    <span className={newUserForm.password.length >= 8 ? 'text-[#15803D]' : 'text-[#64748B]'}>8+ chars</span>
                     <span className="text-[#CBD5E1]">•</span>
-                    <span className={/[A-Z]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Capital A-Z (بڑا حرف)</span>
+                    <span className={/[A-Z]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Capital A-Z</span>
                     <span className="text-[#CBD5E1]">•</span>
-                    <span className={/\d/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Digit 0-9 (ہندسہ)</span>
+                    <span className={/\d/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Digit 0-9</span>
                     <span className="text-[#CBD5E1]">•</span>
-                    <span className={/[^A-Za-z0-9]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Special !@#$ (خاص علامت)</span>
+                    <span className={/[^A-Za-z0-9]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Special !@#$</span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                    {isRTL ? 'پاس ورڈ کی تصدیق' : 'Confirm Password'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Confirm Password' : 'تصدیق'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
-                  <div className="relative mt-1">
+                  <BilingualLabel en="Confirm Password" ur="پاس ورڈ کی تصدیق" required />
+                  <div className="relative">
                     <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5" />
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
                       minLength={8}
-                      placeholder="Confirm password (تصدیق کریں)"
+                      placeholder="Confirm password"
                       value={newUserForm.confirmPassword}
                       onChange={(e) => setNewUserForm({ ...newUserForm, confirmPassword: e.target.value })}
                       className={`w-full pl-8 pr-9 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
@@ -902,27 +862,21 @@ export const UserManagement = () => {
                       }`}
                     >
                       {newUserForm.confirmPassword === newUserForm.password
-                        ? 'Passwords match. (پاس ورڈ مماثل ہیں)'
-                        : 'Passwords do not match. (پاس ورڈ مماثل نہیں ہیں)'}
+                        ? 'Passwords match.'
+                        : 'Passwords do not match.'}
                     </p>
                   )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">
-                  {isRTL ? 'علاقہ / ڈویژن' : 'Territory / Division'}{' '}
-                  <span className="font-normal normal-case tracking-normal text-[#475569]">
-                    ({isRTL ? 'Territory / Division' : 'علاقہ / ڈویژن'})
-                  </span>{' '}
-                  <span className="text-[#B91C1C]">*</span>
-                </label>
+                <BilingualLabel en="Territory / Division" ur="علاقہ / ڈویژن" required />
                 <select
                   value={newUserForm.division}
                   onChange={(e) => setNewUserForm({ ...newUserForm, division: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
                 >
-                  <option value="All Punjab (Apex HQ)">All Punjab — Apex HQ (پورا پنجاب — ہیڈ کوارٹر)</option>
+                  <option value="All Punjab (Apex HQ)">{isRTL ? 'پورا پنجاب — ہیڈ کوارٹر' : 'All Punjab — Apex HQ'}</option>
                   {PUNJAB_DIVISIONS.map((div) => (
                     <option key={div} value={div}>{div} Division</option>
                   ))}
@@ -935,7 +889,7 @@ export const UserManagement = () => {
                   onClick={() => setIsAddUserModalOpen(false)}
                   className="px-4 py-2 text-xs font-semibold text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] rounded-md cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -943,8 +897,8 @@ export const UserManagement = () => {
                   className="px-5 py-2 text-xs font-semibold text-white bg-[#064E3B] hover:bg-[#047857] rounded-md cursor-pointer disabled:opacity-60"
                 >
                   {submitting
-                    ? (isRTL ? 'محفوظ ہو رہا ہے... (Creating...)' : 'Creating... (محفوظ ہو رہا ہے...)')
-                    : (isRTL ? 'اکاؤنٹ بنائیں (Create Account)' : 'Create Account (اکاؤنٹ بنائیں)')}
+                    ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Creating...')
+                    : (isRTL ? 'اکاؤنٹ بنائیں' : 'Create Account')}
                 </button>
               </div>
             </form>
@@ -1013,12 +967,12 @@ export const UserManagement = () => {
       {confirmDeleteUser && (
         <div className="fixed inset-0 z-[110] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-[#CBD5E1]">
-            <div className="flex justify-between items-center px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
-              <h3 className="text-sm font-bold text-white">Delete User Account (صارف اکاؤنٹ حذف کریں)</h3>
+            <div className="flex justify-between items-start gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+              <BilingualTitle en="Delete User Account" ur="صارف اکاؤنٹ حذف کریں" />
               <button
                 type="button"
                 onClick={() => setConfirmDeleteUser(null)}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1035,7 +989,7 @@ export const UserManagement = () => {
                   onClick={() => setConfirmDeleteUser(null)}
                   className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] font-semibold hover:bg-[#F1F5F9] cursor-pointer"
                 >
-                  Cancel (منسوخ کریں)
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="button"
@@ -1043,7 +997,7 @@ export const UserManagement = () => {
                   onClick={handleConfirmDeleteUser}
                   className="px-4 py-1.5 rounded-md bg-[#B91C1C] hover:bg-red-800 text-white font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  {deletingUser ? 'Deleting...' : 'Delete Account (حذف کریں)'}
+                  {deletingUser ? (isRTL ? 'حذف ہو رہا ہے...' : 'Deleting...') : (isRTL ? 'اکاؤنٹ حذف کریں' : 'Delete Account')}
                 </button>
               </div>
             </div>

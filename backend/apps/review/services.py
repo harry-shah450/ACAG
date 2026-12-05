@@ -9,8 +9,9 @@ from apps.common.enums import (
     QualityGrade,
     ReviewDecision,
 )
-from apps.common.models import Notification
+from apps.common.models import Notification, SystemSettings
 from apps.common.utils import log_audit
+from apps.common.views import create_portal_notification
 from apps.projects.models import MilestoneDefinition, Photo, Project, ProjectMilestone
 from apps.projects.services import ProjectService
 from apps.review.models import AIResult, Review
@@ -102,12 +103,19 @@ class ReviewService:
             ai = AIResult.objects.filter(photo=photo).order_by('-processed_at').first()
             ai_data = None
             if ai:
+                from apps.compliance.portal_views import _extract_bounding_boxes
+                defects = ai.defects_json or {}
+                has_ppe_hazard = any(
+                    'helmet' in str(h).lower() or 'ppe' in str(h).lower()
+                    for h in (defects.get('hazards') or [])
+                )
                 ai_data = {
                     'stage_match_confidence': ai.stage_match_confidence,
                     'blur_score': ai.blur_score,
                     'is_blurred': ai.is_blurred,
                     'duplicate_of_photo_id': ai.duplicate_of_photo_id,
                     'defects_json': ai.defects_json,
+                    'bounding_boxes': _extract_bounding_boxes(defects, include_ppe=has_ppe_hazard),
                     'proposed_grade': ai.proposed_grade,
                     'confidence_score': ai.confidence_score,
                     'model_version': ai.model_version,
@@ -116,6 +124,9 @@ class ReviewService:
             photos_data.append({
                 'id': photo.id,
                 'image_ref': photo.image_ref,
+                'latitude': photo.latitude,
+                'longitude': photo.longitude,
+                'gps_accuracy_m': photo.gps_accuracy_m,
                 'captured_at': photo.captured_at,
                 'ai_result': ai_data,
             })
@@ -130,11 +141,13 @@ class ReviewService:
             },
             'milestone': {
                 'no': milestone_no,
+                'milestone_no': milestone_no,
                 'name': milestone_name,
                 'phase': phase,
                 'weight': weight,
                 'status': pm.status if pm else MilestoneStatus.PENDING,
                 'completed_date': pm.completed_date if pm else None,
+                'remarks': pm.remarks if pm else '',
             },
             'photos': photos_data,
         }
@@ -177,18 +190,27 @@ class ReviewService:
             rectification_text=rectification_text if decision == ReviewDecision.REJECTED else '',
         )
 
-        # Update project quality_status and generate notification
+        # Update project quality_status and generate notification when enabled
+        notify_updates = SystemSettings.get_solo().milestone_and_handover_updates
         if decision in (ReviewDecision.ACCEPTED, ReviewDecision.OVERRIDDEN):
             project.quality_status = ComplianceStatus.COMPLETED
             project.save(update_fields=['quality_status', 'updated_at'])
 
-            if project.assigned_engineer:
-                Notification.objects.create(
-                    user=project.assigned_engineer,
-                    type=NotificationType.AI_VALIDATION_COMPLETE,
-                    title='Milestone Approved',
-                    body=f'Milestone {milestone_no} for project {project.case_id} has been approved.',
-                    related_project=project,
+            if notify_updates:
+                if project.assigned_engineer:
+                    Notification.objects.create(
+                        user=project.assigned_engineer,
+                        type=NotificationType.AI_VALIDATION_COMPLETE,
+                        title='Milestone Approved',
+                        body=f'Milestone {milestone_no} for project {project.case_id} has been approved.',
+                        related_project=project,
+                        priority=NotificationPriority.MEDIUM,
+                    )
+                create_portal_notification(
+                    notif_type=NotificationType.AI_VALIDATION_COMPLETE,
+                    title=f'Milestone {milestone_no} Approved: {project.case_id}',
+                    body=f'Milestone {milestone_no} for {project.case_id} was marked {decision}.',
+                    project=project,
                     priority=NotificationPriority.MEDIUM,
                 )
 
@@ -196,13 +218,21 @@ class ReviewService:
             project.quality_status = ComplianceStatus.PENDING
             project.save(update_fields=['quality_status', 'updated_at'])
 
-            if project.assigned_engineer:
-                Notification.objects.create(
-                    user=project.assigned_engineer,
-                    type=NotificationType.RECTIFICATION_ISSUED,
-                    title='Rectification Required',
-                    body=f'Milestone {milestone_no} for project {project.case_id} has been rejected. {rectification_text}',
-                    related_project=project,
+            if notify_updates:
+                if project.assigned_engineer:
+                    Notification.objects.create(
+                        user=project.assigned_engineer,
+                        type=NotificationType.RECTIFICATION_ISSUED,
+                        title='Rectification Required',
+                        body=f'Milestone {milestone_no} for project {project.case_id} has been rejected. {rectification_text}',
+                        related_project=project,
+                        priority=NotificationPriority.HIGH,
+                    )
+                create_portal_notification(
+                    notif_type=NotificationType.RECTIFICATION_ISSUED,
+                    title=f'Milestone {milestone_no} Rectification: {project.case_id}',
+                    body=f'Milestone {milestone_no} for {project.case_id} rejected: {rectification_text}',
+                    project=project,
                     priority=NotificationPriority.HIGH,
                 )
 

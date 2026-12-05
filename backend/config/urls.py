@@ -11,6 +11,8 @@ from apps.accounts.views import (
     ForgotPasswordRequestView,
     JuniorEngineerDetailView,
     JuniorEngineerListView,
+    LoginOTPRequestView,
+    LoginOTPVerifyView,
     LoginView,
     LogoutView,
     MeView,
@@ -41,6 +43,8 @@ urlpatterns = [
 
     # Authentication
     path('auth/login/', LoginView.as_view(), name='auth-login'),
+    path('auth/otp/request/', LoginOTPRequestView.as_view(), name='auth-otp-request'),
+    path('auth/otp/verify/', LoginOTPVerifyView.as_view(), name='auth-otp-verify'),
     path('auth/logout/', LogoutView.as_view(), name='auth-logout'),
     path('auth/me/', MeView.as_view(), name='auth-me'),
     path('auth/refresh/', TokenRefreshView.as_view(), name='token-refresh'),

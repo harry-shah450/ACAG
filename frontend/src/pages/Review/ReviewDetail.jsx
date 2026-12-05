@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { reviewApi } from '../../api/endpoints';
 import { Spinner } from '../../components/common/Spinner';
+import { BilingualLabel } from '../../components/common/BilingualLabel';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -23,6 +24,61 @@ const GRADE_OPTIONS = [
   { value: 'SATISFACTORY', label: 'Satisfactory (تسلی بخش)' },
   { value: 'NOT_SATISFACTORY', label: 'Not Satisfactory (غیر تسلی بخش)' },
 ];
+
+const extractPhotoBoxes = (aiResult) => {
+  if (!aiResult) return [];
+  if (Array.isArray(aiResult.bounding_boxes) && aiResult.bounding_boxes.length > 0) {
+    return aiResult.bounding_boxes;
+  }
+  const defects = aiResult.defects_json || {};
+  const boxes = [];
+  const pushCoerced = (item, fallbackLabel = '') => {
+    if (!item) return;
+    let raw = item;
+    let label = fallbackLabel;
+    let conf = null;
+    if (typeof raw === 'object' && !Array.isArray(raw)) {
+      label = raw.label || raw.class_name || raw.class || fallbackLabel || 'Detection';
+      conf = raw.confidence !== undefined ? raw.confidence : null;
+      const inner = raw.bbox || raw.bbox_normalized || raw.box;
+      if (inner) raw = inner;
+    }
+    let x, y, w, h;
+    if (Array.isArray(raw) && raw.length >= 4) {
+      [x, y, w, h] = raw.map(Number);
+    } else if (raw && typeof raw === 'object') {
+      x = Number(raw.x);
+      y = Number(raw.y);
+      w = Number(raw.w !== undefined ? raw.w : raw.width);
+      h = Number(raw.h !== undefined ? raw.h : raw.height);
+    }
+    if ([x, y, w, h].some((v) => Number.isNaN(v)) || w <= 0 || h <= 0) return;
+    boxes.push({
+      x: Math.max(0, Math.min(1, x)),
+      y: Math.max(0, Math.min(1, y)),
+      w: Math.max(0, Math.min(1, w)),
+      h: Math.max(0, Math.min(1, h)),
+      label,
+      confidence: conf,
+    });
+  };
+  ['detections', 'bounding_boxes', 'boxes', 'bboxes'].forEach((k) => {
+    if (Array.isArray(defects[k])) defects[k].forEach((b) => pushCoerced(b));
+  });
+  if (Array.isArray(defects.photos)) {
+    defects.photos.forEach((ph) => {
+      if (ph && typeof ph === 'object') {
+        ['detections', 'bounding_boxes', 'boxes', 'bboxes'].forEach((k) => {
+          if (Array.isArray(ph[k])) ph[k].forEach((b) => pushCoerced(b));
+        });
+      }
+    });
+  }
+  if (defects.bounding_box || defects.bbox || defects.bbox_normalized) {
+    pushCoerced(defects.bounding_box || defects.bbox || defects.bbox_normalized);
+  }
+  return boxes;
+};
 
 export const ReviewDetail = () => {
   const { projectId, milestoneNo } = useParams();
@@ -167,21 +223,80 @@ export const ReviewDetail = () => {
             </div>
           ) : (
             <div className="space-y-3">
-              {photos.map((ph, idx) => (
-                <div key={ph.id || idx} className="rounded-lg border border-[#CBD5E1] overflow-hidden bg-slate-900">
-                  <div className="relative h-80 flex items-center justify-center">
-                    <img
-                      src={ph.image_ref}
-                      alt={`Milestone ${milestone.milestone_no} site photo ${idx + 1}`}
-                      className="max-h-full max-w-full object-contain"
-                    />
-                    <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded bg-black/80 text-white text-[10px] font-mono flex items-center gap-1.5">
-                      <MapPin className="h-3 w-3 text-[#4ADE80]" />
-                      <span>GPS: {ph.latitude}, {ph.longitude} (±{ph.gps_accuracy_m || 5}m)</span>
+              {photos.map((ph, idx) => {
+                const boxes = extractPhotoBoxes(ph.ai_result);
+                const hasCoords =
+                  ph.latitude !== null &&
+                  ph.latitude !== undefined &&
+                  ph.longitude !== null &&
+                  ph.longitude !== undefined;
+                const accuracyText =
+                  ph.gps_accuracy_m !== null && ph.gps_accuracy_m !== undefined
+                    ? Math.round(Number(ph.gps_accuracy_m))
+                    : 5;
+                return (
+                  <div key={ph.id || idx} className="rounded-lg border border-[#CBD5E1] overflow-hidden bg-slate-900">
+                    <div className="relative h-80 flex items-center justify-center p-2">
+                      <div className="relative inline-block max-h-full max-w-full">
+                        <img
+                          src={ph.image_ref}
+                          alt={`Milestone ${milestone.milestone_no || milestone.no} site photo ${idx + 1}`}
+                          className="max-h-76 max-w-full object-contain block rounded"
+                        />
+                        {boxes.map((b, bIdx) => {
+                          const lblLow = String(b.label || '').toLowerCase();
+                          const isBenign = lblLow === 'helmet' || lblLow === 'worker' || lblLow === 'safety-vest' || lblLow === 'safety vest' || lblLow === 'vest';
+                          const isPpeAlert = lblLow.includes('missing') || lblLow.includes('no-helmet') || lblLow.includes('no_helmet') || lblLow.includes('ppe');
+                          const borderCls = isBenign
+                            ? 'border-emerald-400 bg-emerald-500/10'
+                            : isPpeAlert
+                              ? 'border-amber-400 bg-amber-500/15'
+                              : 'border-rose-500 bg-rose-500/15';
+                          const pillCls = isBenign
+                            ? 'bg-emerald-600 text-white'
+                            : isPpeAlert
+                              ? 'bg-amber-600 text-white'
+                              : 'bg-rose-600 text-white';
+                          return (
+                            <div
+                              key={bIdx}
+                              style={{
+                                left: `${b.x * 100}%`,
+                                top: `${b.y * 100}%`,
+                                width: `${b.w * 100}%`,
+                                height: `${b.h * 100}%`,
+                              }}
+                              className={`absolute border-2 pointer-events-none ${borderCls}`}
+                            >
+                              {b.label && (
+                                <span className={`absolute -top-5 left-0 px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap shadow ${pillCls}`}>
+                                  {b.label}
+                                  {b.confidence !== null && b.confidence !== undefined
+                                    ? ` (${Math.round(Number(b.confidence) <= 1 ? Number(b.confidence) * 100 : Number(b.confidence))}%)`
+                                    : ''}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded bg-black/80 text-white text-[10px] font-mono flex items-center gap-1.5">
+                        <MapPin className="h-3 w-3 text-[#4ADE80]" />
+                        <span>
+                          {hasCoords
+                            ? `GPS: ${Number(ph.latitude).toFixed(5)}, ${Number(ph.longitude).toFixed(5)} (±${accuracyText}m)`
+                            : 'GPS: Coordinates unavailable'}
+                        </span>
+                      </div>
+                      {boxes.length > 0 && (
+                        <div className="absolute top-3 right-3 px-2 py-0.5 rounded bg-black/80 text-white text-[10px] font-semibold">
+                          {boxes.length} AI Box{boxes.length > 1 ? 'es' : ''}
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -290,9 +405,7 @@ export const ReviewDetail = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] block mb-1">
-                  {isRTL ? 'حتمی کوالٹی گریڈ' : 'Final Quality Grade'}
-                </label>
+                <BilingualLabel en="Final Quality Grade" ur="حتمی کوالٹی گریڈ" required />
                 <select
                   value={grade}
                   onChange={(e) => setGrade(e.target.value)}
@@ -305,9 +418,7 @@ export const ReviewDetail = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] block mb-1">
-                  {isRTL ? 'مشاہدات / ریمارکس' : 'Reviewer Remarks'}
-                </label>
+                <BilingualLabel en="Reviewer Remarks" ur="مشاہدات / ریمارکس" />
                 <textarea
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
@@ -319,10 +430,12 @@ export const ReviewDetail = () => {
 
               {decision === 'REJECTED' && (
                 <div className="p-3 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase text-[#991B1B] flex items-center gap-1">
-                    <AlertTriangle className="h-3.5 w-3.5" />
-                    <span>{isRTL ? 'اصلاحی ہدایات (لازمی)' : 'Rectification Instructions (Mandatory)'}</span>
-                  </label>
+                  <BilingualLabel
+                    en="Rectification Instructions"
+                    ur="اصلاحی ہدایات"
+                    required
+                    className="!text-[#991B1B]"
+                  />
                   <textarea
                     value={rectificationText}
                     onChange={(e) => setRectificationText(e.target.value)}

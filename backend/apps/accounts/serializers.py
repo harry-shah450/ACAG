@@ -9,6 +9,7 @@ from apps.accounts.account_linking import (
     normalize_email,
     sync_supabase_mobile_account,
     validate_pak_phone_value,
+    validate_real_email_value,
     validate_strong_password_value,
 )
 from apps.accounts.models import EngineerProfile, JuniorEngineer, User
@@ -21,11 +22,7 @@ def _validate_pak_phone(value):
 
 
 def _validate_email_address(value):
-    email = normalize_email(value)
-    if not email:
-        raise serializers.ValidationError('Please enter your email address.')
-    serializers.EmailField().run_validation(email)
-    return email
+    return validate_real_email_value(value)
 
 
 def _validate_strong_password(value):
@@ -40,9 +37,9 @@ class UserSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'username', 'first_name', 'last_name', 'name',
             'email', 'phone', 'role',
-            'division', 'district', 'is_active', 'created_at',
+            'division', 'district', 'is_active', 'must_change_password', 'created_at',
         )
-        read_only_fields = ('id', 'created_at', 'name')
+        read_only_fields = ('id', 'created_at', 'name', 'must_change_password')
 
     def get_name(self, obj):
         full = f'{obj.first_name or ""} {obj.last_name or ""}'.strip()
@@ -298,6 +295,63 @@ class EngineerProfileSerializer(serializers.ModelSerializer):
         return obj.projects_assigned
 
 
+_ENGINEERING_DEGREE_KEYWORDS = (
+    'civil',
+    'structural',
+    'construction',
+    'environmental',
+    'electrical',
+    'mechanical',
+    'architect',
+    'geotech',
+    'water resource',
+    'hydraulic',
+    'transportation',
+    'highway',
+    'building',
+    'quantity surveying',
+    'urban',
+    'town planning',
+    'geomatics',
+    'infrastructure',
+    'agricultural engineering',
+)
+
+_NON_ENGINEERING_TERMS = (
+    'mbbs',
+    'doctor',
+    'bds',
+    'medical',
+    'pharmacy',
+    'pharm',
+    'nursing',
+    'bba',
+    'mba',
+    'commerce',
+    'accounting',
+    'history',
+    'english',
+    'urdu',
+    'fine arts',
+)
+
+
+def _validate_engineering_degree(value, field_label='16-Year Degree'):
+    clean = (value or '').strip()
+    if not clean:
+        return ''
+    low = clean.lower()
+    if any(re.search(rf'\b{re.escape(bad)}\b', low) for bad in _NON_ENGINEERING_TERMS):
+        raise serializers.ValidationError(
+            f'{field_label} cannot be a non-engineering field (e.g. Medical/Doctor/Commerce).'
+        )
+    if not any(kw in low for kw in _ENGINEERING_DEGREE_KEYWORDS):
+        raise serializers.ValidationError(
+            f'{field_label} must be in Civil, Electrical, Environmental, Structural, Architecture, Mechanical, or a related Engineering/Construction discipline.'
+        )
+    return clean
+
+
 class JuniorEngineerSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=False, allow_blank=False)
     confirm_password = serializers.CharField(write_only=True, required=False, allow_blank=False)
@@ -327,13 +381,24 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
     def validate_phone(self, value):
         return _validate_pak_phone(value)
 
+    def validate_degree_16(self, value):
+        clean = _validate_engineering_degree(value, field_label='16-Year Degree')
+        if not clean:
+            raise serializers.ValidationError('16-Year Degree in Civil or related engineering field is required.')
+        return clean
+
+    def validate_degree_18(self, value):
+        if not (value or '').strip():
+            return ''
+        return _validate_engineering_degree(value, field_label='18-Year Degree')
+
     def validate_email(self, value):
         clean = normalize_email(value)
         if not clean:
             if self.instance is None:
                 raise serializers.ValidationError('Email address is required.')
             return ''
-        serializers.EmailField().run_validation(clean)
+        clean = validate_real_email_value(clean)
         qs_eng = JuniorEngineer.objects.filter(email__iexact=clean)
         if self.instance:
             qs_eng = qs_eng.exclude(pk=self.instance.pk)
@@ -472,4 +537,34 @@ class ResetPasswordSerializer(serializers.Serializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError({'new_password': list(exc.messages)})
         attrs['identifier'] = clean_email
+        return attrs
+
+
+class LoginOTPRequestSerializer(serializers.Serializer):
+    email = serializers.CharField(required=False, allow_blank=False)
+    identifier = serializers.CharField(required=False, allow_blank=False)
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        raw = (attrs.get('email') or attrs.get('identifier') or '').strip()
+        if not raw:
+            raise serializers.ValidationError({'email': 'Please enter a valid email address.'})
+        attrs['email'] = _validate_email_address(raw)
+        return attrs
+
+
+class LoginOTPVerifySerializer(serializers.Serializer):
+    email = serializers.CharField(required=False, allow_blank=False)
+    identifier = serializers.CharField(required=False, allow_blank=False)
+    otp = serializers.CharField(min_length=6, max_length=6)
+
+    def validate(self, attrs):
+        raw = (attrs.get('email') or attrs.get('identifier') or '').strip()
+        if not raw:
+            raise serializers.ValidationError({'email': 'Email address is required.'})
+        attrs['email'] = _validate_email_address(raw)
+        otp = (attrs.get('otp') or '').strip()
+        if not otp.isdigit() or len(otp) != 6:
+            raise serializers.ValidationError({'otp': 'OTP must be a 6-digit code.'})
+        attrs['otp'] = otp
         return attrs

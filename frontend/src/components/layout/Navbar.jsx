@@ -185,9 +185,11 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
         </button>
 
         <div className="flex items-center gap-2 min-w-0">
-          <div className="h-7 w-7 rounded-md bg-[#064E3B] text-white flex items-center justify-center shrink-0">
-            <Home className="h-4 w-4" />
-          </div>
+          <img
+            src="/favicon.svg?v=acag"
+            alt="Apni Chhat Apna Ghar"
+            className="h-7 w-7 rounded-md shrink-0"
+          />
           <div className="overflow-hidden min-w-0 leading-tight">
             <span className="text-xs font-bold text-[#0F172A] tracking-tight block truncate max-w-[140px] sm:max-w-none">
               {t('brandSubtitle')}

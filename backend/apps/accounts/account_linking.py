@@ -19,6 +19,23 @@ def normalize_email(value):
     return (value or '').strip().lower()
 
 
+def validate_real_email_value(value):
+    clean = normalize_email(value)
+    if not clean:
+        raise serializers.ValidationError('A valid email address is required.')
+    serializers.EmailField().run_validation(clean)
+    if '..' in clean or not re.fullmatch(r'[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}', clean):
+        raise serializers.ValidationError(
+            'Please enter a valid deliverable email address (e.g. name@gmail.com).'
+        )
+    domain = clean.split('@', 1)[1]
+    if domain in ('localhost', 'example.invalid', 'invalid', 'test.local'):
+        raise serializers.ValidationError(
+            'Please enter a real deliverable email domain (e.g. gmail.com).'
+        )
+    return clean
+
+
 def validate_strong_password_value(value):
     pwd = value or ''
     if len(pwd) < 8:
@@ -80,14 +97,13 @@ def create_linked_mobile_user(
     division='',
     district='',
     is_active=True,
+    must_change_password=None,
     employee_code='',
 ):
     """Create a Django User account (and EngineerProfile when FIELD_ENGINEER) linked to mobile credentials."""
     from apps.accounts.models import EngineerProfile
 
-    clean_email = normalize_email(email)
-    if not clean_email:
-        raise serializers.ValidationError({'email': 'Email address is required.'})
+    clean_email = validate_real_email_value(email)
     if User.objects.filter(email__iexact=clean_email).exists():
         raise serializers.ValidationError({'email': 'An account with this email already exists.'})
 
@@ -97,6 +113,8 @@ def create_linked_mobile_user(
     username = derive_unique_username(clean_email, fallback_prefix=prefix)
     first_name, last_name = split_full_name(full_name, fallback=username)
     cnic_hash = compute_cnic_hash(cnic)
+    if must_change_password is None:
+        must_change_password = role in (UserRole.HOUSE_OWNER, UserRole.FIELD_ENGINEER)
 
     user = User(
         username=username,
@@ -109,6 +127,7 @@ def create_linked_mobile_user(
         division=(division or '').strip(),
         district=(district or '').strip(),
         is_active=bool(is_active),
+        must_change_password=bool(must_change_password),
     )
     user.set_password(password)
     user.save()

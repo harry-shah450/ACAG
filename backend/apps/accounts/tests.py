@@ -233,3 +233,110 @@ class AdminRegistrationAPITestCase(TestCase):
         )
         self.assertEqual(res_login.status_code, status.HTTP_200_OK)
         self.assertEqual(res_login.data['data']['user']['role'], UserRole.FIELD_ENGINEER)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_engineer_and_owner_email_otp_direct_login_and_valid_email_check(self):
+        from apps.accounts.account_linking import create_linked_mobile_user
+
+        self.client.force_authenticate(user=self.admin)
+        # Invalid 16-year degree (non-engineering e.g. MBBS Doctor) is rejected
+        res_bad_deg = self.client.post(
+            '/engineers/',
+            {
+                'name': 'Doctor Ali',
+                'cnic': '35202-2222223-1',
+                'email': 'doctor.ali@gmail.com',
+                'phone': '+923002222223',
+                'password': 'Password123!',
+                'confirm_password': 'Password123!',
+                'degree_16': 'MBBS Doctor',
+                'division': 'Lahore',
+                'assigned_district': 'Lahore',
+            },
+            format='json',
+        )
+        self.assertEqual(res_bad_deg.status_code, status.HTTP_400_BAD_REQUEST)
+
+        from apps.accounts.serializers import JuniorEngineerSerializer
+        ser = JuniorEngineerSerializer()
+        self.assertEqual(ser.validate_degree_16('Electrical Engineering'), 'Electrical Engineering')
+        self.assertEqual(ser.validate_degree_18('M.Sc. Structural Engineering'), 'M.Sc. Structural Engineering')
+
+        # Invalid domain format rejected on engineer creation
+        res_bad_email = self.client.post(
+            '/engineers/',
+            {
+                'name': 'Bad Email Eng',
+                'cnic': '35202-2222222-1',
+                'email': 'bademail@localhost',
+                'phone': '+923002222222',
+                'password': 'Password123!',
+                'confirm_password': 'Password123!',
+                'degree_16': 'Civil Engineering',
+                'division': 'Lahore',
+                'assigned_district': 'Lahore',
+            },
+            format='json',
+        )
+        self.assertEqual(res_bad_email.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Valid House Owner & Engineer onboarding:
+        # Step 1: Login with email & initial password triggers OTP + must_change_password=True
+        # Step 2: Verify OTP returns reset_token
+        # Step 3: Set new password clears must_change_password & returns JWT tokens to open dashboard
+        owner_user = create_linked_mobile_user(
+            role=UserRole.HOUSE_OWNER,
+            email='valid.owner@gmail.com',
+            password='Password123!',
+            full_name='Valid Owner',
+            phone='+923003333333',
+        )
+        self.assertTrue(owner_user.must_change_password)
+
+        anon = APIClient()
+        mail.outbox.clear()
+        login_res = anon.post(
+            '/auth/login/',
+            {'email': owner_user.email, 'password': 'Password123!'},
+            format='json',
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(login_res.data['data']['requires_otp'])
+        self.assertTrue(login_res.data['data']['must_change_password'])
+        self.assertEqual(len(mail.outbox), 1)
+        otp_line = [ln for ln in mail.outbox[0].body.splitlines() if 'OTP code is:' in ln][0]
+        otp_code = otp_line.split(':')[-1].strip()
+
+        verify_res = anon.post(
+            '/auth/verify-otp/',
+            {'email': owner_user.email, 'otp': otp_code},
+            format='json',
+        )
+        self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
+        reset_token = verify_res.data['data']['reset_token']
+        self.assertTrue(reset_token)
+
+        reset_res = anon.post(
+            '/auth/reset-password/',
+            {
+                'email': owner_user.email,
+                'reset_token': reset_token,
+                'new_password': 'NewPassword123!',
+                'confirm_password': 'NewPassword123!',
+            },
+            format='json',
+        )
+        self.assertEqual(reset_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(reset_res.data['data']['access_token'])
+        self.assertFalse(reset_res.data['data']['must_change_password'])
+        self.assertEqual(reset_res.data['data']['role'], UserRole.HOUSE_OWNER)
+
+        # Subsequent login skips onboarding OTP
+        relogin_res = anon.post(
+            '/auth/login/',
+            {'email': owner_user.email, 'password': 'NewPassword123!'},
+            format='json',
+        )
+        self.assertEqual(relogin_res.status_code, status.HTTP_200_OK)
+        self.assertFalse(relogin_res.data['data']['requires_otp'])
+        self.assertFalse(relogin_res.data['data']['must_change_password'])

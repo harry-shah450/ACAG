@@ -8,9 +8,17 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from apps.common.enums import ComplianceStatus, HandoverStatus, MilestoneStatus
+from apps.common.enums import (
+    ComplianceStatus,
+    HandoverStatus,
+    MilestoneStatus,
+    NotificationPriority,
+    NotificationType,
+)
+from apps.common.models import SystemSettings
 from apps.common.utils import log_audit
-from apps.compliance.models import ESSCheck, HSECheck
+from apps.common.views import create_portal_notification
+from apps.compliance.models import ESSCheck, ESSInspection, HSECheck
 from apps.compliance.services import ComplianceService
 from apps.handover.models import Handover
 from apps.projects.models import Project, ProjectMilestone
@@ -28,11 +36,13 @@ class HandoverService:
         if completed_count < 15:
             reasons.append(f'Only {completed_count}/15 milestones are completed.')
 
-        hse_exists = HSECheck.objects.filter(visit__project=project).exists()
+        ess_inspection_exists = ESSInspection.objects.filter(project=project).exists()
+
+        hse_exists = HSECheck.objects.filter(visit__project=project).exists() or ess_inspection_exists
         if not hse_exists:
             reasons.append('No HSE checklist recorded for this project.')
 
-        ess_exists = ESSCheck.objects.filter(visit__project=project).exists()
+        ess_exists = ESSCheck.objects.filter(visit__project=project).exists() or ess_inspection_exists
         if not ess_exists:
             reasons.append('No ESS checklist recorded for this project.')
 
@@ -58,6 +68,12 @@ class HandoverService:
             handover.occupant_count = data['occupant_count']
         if 'occupant_details' in data:
             handover.occupant_details = data['occupant_details']
+            occ = data['occupant_details'] or {}
+            if isinstance(occ, dict):
+                if 'satisfaction_rating' in occ and 'satisfaction_rating' not in data:
+                    handover.satisfaction_rating = occ.get('satisfaction_rating')
+                if ('front_elevation_ai' in occ or 'front_elevation' in occ) and 'front_elevation_ai' not in data:
+                    handover.front_elevation_ai = occ.get('front_elevation_ai') or occ.get('front_elevation') or {}
         if 'electricity_connected' in data:
             handover.electricity_connected = data['electricity_connected']
         if 'gas_connected' in data:
@@ -66,6 +82,10 @@ class HandoverService:
             handover.drainage_connected = data['drainage_connected']
         if 'water_supply_connected' in data:
             handover.water_supply_connected = data['water_supply_connected']
+        if 'satisfaction_rating' in data:
+            handover.satisfaction_rating = data['satisfaction_rating']
+        if 'front_elevation_ai' in data:
+            handover.front_elevation_ai = data['front_elevation_ai'] or {}
 
         if status_val == HandoverStatus.HANDED_OVER or status_val == 'HANDED_OVER':
             eligibility = cls.check_handover_eligibility(project)
@@ -80,6 +100,23 @@ class HandoverService:
             if not handover.handover_date:
                 handover.handover_date = timezone.now()
             cls.generate_completion_certificate(project, handover)
+            if SystemSettings.get_solo().milestone_and_handover_updates:
+                create_portal_notification(
+                    notif_type=NotificationType.HANDOVER_READY,
+                    title=f'Handover Completed: {project.case_id}',
+                    body=f'Project {project.case_id} ({project.owner_name}) has been officially handed over.',
+                    project=project,
+                    priority=NotificationPriority.MEDIUM,
+                )
+                if project.assigned_engineer:
+                    create_portal_notification(
+                        notif_type=NotificationType.HANDOVER_READY,
+                        title=f'Handover Completed: {project.case_id}',
+                        body=f'Project {project.case_id} ({project.owner_name}) has been officially handed over.',
+                        project=project,
+                        priority=NotificationPriority.MEDIUM,
+                        user=project.assigned_engineer,
+                    )
 
         elif status_val == HandoverStatus.PENDING_HANDOVER or status_val == 'PENDING_HANDOVER':
             handover.handover_status = HandoverStatus.PENDING_HANDOVER
@@ -237,6 +274,23 @@ class HandoverService:
                 handover.handover_status = HandoverStatus.HANDED_OVER
                 handover.handover_date = now
                 cls.generate_completion_certificate(project, handover)
+                if SystemSettings.get_solo().milestone_and_handover_updates:
+                    create_portal_notification(
+                        notif_type=NotificationType.HANDOVER_READY,
+                        title=f'Handover Completed: {project.case_id}',
+                        body=f'Handover certificate signed and completed for {project.case_id}.',
+                        project=project,
+                        priority=NotificationPriority.MEDIUM,
+                    )
+                    if project.assigned_engineer:
+                        create_portal_notification(
+                            notif_type=NotificationType.HANDOVER_READY,
+                            title=f'Handover Completed: {project.case_id}',
+                            body=f'Handover certificate signed and completed for {project.case_id}.',
+                            project=project,
+                            priority=NotificationPriority.MEDIUM,
+                            user=project.assigned_engineer,
+                        )
             else:
                 handover.handover_status = HandoverStatus.PENDING_HANDOVER
 
@@ -319,6 +373,10 @@ class HandoverService:
             else:
                 stage = 'Finishing'
 
+            occ = h.occupant_details if h and isinstance(h.occupant_details, dict) else {}
+            sat_rating = h.satisfaction_rating if h and h.satisfaction_rating is not None else occ.get('satisfaction_rating')
+            elev_ai = (h.front_elevation_ai if h and isinstance(h.front_elevation_ai, dict) and h.front_elevation_ai else None) or occ.get('front_elevation_ai') or occ.get('front_elevation') or {}
+
             records.append({
                 'id': proj.id,
                 'project_id': proj.id,
@@ -336,6 +394,8 @@ class HandoverService:
                 'drainage_connected': bool(h.drainage_connected) if h else False,
                 'beneficiary_signed': bool(h and h.beneficiary_signed_at),
                 'engineer_signed': bool(h and h.engineer_signed_at),
+                'satisfaction_rating': sat_rating,
+                'front_elevation_ai': elev_ai,
             })
 
         return records

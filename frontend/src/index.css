@@ -208,3 +208,22 @@ span.ltr-isolate {
   background: #cbd5e1;
   border-radius: 4px;
 }
+
+.sidebar-scrollbar {
+  scrollbar-width: none;
+}
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 0px;
+  height: 0px;
+}
+.sidebar-scrollbar:hover {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.sidebar-scrollbar:hover::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}

@@ -6,6 +6,7 @@ import { projectsApi, usersApi } from '../../api/endpoints';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
 import { generateDomainPdf } from '../../utils/pdfGenerator';
 import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
+import { BilingualLabel, BilingualTitle } from '../../components/common/BilingualLabel';
 import {
   ALL_PUNJAB_DISTRICTS,
   DIVISION_DISTRICTS,
@@ -401,8 +402,8 @@ export const HousesManagement = () => {
       errors.ownerPhone = PAK_PHONE_ERROR;
     }
     const cleanEmail = (addHouseForm.ownerEmail || '').trim().toLowerCase();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      errors.ownerEmail = 'Valid Owner Email (*) is required for mobile app linking.';
+    if (!cleanEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail)) {
+      errors.ownerEmail = 'Valid deliverable Owner Email (*) is required (e.g. name@gmail.com) for Email OTP login.';
     } else if (!ownerEmailStatus.available) {
       errors.ownerEmail = ownerEmailStatus.message || 'This email is already taken.';
     }
@@ -1048,45 +1049,47 @@ export const HousesManagement = () => {
       {isAddHouseModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-xl max-w-3xl w-full border border-[#CBD5E1] shadow-xl overflow-hidden flex flex-col max-h-[92vh]">
-            <div className="px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] flex items-start justify-between shrink-0">
-              <div>
-                <h2 className="text-base font-bold text-white">
-                  {isRTL
-                    ? 'نیا گھر رجسٹر کریں (Register New ACAG House)'
-                    : 'Register New ACAG House (نیا گھر رجسٹر کریں)'}
-                </h2>
-                <p className="text-[11px] text-emerald-100 mt-0.5">
-                  Admin registration only — Plot planning (single-storey, max 800 sq.ft) & milestone progress are captured in the Field Mobile App
-                </p>
-              </div>
-              <button onClick={() => setIsAddHouseModalOpen(false)} className="p-1.5 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer">
+            <div className="px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] flex items-start justify-between gap-4 shrink-0">
+              <BilingualTitle
+                en="Register New ACAG House"
+                ur="نیا گھر رجسٹر کریں"
+                enClassName="text-base font-bold text-white"
+                urClassName="text-sm font-semibold text-emerald-100"
+                subtitle="Admin registration only — Plot planning (single-storey, max 800 sq.ft) & milestone progress are captured in the Field Mobile App"
+              />
+              <button onClick={() => setIsAddHouseModalOpen(false)} className="p-1.5 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer shrink-0">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 p-2.5 bg-[#F8FAFC] border-b border-[#CBD5E1] overflow-x-auto text-xs font-semibold shrink-0">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 bg-[#F8FAFC] border-b border-[#CBD5E1] text-xs font-semibold shrink-0">
               {[
-                { id: 'BASIC', label: '1. Owner & Address (مالک اور پتہ) *', icon: Users, done: step1Saved },
-                { id: 'LOCATION', label: '2. Project Type & GPS (قسم اور لوکیشن) *', icon: MapPin, done: step2Saved },
-                { id: 'ENGINEER', label: '3. Field Engineer (فیلڈ انجینئر)', icon: HardHat, done: false },
+                { id: 'BASIC', en: '1. Owner & Address *', ur: 'مالک اور پتہ', icon: Users, done: step1Saved },
+                { id: 'LOCATION', en: '2. Project Type & GPS *', ur: 'قسم اور لوکیشن', icon: MapPin, done: step2Saved },
+                { id: 'ENGINEER', en: '3. Field Engineer', ur: 'فیلڈ انجینئر', icon: HardHat, done: false },
               ].map((tab) => {
                 const Icon = tab.icon;
+                const active = addHouseTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => handleSwitchAddHouseTab(tab.id)}
-                    className={`px-3.5 py-1.5 rounded-md transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                      addHouseTab === tab.id
+                    className={`px-3 py-2 rounded-md transition flex items-center justify-between gap-2 cursor-pointer ${
+                      active
                         ? 'bg-[#064E3B] text-white'
                         : tab.done
                         ? 'bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0]'
-                        : 'text-[#475569] hover:bg-[#F1F5F9]'
+                        : 'text-[#475569] bg-white border border-[#E2E8F0] hover:bg-[#F1F5F9]'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{tab.label}</span>
-                    {tab.done && addHouseTab !== tab.id && <CheckCircle className="h-3.5 w-3.5 text-[#15803D]" />}
+                    <span className="flex items-center gap-1.5 truncate">
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{tab.en}</span>
+                    </span>
+                    <span dir="rtl" className={`text-[11px] font-semibold shrink-0 ${active ? 'text-emerald-100' : 'text-[#64748B]'}`}>
+                      {tab.ur}
+                    </span>
                   </button>
                 );
               })}
@@ -1094,7 +1097,7 @@ export const HousesManagement = () => {
 
             <form onSubmit={handleAddHouseSubmit} noValidate className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 text-xs">
               {Object.keys(formErrors).length > 0 && (
-                <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
                   <ul className="list-disc list-inside space-y-0.5 text-[11px]">
                     {Object.values(formErrors).filter(Boolean).map((err, i) => <li key={i}>{err}</li>)}
                   </ul>
@@ -1103,11 +1106,9 @@ export const HousesManagement = () => {
 
               {addHouseTab === 'BASIC' && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                        Owner Name <span className="font-normal normal-case text-[#475569]">(مالک کا نام)</span> <span className="text-rose-500">*</span>
-                      </label>
+                      <BilingualLabel en="Owner Name" ur="مالک کا نام" required />
                       <input
                         type="text"
                         value={addHouseForm.ownerName}
@@ -1119,9 +1120,7 @@ export const HousesManagement = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        CNIC <span className="font-normal normal-case text-[#475569]">(شناختی کارڈ)</span> <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="CNIC" ur="شناختی کارڈ" required />
                       <input
                         type="text"
                         value={addHouseForm.ownerCnic}
@@ -1132,9 +1131,7 @@ export const HousesManagement = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Contact Phone <span className="font-normal normal-case text-[#475569]">(فون نمبر)</span> <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="Contact Phone" ur="فون نمبر" required />
                       <input
                         type="text"
                         value={addHouseForm.ownerPhone}
@@ -1148,9 +1145,7 @@ export const HousesManagement = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Email (مالک کا ای میل) <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="Email" ur="مالک کا ای میل" required />
                       <input
                         type="email"
                         placeholder="owner@gmail.com"
@@ -1177,9 +1172,7 @@ export const HousesManagement = () => {
                       )}
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Account Password (پاس ورڈ) <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="Account Password" ur="پاس ورڈ" required />
                       <div className="relative">
                         <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                         <input
@@ -1214,9 +1207,7 @@ export const HousesManagement = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Confirm Password (تصدیق پاس ورڈ) <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="Confirm Password" ur="تصدیق پاس ورڈ" required />
                       <div className="relative">
                         <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                         <input
@@ -1253,9 +1244,7 @@ export const HousesManagement = () => {
                       )}
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Division (All 10) <span className="font-normal normal-case text-[#475569]">(ڈویژن)</span> <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="Division (All 10)" ur="ڈویژن" required />
                       <select
                         value={addHouseForm.division}
                         onChange={(e) => handleDivisionChange(e.target.value)}
@@ -1265,9 +1254,7 @@ export const HousesManagement = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        District (All 41) <span className="font-normal normal-case text-[#475569]">(ضلع)</span> <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="District (All 41)" ur="ضلع" required />
                       <select
                         value={addHouseForm.district}
                         onChange={(e) => handleDistrictChange(e.target.value)}
@@ -1279,9 +1266,7 @@ export const HousesManagement = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Tehsil <span className="font-normal normal-case text-[#475569]">(تحصیل)</span>
-                      </label>
+                      <BilingualLabel en="Tehsil" ur="تحصیل" />
                       <input
                         type="text"
                         value={addHouseForm.tehsil}
@@ -1290,9 +1275,7 @@ export const HousesManagement = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Union Council (UC) <span className="font-normal normal-case text-[#475569]">(یونین کونسل)</span>
-                      </label>
+                      <BilingualLabel en="Union Council (UC)" ur="یونین کونسل" />
                       <input
                         type="text"
                         value={addHouseForm.unionCouncil}
@@ -1303,9 +1286,7 @@ export const HousesManagement = () => {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                      Complete Address <span className="font-normal normal-case text-[#475569]">(مکمل پتہ)</span> <span className="text-[#B91C1C]">*</span>
-                    </label>
+                    <BilingualLabel en="Complete Address" ur="مکمل پتہ" required />
                     <textarea
                       value={addHouseForm.address}
                       onChange={(e) => {
@@ -1322,9 +1303,7 @@ export const HousesManagement = () => {
               {addHouseTab === 'LOCATION' && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                      Project Type <span className="font-normal normal-case text-[#475569]">(منصوبے کی قسم)</span> <span className="text-[#B91C1C]">*</span>
-                    </label>
+                    <BilingualLabel en="Project Type" ur="منصوبے کی قسم" required />
                     <select
                       value={addHouseForm.projectType}
                       onChange={(e) => {
@@ -1333,10 +1312,10 @@ export const HousesManagement = () => {
                       }}
                       className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.projectType ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
                     >
-                      <option value="">-- Select Project Type (منصوبے کی قسم منتخب کریں) --</option>
+                      <option value="">{isRTL ? 'منصوبے کی قسم منتخب کریں' : '-- Select Project Type --'}</option>
                       {PROJECT_TYPES.map((pt) => (
                         <option key={pt.value} value={pt.value}>
-                          {pt.label}
+                          {isRTL ? pt.urdu : pt.label}
                         </option>
                       ))}
                     </select>
@@ -1346,19 +1325,23 @@ export const HousesManagement = () => {
                     ACAG Program Policy: Strictly Single-Storey construction up to 800 sq.ft max covered area. House plan dimensions are recorded on the Field Engineer Mobile App.
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="font-bold text-[#0F172A]">
-                      GPS Coordinates <span className="font-normal text-[#475569]">(جی پی ایس نقاط)</span> <span className="text-[#B91C1C]">*</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleDetectGps}
-                      disabled={detectingGps}
-                      className="px-3 py-1.5 rounded-lg bg-[#ECFDF5] hover:bg-[#DCFCE7] text-[#064E3B] border border-[#A7F3D0] font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-                    >
-                      <Compass className={`h-3.5 w-3.5 ${detectingGps ? 'animate-spin' : ''}`} />
-                      <span>{detectingGps ? 'Detecting GPS... (لوکیشن تلاش کی جا رہی ہے)' : 'Detect My Location (میرا مقام معلوم کریں)'}</span>
-                    </button>
+                  <div className="space-y-2">
+                    <BilingualLabel en="GPS Coordinates" ur="جی پی ایس نقاط" required />
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={handleDetectGps}
+                        disabled={detectingGps}
+                        className="px-3 py-1.5 rounded-lg bg-[#ECFDF5] hover:bg-[#DCFCE7] text-[#064E3B] border border-[#A7F3D0] font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <Compass className={`h-3.5 w-3.5 ${detectingGps ? 'animate-spin' : ''}`} />
+                        <span>
+                          {detectingGps
+                            ? (isRTL ? 'لوکیشن تلاش کی جا رہی ہے...' : 'Detecting GPS...')
+                            : (isRTL ? 'میرا مقام معلوم کریں' : 'Detect My Location')}
+                        </span>
+                      </button>
+                    </div>
                   </div>
 
                   {gpsNotice && (
@@ -1373,11 +1356,9 @@ export const HousesManagement = () => {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Latitude <span className="font-normal normal-case text-[#475569]">(عرض بلد)</span> <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="Latitude" ur="عرض بلد" required />
                       <input
                         type="number"
                         step="0.000001"
@@ -1393,9 +1374,7 @@ export const HousesManagement = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                        Longitude <span className="font-normal normal-case text-[#475569]">(طول بلد)</span> <span className="text-[#B91C1C]">*</span>
-                      </label>
+                      <BilingualLabel en="Longitude" ur="طول بلد" required />
                       <input
                         type="number"
                         step="0.000001"
@@ -1416,15 +1395,15 @@ export const HousesManagement = () => {
 
               {addHouseTab === 'ENGINEER' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] text-[#0F172A] grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] text-[#0F172A] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <span className="font-bold text-[#064E3B]">Owner (مالک):</span> {addHouseForm.ownerName} ({addHouseForm.ownerCnic})
+                      <span className="font-bold text-[#064E3B]">{isRTL ? 'مالک:' : 'Owner:'}</span> {addHouseForm.ownerName} ({addHouseForm.ownerCnic})
                     </div>
                     <div>
-                      <span className="font-bold text-[#064E3B]">Location (مقام):</span> {addHouseForm.district}, {addHouseForm.division}
+                      <span className="font-bold text-[#064E3B]">{isRTL ? 'مقام:' : 'Location:'}</span> {addHouseForm.district}, {addHouseForm.division}
                     </div>
                     <div>
-                      <span className="font-bold text-[#064E3B]">Project Type (قسم):</span>{' '}
+                      <span className="font-bold text-[#064E3B]">{isRTL ? 'قسم:' : 'Project Type:'}</span>{' '}
                       {PROJECT_TYPES.find((p) => p.value === addHouseForm.projectType)?.label || addHouseForm.projectType}
                     </div>
                     <div className="ltr-isolate">
@@ -1433,15 +1412,13 @@ export const HousesManagement = () => {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                      Assigned Field Engineer <span className="font-normal normal-case text-[#475569]">(متعلقہ فیلڈ انجینئر)</span>
-                    </label>
+                    <BilingualLabel en="Assigned Field Engineer" ur="متعلقہ فیلڈ انجینئر" />
                     <select
                       value={addHouseForm.engineerId}
                       onChange={(e) => setAddHouseForm({ ...addHouseForm, engineerId: e.target.value })}
                       className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
                     >
-                      <option value="">Unassigned (تفویض نہیں — بعد میں تفویض کریں)</option>
+                      <option value="">{isRTL ? 'تفویض نہیں — بعد میں تفویض کریں' : 'Unassigned — Assign Later'}</option>
                       {engineers.map((eng) => (
                         <option key={eng.id} value={eng.id}>
                           {eng.name} — {eng.pecNo} ({eng.assignedDivision})
@@ -1450,9 +1427,7 @@ export const HousesManagement = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                      Remarks (Optional) <span className="font-normal normal-case text-[#475569]">(ریمارکس / ہدایات — اختیاری)</span>
-                    </label>
+                    <BilingualLabel en="Remarks (Optional)" ur="ریمارکس / ہدایات" />
                     <textarea
                       value={addHouseForm.remarks}
                       onChange={(e) => setAddHouseForm({ ...addHouseForm, remarks: e.target.value })}
@@ -1474,7 +1449,7 @@ export const HousesManagement = () => {
                       }}
                       className="px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] font-bold cursor-pointer hover:bg-[#F8FAFC]"
                     >
-                      Back (واپس)
+                      {isRTL ? 'واپس' : 'Back'}
                     </button>
                   )}
                 </div>
@@ -1485,7 +1460,7 @@ export const HousesManagement = () => {
                     onClick={() => setIsAddHouseModalOpen(false)}
                     className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] font-bold cursor-pointer hover:bg-[#F8FAFC]"
                   >
-                    Cancel (منسوخ کریں)
+                    {isRTL ? 'منسوخ کریں' : 'Cancel'}
                   </button>
 
                   {addHouseTab === 'BASIC' && (
@@ -1495,7 +1470,7 @@ export const HousesManagement = () => {
                       className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
                     >
                       <CheckCircle className="h-4 w-4" />
-                      <span>Save & Next → (محفوظ کریں اور اگلا ←)</span>
+                      <span>{isRTL ? 'محفوظ کریں اور اگلا ←' : 'Save & Next →'}</span>
                     </button>
                   )}
 
@@ -1506,7 +1481,7 @@ export const HousesManagement = () => {
                       className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
                     >
                       <CheckCircle className="h-4 w-4" />
-                      <span>Save & Next → (محفوظ کریں اور اگلا ←)</span>
+                      <span>{isRTL ? 'محفوظ کریں اور اگلا ←' : 'Save & Next →'}</span>
                     </button>
                   )}
 
@@ -1517,7 +1492,7 @@ export const HousesManagement = () => {
                       className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
                     >
                       <CheckCircle className="h-4 w-4" />
-                      <span>{isSubmitting ? 'Saving... (محفوظ ہو رہا ہے)' : 'Save House (مکان محفوظ کریں)'}</span>
+                      <span>{isSubmitting ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...') : (isRTL ? 'مکان محفوظ کریں' : 'Save House')}</span>
                     </button>
                   )}
                 </div>

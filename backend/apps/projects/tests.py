@@ -5,7 +5,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.common.enums import ComplianceStatus, MilestoneStatus, ProjectType, UserRole
-from apps.projects.models import MilestoneDefinition, Project, ProjectMilestone, Visit
+from apps.projects.models import MilestoneDefinition, Photo, Project, ProjectMilestone, Visit
 from apps.projects.services import ProjectService
 
 User = get_user_model()
@@ -275,3 +275,40 @@ class ProjectsAPITestCase(TestCase):
         eng_projects = eng_client.get('/projects/')
         self.assertEqual(eng_projects.status_code, status.HTTP_200_OK)
         self.assertTrue(any(p['id'] == created_project.id for p in eng_projects.data['data']['results']))
+
+        # Project covered_area_sqft model default is 800.0 and photos are included on list/detail
+        self.assertEqual(created_project.covered_area_sqft, 800.0)
+        Photo.objects.create(
+            project=created_project,
+            milestone_no=1,
+            image_ref='https://storage.vigilant.com/house_front.jpg',
+            latitude=31.52,
+            longitude=74.35,
+            gps_accuracy_m=4.0,
+            captured_at=timezone.now(),
+            uploaded_by=self.admin,
+        )
+        list_item = next(p for p in self.client.get('/projects/').data['data']['results'] if p['id'] == created_project.id)
+        self.assertEqual(len(list_item['photos']), 1)
+        self.assertEqual(list_item['photos'][0]['image_ref'], 'https://storage.vigilant.com/house_front.jpg')
+        detail_res = self.client.get(f'/projects/{created_project.id}/')
+        self.assertEqual(len(detail_res.data['data']['photos']), 1)
+
+    def test_completed_home_project_type_mapping(self):
+        self.client.force_authenticate(user=self.admin)
+        for idx, pt in enumerate(('COMPLETED', 'COMPLETED_HOME'), start=1):
+            res = self.client.post('/projects/', {
+                'owner_name': f'Completed Owner {idx}',
+                'owner_cnic': f'35202-888888{idx}-1',
+                'owner_phone': f'+92300888888{idx}',
+                'owner_email': f'completed.owner{idx}@gmail.com',
+                'password': 'Password123!',
+                'confirm_password': 'Password123!',
+                'division': 'Sargodha',
+                'district': 'Sargodha',
+                'address': 'Chak 47 NB, Sargodha',
+                'project_type': pt,
+            }, format='json')
+            self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+            self.assertEqual(res.data['data']['project_type'], ProjectType.COMPLETED_HOME)
+            self.assertEqual(res.data['data']['division'], 'Sargodha')

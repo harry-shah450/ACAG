@@ -8,10 +8,11 @@ from apps.accounts.account_linking import (
     normalize_email,
     sync_supabase_mobile_account,
     validate_pak_phone_value,
+    validate_real_email_value,
     validate_strong_password_value,
 )
 from apps.accounts.models import JuniorEngineer, User
-from apps.common.enums import MilestoneStatus, UserRole
+from apps.common.enums import MilestoneStatus, ProjectType, UserRole
 from apps.projects.models import (
     MilestoneDefinition,
     Photo,
@@ -155,6 +156,7 @@ class ProjectListSerializer(serializers.ModelSerializer):
     assigned_engineer_name = serializers.SerializerMethodField()
     compliance = serializers.SerializerMethodField()
     remaining_loan = serializers.SerializerMethodField()
+    photos = PhotoSerializer(many=True, read_only=True)
 
     class Meta:
         model = Project
@@ -205,10 +207,11 @@ class ProjectListSerializer(serializers.ModelSerializer):
             'compliance',
             'site_risk_flag',
             'current_milestone_no',
+            'photos',
             'created_at',
             'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at', 'remaining_loan', 'compliance']
+        read_only_fields = ['id', 'created_at', 'updated_at', 'remaining_loan', 'compliance', 'photos']
 
     def get_assigned_engineer_name(self, obj):
         if obj.assigned_engineer_name:
@@ -239,6 +242,7 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
     remaining_loan = serializers.SerializerMethodField()
     milestones = MilestoneSerializer(many=True, read_only=True)
     visits = VisitSerializer(many=True, read_only=True)
+    photos = PhotoSerializer(many=True, read_only=True)
 
     class Meta:
         model = Project
@@ -294,6 +298,7 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
             'completion_percentage',
             'milestones',
             'visits',
+            'photos',
             'created_at',
             'updated_at',
         ]
@@ -426,6 +431,9 @@ class CreateProjectSerializer(serializers.ModelSerializer):
                 data['covered_area_sqft'] = 800.0
             if data.get('overall_progress_pct') == 'string':
                 data['overall_progress_pct'] = 0.0
+            raw_pt = str(data.get('project_type') or '').strip().upper()
+            if raw_pt in ('COMPLETED', 'COMPLETED HOME'):
+                data['project_type'] = ProjectType.COMPLETED_HOME
         return super().to_internal_value(data)
 
     def validate_covered_area_sqft(self, value):
@@ -447,9 +455,7 @@ class CreateProjectSerializer(serializers.ModelSerializer):
         return validate_pak_phone_value(value)
 
     def validate_owner_email(self, value):
-        clean = normalize_email(value)
-        if not clean:
-            raise serializers.ValidationError('Owner email address is required.')
+        clean = validate_real_email_value(value)
         if User.objects.filter(email__iexact=clean).exists():
             raise serializers.ValidationError('An account with this email already exists.')
         return clean

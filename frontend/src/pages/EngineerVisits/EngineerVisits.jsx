@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
+import { BilingualLabel, BilingualTitle } from '../../components/common/BilingualLabel';
 import { generateDomainPdf, generateEngineerVisitCertificatePdf } from '../../utils/pdfGenerator';
 import {
   ClipboardCheck,
@@ -241,7 +242,7 @@ export const EngineerVisits = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isRTL ? 'دورہ نمبر، مکان، انجینئر یا نوعیت سے تلاش کریں...' : 'Search by visit code, house, engineer, type...'}
+            placeholder={isRTL ? 'مکان، انجینئر یا نوعیت سے تلاش کریں...' : 'Search by house, engineer, type...'}
             className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] placeholder:text-[#64748B] transition`}
           />
           {searchQuery && (
@@ -263,7 +264,6 @@ export const EngineerVisits = () => {
           <table className="w-full table-auto border-collapse text-xs min-w-[840px]">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورہ نمبر' : 'Visit Code'}</th>
                 <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان و ضلع' : 'House & Owner'}</th>
                 <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Field Engineer'}</th>
                 <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورے کی نوعیت' : 'Visit Type'}</th>
@@ -275,7 +275,7 @@ export const EngineerVisits = () => {
             <tbody className="divide-y divide-[#E2E8F0]">
               {paginatedVisits.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-[#64748B]">
+                  <td colSpan={6} className="py-10 text-center text-[#64748B]">
                     {isRTL ? 'کوئی معائناتی دورہ ریکارڈ نہیں ہوا۔' : 'No field engineer visits recorded yet.'}
                   </td>
                 </tr>
@@ -292,11 +292,6 @@ export const EngineerVisits = () => {
 
                   return (
                     <tr key={v.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
-                      <td className="py-2.5 px-4">
-                        <div className="font-mono font-bold text-[#0F172A] ltr-isolate whitespace-nowrap">#{v.id} ({v.visitCode})</div>
-                        <div className="text-[11px] text-[#64748B] line-clamp-1 max-w-[160px]">{v.purpose}</div>
-                      </td>
-
                       <td className="py-2.5 px-4">
                         <div className="font-mono font-bold text-[#064E3B] ltr-isolate whitespace-nowrap">{v.houseId}</div>
                         <div className="text-[11px] text-[#64748B] truncate max-w-[170px]">{v.ownerName} • {v.district}</div>
@@ -383,23 +378,20 @@ export const EngineerVisits = () => {
       {isScheduleModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
-              <div className="flex-1 pr-3">
-                <h3 className="text-sm font-bold text-white">
-                  {isRTL
-                    ? 'فیلڈ انجینئر کا دورہ شیڈول کریں (Schedule Field Engineer Visit)'
-                    : 'Schedule Field Engineer Visit (فیلڈ انجینئر کا دورہ شیڈول کریں)'}
-                </h3>
-              </div>
+            <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+              <BilingualTitle
+                en="Schedule Field Engineer Visit"
+                ur="فیلڈ انجینئر کا دورہ شیڈول کریں"
+              />
               <button
                 onClick={() => setIsScheduleModalOpen(false)}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleScheduleSubmit} noValidate className="p-5 overflow-y-auto space-y-3.5">
+            <form onSubmit={handleScheduleSubmit} noValidate className="p-5 overflow-y-auto space-y-4">
               {Object.values(scheduleErrors).some(Boolean) && (
                 <div className="p-3 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] font-semibold text-xs">
                   <ul className="list-disc list-inside space-y-0.5">
@@ -408,15 +400,9 @@ export const EngineerVisits = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider block mb-1">
-                    {isRTL ? 'گھر منتخب کریں' : 'Select House'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Select House' : 'مکان منتخب کریں'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Select House" ur="مکان منتخب کریں" required />
                   <select
                     value={scheduleForm.houseId}
                     onChange={(e) => {
@@ -426,7 +412,7 @@ export const EngineerVisits = () => {
                     className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white ${scheduleErrors.houseId ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
                     {houses.length === 0 ? (
-                      <option value="">No houses registered (کوئی مکان رجسٹرڈ نہیں)</option>
+                      <option value="">{isRTL ? 'کوئی مکان رجسٹرڈ نہیں' : 'No houses registered'}</option>
                     ) : (
                       houses.map((h) => (
                         <option key={h.id} value={h.id}>
@@ -438,13 +424,7 @@ export const EngineerVisits = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider block mb-1">
-                    {isRTL ? 'انجینئر منتخب کریں' : 'Select Field Engineer'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Select Field Engineer' : 'فیلڈ انجینئر منتخب کریں'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Select Field Engineer" ur="فیلڈ انجینئر منتخب کریں" required />
                   <select
                     value={scheduleForm.engineerId}
                     onChange={(e) => {
@@ -453,7 +433,7 @@ export const EngineerVisits = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white ${scheduleErrors.engineerId ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="">-- Select Field Engineer (فیلڈ انجینئر منتخب کریں) --</option>
+                    <option value="">{isRTL ? 'فیلڈ انجینئر منتخب کریں' : '-- Select Field Engineer --'}</option>
                     {engineers.map((eng) => (
                       <option key={eng.id} value={eng.id}>
                         {eng.name} ({eng.assignedDivision})
@@ -463,13 +443,7 @@ export const EngineerVisits = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider block mb-1">
-                    {isRTL ? 'دورے کی تاریخ' : 'Visit Date'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Visit Date' : 'دورے کی تاریخ'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Visit Date" ur="دورے کی تاریخ" required />
                   <input
                     type="date"
                     value={scheduleForm.visitDate}
@@ -482,13 +456,7 @@ export const EngineerVisits = () => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider block mb-1">
-                    {isRTL ? 'دورے کا وقت' : 'Visit Time'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Visit Time' : 'دورے کا وقت'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Visit Time" ur="دورے کا وقت" required />
                   <input
                     type="text"
                     value={scheduleForm.visitTime}
@@ -503,36 +471,25 @@ export const EngineerVisits = () => {
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider block mb-1">
-                  {isRTL ? 'معائنے کی قسم' : 'Visit Type'}{' '}
-                  <span className="font-normal normal-case tracking-normal text-[#475569]">
-                    ({isRTL ? 'Visit Type' : 'معائنے کی قسم'})
-                  </span>{' '}
-                  <span className="text-[#B91C1C]">*</span>
-                </label>
+                <BilingualLabel en="Visit Type" ur="معائنے کی قسم" required />
                 <select
                   value={scheduleForm.visitType}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, visitType: e.target.value })}
                   className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
                 >
-                  <option value="Construction Inspection">Construction Inspection (تعمیراتی معائنہ)</option>
-                  <option value="Progress Verification">Progress Verification (پیش رفت کی تصدیق)</option>
-                  <option value="Safety Inspection">Safety Inspection (حفاظتی معائنہ)</option>
-                  <option value="Final Inspection">Final Inspection (حتمی معائنہ)</option>
+                  <option value="Construction Inspection">{isRTL ? 'تعمیراتی معائنہ' : 'Construction Inspection'}</option>
+                  <option value="Progress Verification">{isRTL ? 'پیش رفت کی تصدیق' : 'Progress Verification'}</option>
+                  <option value="Safety Inspection">{isRTL ? 'حفاظتی معائنہ' : 'Safety Inspection'}</option>
+                  <option value="Final Inspection">{isRTL ? 'حتمی معائنہ' : 'Final Inspection'}</option>
                 </select>
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider block mb-1">
-                  {isRTL ? 'مقصد / ہدایات' : 'Purpose / Engineer Notes'}{' '}
-                  <span className="font-normal normal-case tracking-normal text-[#475569]">
-                    ({isRTL ? 'Purpose / Engineer Notes' : 'مقصد / ہدایات'})
-                  </span>
-                </label>
+                <BilingualLabel en="Purpose / Engineer Notes" ur="مقصد / ہدایات" />
                 <textarea
                   value={scheduleForm.notes}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, notes: e.target.value })}
-                  placeholder="Enter visit focus area or inspection instructions... (دورے کا مقصد یا معائنے کی ہدایات درج کریں...)"
+                  placeholder={isRTL ? 'دورے کا مقصد یا معائنے کی ہدایات درج کریں...' : 'Enter visit focus area or inspection instructions...'}
                   rows={2}
                   className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
                 />
@@ -544,7 +501,7 @@ export const EngineerVisits = () => {
                   onClick={() => setIsScheduleModalOpen(false)}
                   className="px-4 py-2 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -552,8 +509,8 @@ export const EngineerVisits = () => {
                   className="px-4 py-2 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
                 >
                   {submitting
-                    ? (isRTL ? 'محفوظ ہو رہا ہے... (Saving...)' : 'Saving... (محفوظ ہو رہا ہے...)')
-                    : (isRTL ? 'دورہ محفوظ کریں (Schedule Visit)' : 'Schedule Visit (دورہ محفوظ کریں)')}
+                    ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...')
+                    : (isRTL ? 'دورہ شیڈول کریں' : 'Schedule Visit')}
                 </button>
               </div>
             </form>
@@ -672,19 +629,18 @@ export const EngineerVisits = () => {
       {reInspectionModalVisit && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
-              <h3 className="text-sm font-bold text-white">
-                {isRTL
-                  ? `دوبارہ معائنے کی درخواست (Request Re-Inspection): #${reInspectionModalVisit.id}`
-                  : `Request Re-Inspection (دوبارہ معائنے کی درخواست): #${reInspectionModalVisit.id}`}
-              </h3>
+            <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+              <BilingualTitle
+                en={`Request Re-Inspection: #${reInspectionModalVisit.id}`}
+                ur="دوبارہ معائنے کی درخواست"
+              />
               <button
                 type="button"
                 onClick={() => {
                   setReInspectionModalVisit(null);
                   setScheduleErrors((prev) => ({ ...prev, reInspectionReason: false }));
                 }}
-                className="p-1 rounded-md text-emerald-100 hover:text-white hover:bg-[#047857] transition cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:text-white hover:bg-[#047857] transition cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -693,25 +649,19 @@ export const EngineerVisits = () => {
             <form onSubmit={handleReInspectionSubmit} noValidate className="p-5 space-y-4">
               {scheduleErrors.reInspectionReason && (
                 <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-2 text-xs font-semibold text-[#991B1B]">
-                  Please specify the reason for re-inspection before submitting. (براہ کرم دوبارہ معائنے کی وجہ درج کریں۔)
+                  {isRTL ? 'براہ کرم دوبارہ معائنے کی وجہ درج کریں۔' : 'Please specify the reason for re-inspection before submitting.'}
                 </div>
               )}
 
               <div>
-                <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider block mb-1.5">
-                  {isRTL ? 'دوبارہ معائنے کی وجہ' : 'Reason for Re-Inspection'}{' '}
-                  <span className="font-normal normal-case tracking-normal text-[#475569]">
-                    ({isRTL ? 'Reason for Re-Inspection' : 'دوبارہ معائنے کی وجہ'})
-                  </span>{' '}
-                  <span className="text-[#B91C1C]">*</span>
-                </label>
+                <BilingualLabel en="Reason for Re-Inspection" ur="دوبارہ معائنے کی وجہ" required />
                 <textarea
                   value={reInspectionReason}
                   onChange={(e) => {
                     setReInspectionReason(e.target.value);
                     setScheduleErrors((prev) => ({ ...prev, reInspectionReason: false }));
                   }}
-                  placeholder="Specify deficiencies to verify on site... (سائٹ پر تصدیق کے لیے نقائص کی تفصیل لکھیں...)"
+                  placeholder={isRTL ? 'سائٹ پر تصدیق کے لیے نقائص کی تفصیل لکھیں...' : 'Specify deficiencies to verify on site...'}
                   rows={3}
                   className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${scheduleErrors.reInspectionReason ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                 />
@@ -726,13 +676,13 @@ export const EngineerVisits = () => {
                   }}
                   className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-md bg-[#B91C1C] hover:bg-red-800 text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  {isRTL ? 'حکم بھیجیں (Send Re-Inspection Order)' : 'Send Re-Inspection Order (حکم بھیجیں)'}
+                  {isRTL ? 'حکم بھیجیں' : 'Send Re-Inspection Order'}
                 </button>
               </div>
             </form>

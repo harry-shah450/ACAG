@@ -21,6 +21,8 @@ class HandoverSerializer(serializers.ModelSerializer):
             'gas_connected',
             'drainage_connected',
             'water_supply_connected',
+            'satisfaction_rating',
+            'front_elevation_ai',
             'beneficiary_signed_at',
             'beneficiary_signed_by',
             'beneficiary_signed_by_name',
@@ -70,6 +72,8 @@ class HandoverRecordSerializer(serializers.Serializer):
     drainage_connected = serializers.BooleanField()
     beneficiary_signed = serializers.BooleanField()
     engineer_signed = serializers.BooleanField()
+    satisfaction_rating = serializers.IntegerField(allow_null=True)
+    front_elevation_ai = serializers.DictField()
 
 
 class HandoverSignSerializer(serializers.Serializer):
@@ -84,3 +88,5 @@ class HandoverUpdateSerializer(serializers.Serializer):
     gas_connected = serializers.BooleanField(required=False)
     drainage_connected = serializers.BooleanField(required=False)
     water_supply_connected = serializers.BooleanField(required=False)
+    satisfaction_rating = serializers.IntegerField(required=False, allow_null=True, min_value=1, max_value=5)
+    front_elevation_ai = serializers.JSONField(required=False)

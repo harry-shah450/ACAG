@@ -118,7 +118,13 @@ class ReviewAPITestCase(TestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['data']['milestone']['no'], 1)
         self.assertEqual(len(res.data['data']['photos']), 1)
-        self.assertEqual(res.data['data']['photos'][0]['ai_result']['proposed_grade'], QualityGrade.GOOD)
+        photo_payload = res.data['data']['photos'][0]
+        self.assertEqual(photo_payload['ai_result']['proposed_grade'], QualityGrade.GOOD)
+        self.assertEqual(photo_payload['latitude'], 31.5)
+        self.assertEqual(photo_payload['longitude'], 74.3)
+        self.assertEqual(photo_payload['gps_accuracy_m'], 5.0)
+        self.assertEqual(res.data['data']['milestone']['milestone_no'], 1)
+        self.assertIn('remarks', res.data['data']['milestone'])
 
     def test_submit_review_accepted(self):
         self.client.force_authenticate(user=self.reviewer)

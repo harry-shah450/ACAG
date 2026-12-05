@@ -4,8 +4,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.common.enums import AuditAction, NotificationPriority, NotificationType, UserRole
-from apps.common.models import AuditLog, Notification
+from apps.common.models import AuditLog, Notification, SystemSettings
 from apps.common.responses import error_response, success_response
+from apps.common.utils import log_audit
 
 
 def create_portal_notification(
@@ -151,3 +152,91 @@ class AuditLogListView(APIView):
                 'status': 'Recorded',
             })
         return success_response(data={'results': results, 'count': len(results)})
+
+
+def _serialize_system_settings(cfg):
+    return {
+        'session_timeout_minutes': int(cfg.session_timeout_minutes or 60),
+        'max_failed_login_attempts': int(cfg.max_failed_login_attempts or 5),
+        'email_on_critical_safety_hazard': bool(cfg.email_on_critical_safety_hazard),
+        'milestone_and_handover_updates': bool(cfg.milestone_and_handover_updates),
+        'updated_at': cfg.updated_at.isoformat() if cfg.updated_at else None,
+    }
+
+
+class SystemSettingsView(APIView):
+    """Retrieve and update singleton security policy & notification trigger preferences."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        cfg = SystemSettings.get_solo()
+        return success_response(data=_serialize_system_settings(cfg))
+
+    def patch(self, request):
+        user = request.user
+        if not (user.role == UserRole.ADMIN or user.is_superuser):
+            return error_response(
+                code='PERMISSION_DENIED',
+                message='Only administrators can update system settings.',
+                status_code=403,
+            )
+
+        cfg = SystemSettings.get_solo()
+        before = _serialize_system_settings(cfg)
+        errors = {}
+
+        if 'session_timeout_minutes' in request.data:
+            try:
+                timeout_val = int(request.data.get('session_timeout_minutes'))
+                if timeout_val < 1 or timeout_val > 1440:
+                    errors['session_timeout_minutes'] = 'Session Inactivity Timeout must be between 1 and 1440 minutes.'
+                else:
+                    cfg.session_timeout_minutes = timeout_val
+            except (TypeError, ValueError):
+                errors['session_timeout_minutes'] = 'Session Inactivity Timeout must be a valid whole number.'
+
+        if 'max_failed_login_attempts' in request.data:
+            try:
+                max_val = int(request.data.get('max_failed_login_attempts'))
+                if max_val < 1 or max_val > 20:
+                    errors['max_failed_login_attempts'] = 'Max Failed Login Attempts must be between 1 and 20.'
+                else:
+                    cfg.max_failed_login_attempts = max_val
+            except (TypeError, ValueError):
+                errors['max_failed_login_attempts'] = 'Max Failed Login Attempts must be a valid whole number.'
+
+        if 'email_on_critical_safety_hazard' in request.data:
+            cfg.email_on_critical_safety_hazard = bool(request.data.get('email_on_critical_safety_hazard'))
+
+        if 'milestone_and_handover_updates' in request.data:
+            cfg.milestone_and_handover_updates = bool(request.data.get('milestone_and_handover_updates'))
+
+        if errors:
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Please fix invalid settings values.',
+                details=errors,
+                status_code=400,
+            )
+
+        cfg.updated_by = user
+        cfg.save()
+
+        after = _serialize_system_settings(cfg)
+        log_audit(
+            user=user,
+            action=AuditAction.UPDATE,
+            entity_type='system_settings',
+            entity_id=cfg.id,
+            before=before,
+            after=after,
+            request=request,
+        )
+        return success_response(
+            data=after,
+            message='System settings updated successfully.',
+        )
+
+    def put(self, request):
+        return self.patch(request)

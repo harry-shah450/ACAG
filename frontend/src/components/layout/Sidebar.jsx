@@ -73,68 +73,82 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
   const displayName = user?.name || user?.username || (isRTL ? 'ایڈمن صارف' : 'Portal Admin');
   const initials = (displayName || 'PA').slice(0, 2).toUpperCase();
 
-  const renderNavList = (isMobileDrawer = false) => (
-    <nav className="space-y-1">
-      {navItems.map((item, idx) => {
-        const Icon = item.icon;
-        return (
-          <NavLink
-            key={idx}
-            to={item.path}
-            end={item.exact}
-            title={(!isMobileDrawer && collapsed) ? item.label : undefined}
-            onClick={() => {
-              if (isMobileDrawer && setMobileMenuOpen) {
-                setMobileMenuOpen(false);
+  const renderNavList = (isMobileDrawer = false) => {
+    const isCollapsedDesktop = collapsed && !isMobileDrawer;
+    return (
+      <nav className="space-y-1">
+        {navItems.map((item, idx) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={idx}
+              to={item.path}
+              end={item.exact}
+              title={isCollapsedDesktop ? item.label : undefined}
+              onClick={() => {
+                if (isMobileDrawer && setMobileMenuOpen) {
+                  setMobileMenuOpen(false);
+                }
+              }}
+              className={({ isActive }) =>
+                `h-[35px] flex items-center rounded-[6px] text-[13px] font-medium transition cursor-pointer group ${
+                  isCollapsedDesktop ? 'justify-center px-0' : 'justify-between px-3'
+                } ${
+                  isActive
+                    ? 'bg-[#064E3B] text-white font-semibold'
+                    : 'text-[#334155] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                }`
               }
-            }}
-            className={({ isActive }) =>
-              `h-[36px] flex items-center justify-between px-3 rounded-[6px] text-[13px] font-medium transition cursor-pointer group ${
-                isActive
-                  ? 'bg-[#064E3B] text-white font-semibold'
-                  : 'text-[#334155] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-[#475569] group-hover:text-[#0F172A]'}`} />
-                  {(!collapsed || isMobileDrawer) && (
-                    <span className="truncate">{item.label}</span>
-                  )}
-                </div>
+            >
+              {({ isActive }) => (
+                <>
+                  <div className={`flex items-center min-w-0 ${isCollapsedDesktop ? 'justify-center' : 'gap-2.5'}`}>
+                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-[#475569] group-hover:text-[#0F172A]'}`} />
+                    {!isCollapsedDesktop && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </div>
 
-                {(!collapsed || isMobileDrawer) && item.badge && (
-                  <span
-                    className={`h-4.5 min-w-[18px] px-1.5 rounded text-[10px] font-bold flex items-center justify-center shrink-0 ${
-                      isActive ? 'bg-white/20 text-white' : (item.badgeColor || 'bg-[#F1F5F9] text-[#334155]')
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </>
-            )}
-          </NavLink>
-        );
-      })}
-    </nav>
-  );
+                  {!isCollapsedDesktop && item.badge && (
+                    <span
+                      className={`h-4.5 min-w-[18px] px-1.5 rounded text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                        isActive ? 'bg-white/20 text-white' : (item.badgeColor || 'bg-[#F1F5F9] text-[#334155]')
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          );
+        })}
+      </nav>
+    );
+  };
 
   return (
     <>
       <aside
+        dir={isRTL ? 'rtl' : 'ltr'}
         className={`hidden md:flex ${
-          collapsed ? 'w-[72px]' : 'w-[240px]'
+          collapsed ? 'w-[72px]' : 'w-[244px]'
         } shrink-0 border-r border-[#CBD5E1] bg-white h-full flex-col justify-between p-3 transition-all duration-200 select-none z-30`}
       >
-        <div className="space-y-3 overflow-y-auto overflow-x-hidden pr-0.5 custom-scrollbar min-h-0 flex-1">
-          <div className="flex items-center justify-between px-1 pb-2.5 border-b border-[#E2E8F0] shrink-0">
-            <div className="flex items-center gap-2 overflow-hidden">
-              <div className="h-8 w-8 rounded-md bg-[#064E3B] text-white flex items-center justify-center shrink-0">
-                <Home className="h-4 w-4" />
-              </div>
+        <div className="space-y-3 overflow-y-auto overflow-x-hidden sidebar-scrollbar min-h-0 flex-1">
+          <div
+            dir="ltr"
+            className={`flex pb-2.5 border-b border-[#E2E8F0] shrink-0 ${
+              collapsed ? 'flex-col items-center gap-2' : 'items-center justify-between px-1'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <img
+                src="/favicon.svg?v=acag"
+                alt="Apni Chhat Apna Ghar"
+                onClick={() => collapsed && setCollapsed(false)}
+                className={`h-8 w-8 rounded-md shrink-0 ${collapsed ? 'cursor-pointer' : ''}`}
+              />
               {!collapsed && (
                 <div className="overflow-hidden leading-tight">
                   <div className="text-xs font-bold tracking-tight text-[#0F172A] truncate">
@@ -150,13 +164,17 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
             <button
               type="button"
               onClick={() => setCollapsed(!collapsed)}
-              className="p-1 rounded text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition hidden md:block cursor-pointer shrink-0"
+              className={`${
+                collapsed
+                  ? 'w-9 h-7 flex items-center justify-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#ECFDF5] hover:border-[#A7F3D0] text-[#475569] hover:text-[#064E3B]'
+                  : 'p-1 rounded text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
+              } transition cursor-pointer shrink-0`}
               title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
               {collapsed ? (
-                <ChevronRight className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
+                <ChevronRight className="h-4 w-4" />
               ) : (
-                <ChevronLeft className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
+                <ChevronLeft className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -212,23 +230,24 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
       </aside>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div dir="ltr" className="fixed inset-0 z-50 md:hidden flex justify-start">
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileMenuOpen?.(false)}
           />
 
           <div
-            className={`relative flex flex-col justify-between w-[240px] max-w-[85vw] bg-white h-full p-3 border-r border-[#CBD5E1] shadow-xl z-50 ${
-              isRTL ? 'mr-auto border-r-0 border-l' : 'ml-auto'
-            }`}
+            dir={isRTL ? 'rtl' : 'ltr'}
+            className="fixed top-0 bottom-0 left-0 flex flex-col justify-between w-[250px] max-w-[85vw] bg-white h-full p-3 border-r border-[#CBD5E1] shadow-xl z-50"
           >
-            <div className="space-y-3 overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
-              <div className="flex items-center justify-between pb-2.5 border-b border-[#E2E8F0]">
+            <div className="space-y-3 overflow-y-auto overflow-x-hidden sidebar-scrollbar pr-0.5 min-h-0 flex-1">
+              <div dir="ltr" className="flex items-center justify-between pb-2.5 border-b border-[#E2E8F0]">
                 <div className="flex items-center gap-2 overflow-hidden">
-                  <div className="h-8 w-8 rounded-md bg-[#064E3B] text-white flex items-center justify-center shrink-0">
-                    <Home className="h-4 w-4" />
-                  </div>
+                  <img
+                    src="/favicon.svg?v=acag"
+                    alt="Apni Chhat Apna Ghar"
+                    className="h-8 w-8 rounded-md shrink-0"
+                  />
                   <div className="overflow-hidden leading-tight">
                     <div className="text-xs font-bold text-[#0F172A] truncate">
                       {t('brandTitle')}

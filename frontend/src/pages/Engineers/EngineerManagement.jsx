@@ -5,8 +5,14 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { usersApi } from '../../api/endpoints';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
-import { DIVISION_DISTRICTS, PUNJAB_DIVISIONS } from '../../constants/acag';
+import {
+  DIVISION_DISTRICTS,
+  ENGINEER_16_YEAR_DEGREES,
+  ENGINEER_18_YEAR_DEGREES,
+  PUNJAB_DIVISIONS,
+} from '../../constants/acag';
 import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
+import { BilingualLabel, BilingualTitle } from '../../components/common/BilingualLabel';
 import {
   HardHat,
   Building2,
@@ -165,8 +171,8 @@ export const EngineerManagement = () => {
       errors.phone = PAK_PHONE_ERROR;
     }
     const cleanEmail = (newEngineerForm.email || '').trim().toLowerCase();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      errors.email = 'Valid Email (*) is required for mobile app login.';
+    if (!cleanEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail)) {
+      errors.email = 'Valid deliverable Email (*) is required (e.g. name@gmail.com) for Email OTP login.';
     } else if (!engEmailStatus.available) {
       errors.email = engEmailStatus.message || 'This email is already taken.';
     }
@@ -735,20 +741,19 @@ export const EngineerManagement = () => {
       {isAddEngineerModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-[#CBD5E1] shadow-xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#047857] bg-[#064E3B] text-white shrink-0">
-              <h3 className="text-sm font-bold text-white">
-                {isRTL
-                  ? 'نیا فیلڈ انجینئر رجسٹر کریں (Register New Field Engineer)'
-                  : 'Register New Field Engineer (نیا فیلڈ انجینئر رجسٹر کریں)'}
-              </h3>
-              <button onClick={() => setIsAddEngineerModalOpen(false)} className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer">
+            <div className="flex items-start justify-between gap-4 px-5 py-3.5 border-b border-[#047857] bg-[#064E3B] text-white shrink-0">
+              <BilingualTitle
+                en="Register New Field Engineer"
+                ur="نیا فیلڈ انجینئر رجسٹر کریں"
+              />
+              <button onClick={() => setIsAddEngineerModalOpen(false)} className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer shrink-0">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleAddEngineerSubmit} noValidate className="p-5 overflow-y-auto space-y-3.5 text-xs">
+            <form onSubmit={handleAddEngineerSubmit} noValidate className="p-5 overflow-y-auto space-y-4 text-xs">
               {Object.values(engineerFormErrors).some(Boolean) && (
-                <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
+                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
                   <ul className="list-disc list-inside space-y-0.5 text-[11px]">
                     {Object.values(engineerFormErrors).filter(Boolean).map((err, idx) => (
                       <li key={idx}>{err}</li>
@@ -757,13 +762,9 @@ export const EngineerManagement = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                    {isRTL ? 'مکمل نام' : 'Full Name'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Full Name' : 'مکمل نام'})</span>{' '}
-                    <span className="text-rose-500">*</span>
-                  </label>
+                  <BilingualLabel en="Full Name" ur="مکمل نام" required />
                   <input
                     type="text"
                     placeholder="e.g. Engr. Bilal Raza"
@@ -772,30 +773,22 @@ export const EngineerManagement = () => {
                       setNewEngineerForm({ ...newEngineerForm, name: e.target.value });
                       if (engineerFormErrors.name) setEngineerFormErrors((prev) => ({ ...prev, name: '' }));
                     }}
-                    className={`w-full px-3.5 py-2 border rounded-xl font-bold ${engineerFormErrors.name ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
+                    className={`w-full px-3.5 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${engineerFormErrors.name ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                    {isRTL ? 'شناختی کارڈ' : 'CNIC'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'CNIC' : 'شناختی کارڈ'})</span>{' '}
-                    <span className="text-rose-500">*</span>
-                  </label>
+                  <BilingualLabel en="CNIC" ur="شناختی کارڈ" required />
                   <input
                     type="text"
                     placeholder="35202-1234567-1"
                     maxLength={15}
                     value={newEngineerForm.cnic}
                     onChange={(e) => handleEngineerCnicChange(e.target.value)}
-                    className={`w-full px-3.5 py-2 border rounded-xl font-mono font-bold ${engineerFormErrors.cnic ? 'border-rose-400 bg-rose-50/40' : 'bg-slate-50 border-slate-200'}`}
+                    className={`w-full px-3.5 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${engineerFormErrors.cnic ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                    {isRTL ? 'فون نمبر' : 'Phone'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Phone' : 'فون نمبر'})</span>{' '}
-                    <span className="text-rose-500">*</span>
-                  </label>
+                  <BilingualLabel en="Phone" ur="فون نمبر" required />
                   <input
                     type="text"
                     placeholder="+923001234567"
@@ -809,11 +802,7 @@ export const EngineerManagement = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                    {isRTL ? 'ای میل' : 'Email'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Email' : 'ای میل'})</span>{' '}
-                    <span className="text-rose-500">*</span>
-                  </label>
+                  <BilingualLabel en="Email" ur="ای میل" required />
                   <input
                     type="email"
                     placeholder="engineer@gmail.com"
@@ -840,11 +829,7 @@ export const EngineerManagement = () => {
                   )}
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? 'پاس ورڈ' : 'Password'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Password' : 'پاس ورڈ'})</span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Password" ur="پاس ورڈ" required />
                   <div className="relative">
                     <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                     <input
@@ -879,11 +864,7 @@ export const EngineerManagement = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? 'پاس ورڈ کی تصدیق' : 'Confirm Password'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Confirm' : 'تصدیق'})</span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Confirm Password" ur="پاس ورڈ کی تصدیق" required />
                   <div className="relative">
                     <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
                     <input
@@ -920,40 +901,35 @@ export const EngineerManagement = () => {
                   )}
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? '16 سالہ ڈگری' : '16-Year Degree'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? '16-Year Degree' : '16 سالہ ڈگری'})</span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Civil Engineering"
+                  <BilingualLabel en="16-Year Degree" ur="16 سالہ ڈگری" required />
+                  <select
                     value={newEngineerForm.degree_16}
                     onChange={(e) => {
                       setNewEngineerForm({ ...newEngineerForm, degree_16: e.target.value });
                       if (engineerFormErrors.degree_16) setEngineerFormErrors((prev) => ({ ...prev, degree_16: '' }));
                     }}
-                    className={`w-full px-3.5 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${engineerFormErrors.degree_16 ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
-                  />
+                    className={`w-full px-3.5 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${engineerFormErrors.degree_16 ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                  >
+                    {ENGINEER_16_YEAR_DEGREES.map((deg) => (
+                      <option key={deg} value={deg}>{deg}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? '18 سالہ ڈگری (اختیاری)' : '18-Year Degree (Optional)'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? '18-Year Degree' : '18 سالہ ڈگری — اختیاری'})</span>
-                  </label>
-                  <input
-                    type="text"
+                  <BilingualLabel en="18-Year Degree (Optional)" ur="18 سالہ ڈگری (اختیاری)" />
+                  <select
                     value={newEngineerForm.degree_18}
                     onChange={(e) => setNewEngineerForm({ ...newEngineerForm, degree_18: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
-                  />
+                    className="w-full px-3.5 py-2 bg-white border border-[#CBD5E1] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  >
+                    <option value="">None (Optional)</option>
+                    {ENGINEER_18_YEAR_DEGREES.map((deg) => (
+                      <option key={deg} value={deg}>{deg}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? 'ڈویژن (تمام 10)' : 'Administrative Division (All 10)'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'Division' : 'ڈویژن'})</span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Administrative Division (All 10)" ur="ڈویژن" required />
                   <select
                     value={newEngineerForm.division}
                     onChange={(e) => {
@@ -974,11 +950,7 @@ export const EngineerManagement = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#475569] uppercase block mb-1">
-                    {isRTL ? 'متعلقہ ضلع' : 'Assigned District'}{' '}
-                    <span className="font-normal normal-case text-[#475569]">({isRTL ? 'District' : 'متعلقہ ضلع'})</span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Assigned District" ur="متعلقہ ضلع" required />
                   <select
                     value={newEngineerForm.assigned_district}
                     onChange={(e) => {
@@ -1000,7 +972,7 @@ export const EngineerManagement = () => {
                   onClick={() => setIsAddEngineerModalOpen(false)}
                   className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] font-semibold cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -1008,8 +980,8 @@ export const EngineerManagement = () => {
                   className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white font-bold cursor-pointer disabled:opacity-60"
                 >
                   {submitting
-                    ? (isRTL ? 'محفوظ ہو رہا ہے... (Saving...)' : 'Saving... (محفوظ ہو رہا ہے)')
-                    : (isRTL ? 'انجینئر محفوظ کریں (Register Engineer)' : 'Register Engineer (انجینئر رجسٹر کریں)')}
+                    ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...')
+                    : (isRTL ? 'انجینئر رجسٹر کریں' : 'Register Engineer')}
                 </button>
               </div>
             </form>

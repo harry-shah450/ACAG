@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
+import { BilingualLabel } from '../../components/common/BilingualLabel';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -464,8 +465,8 @@ export const EnvironmentalMonitoring = () => {
               </div>
             ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[#475569] uppercase tracking-wider">{isRTL ? 'ضلع / تحصیل' : 'District / Tehsil'}</label>
+              <div>
+                <BilingualLabel en="District / Tehsil" ur="ضلع / تحصیل" />
                 <input
                   type="text"
                   readOnly
@@ -474,8 +475,8 @@ export const EnvironmentalMonitoring = () => {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[#475569] uppercase tracking-wider">{isRTL ? 'مالک کا نام' : 'Beneficiary (Owner)'}</label>
+              <div>
+                <BilingualLabel en="Beneficiary (Owner)" ur="مالک کا نام" />
                 <input
                   type="text"
                   readOnly
@@ -484,8 +485,8 @@ export const EnvironmentalMonitoring = () => {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">{isRTL ? 'ٹھیکیدار / مستری' : 'Contractor / Mason'}</label>
+              <div>
+                <BilingualLabel en="Contractor / Mason" ur="ٹھیکیدار / مستری" />
                 <input
                   type="text"
                   placeholder="Enter contractor or mason name..."
@@ -495,8 +496,8 @@ export const EnvironmentalMonitoring = () => {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">{isRTL ? 'تاریخ معائنہ' : 'Inspection Date'}</label>
+              <div>
+                <BilingualLabel en="Inspection Date" ur="تاریخ معائنہ" />
                 <input
                   type="date"
                   value={inspectionDate}
@@ -505,8 +506,8 @@ export const EnvironmentalMonitoring = () => {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">{isRTL ? 'فیلڈ انجینئر' : 'Field Engineer'}</label>
+              <div>
+                <BilingualLabel en="Field Engineer" ur="فیلڈ انجینئر" />
                 <select
                   value={selectedEngineer}
                   onChange={(e) => setSelectedEngineer(e.target.value)}
@@ -518,8 +519,8 @@ export const EnvironmentalMonitoring = () => {
                 </select>
               </div>
 
-              <div className="md:col-span-3 space-y-1">
-                <label className="text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider">{isRTL ? 'تعمیر کا مرحلہ' : 'Construction Stage'}</label>
+              <div className="md:col-span-3">
+                <BilingualLabel en="Construction Stage" ur="تعمیر کا مرحلہ" />
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   {STAGE_OPTIONS.map((stage) => (
                     <button

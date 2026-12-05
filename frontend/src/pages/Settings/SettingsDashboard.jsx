@@ -26,6 +26,7 @@ export const SettingsDashboard = () => {
     settings,
     updateProfile,
     updateSecuritySettings,
+    updateNotificationSettings,
     auditLogs,
     showToast,
   } = useDashboardData();
@@ -46,12 +47,24 @@ export const SettingsDashboard = () => {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [securityForm, setSecurityForm] = useState(settings.security);
+  const [securitySaving, setSecuritySaving] = useState(false);
+  const [securityError, setSecurityError] = useState('');
+  const [notifForm, setNotifForm] = useState(settings.notificationToggles);
+  const [notifSaving, setNotifSaving] = useState(false);
 
   useEffect(() => {
     if (user) {
       setProfileForm(buildInitialProfile(user));
     }
   }, [user]);
+
+  useEffect(() => {
+    setSecurityForm(settings.security);
+  }, [settings.security]);
+
+  useEffect(() => {
+    setNotifForm(settings.notificationToggles);
+  }, [settings.notificationToggles]);
 
   const handleProfileSave = async (e) => {
     e.preventDefault();
@@ -333,20 +346,58 @@ export const SettingsDashboard = () => {
                 </p>
               </div>
               <div className="space-y-3 divide-y divide-[#E2E8F0] text-xs">
-                <div className="py-2 flex items-center justify-between">
+                <label className="py-2 flex items-center justify-between cursor-pointer">
                   <div>
                     <div className="font-semibold text-[#0F172A]">{isRTL ? 'شدید سیفٹی خلاف ورزی پر ای میل' : 'Email on Critical Safety Hazard'}</div>
                     <div className="text-[#64748B]">{isRTL ? 'سائٹ پر اہم خطرہ درج ہونے پر فوری اطلاع' : 'Notify administrators upon critical site hazard logging'}</div>
                   </div>
-                  <input type="checkbox" defaultChecked className="h-4 w-4 rounded accent-[#064E3B]" />
-                </div>
-                <div className="py-2 flex items-center justify-between">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(notifForm?.emailAlerts)}
+                    disabled={notifSaving}
+                    onChange={async (e) => {
+                      const next = { ...notifForm, emailAlerts: e.target.checked };
+                      setNotifForm(next);
+                      try {
+                        setNotifSaving(true);
+                        await updateNotificationSettings(next);
+                        triggerSaveFeedback();
+                      } catch (err) {
+                        setNotifForm(settings.notificationToggles);
+                        showToast(err?.response?.data?.message || 'Failed to update notification trigger.', 'error');
+                      } finally {
+                        setNotifSaving(false);
+                      }
+                    }}
+                    className="h-4 w-4 rounded accent-[#064E3B] cursor-pointer"
+                  />
+                </label>
+                <label className="py-2 flex items-center justify-between cursor-pointer">
                   <div>
                     <div className="font-semibold text-[#0F172A]">{isRTL ? 'مرحلہ منظوری اور حوالگی کی اطلاع' : 'Milestone & Handover Updates'}</div>
                     <div className="text-[#64748B]">{isRTL ? 'جائزہ اور حوالگی کی تکمیل پر پورٹل اطلاع' : 'Push notifications on milestone review decisions and handover completion'}</div>
                   </div>
-                  <input type="checkbox" defaultChecked className="h-4 w-4 rounded accent-[#064E3B]" />
-                </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(notifForm?.hazardPushNotifications)}
+                    disabled={notifSaving}
+                    onChange={async (e) => {
+                      const next = { ...notifForm, hazardPushNotifications: e.target.checked };
+                      setNotifForm(next);
+                      try {
+                        setNotifSaving(true);
+                        await updateNotificationSettings(next);
+                        triggerSaveFeedback();
+                      } catch (err) {
+                        setNotifForm(settings.notificationToggles);
+                        showToast(err?.response?.data?.message || 'Failed to update notification trigger.', 'error');
+                      } finally {
+                        setNotifSaving(false);
+                      }
+                    }}
+                    className="h-4 w-4 rounded accent-[#064E3B] cursor-pointer"
+                  />
+                </label>
               </div>
             </div>
           )}
@@ -359,11 +410,45 @@ export const SettingsDashboard = () => {
                 </h2>
               </div>
 
+              {securityError && (
+                <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B] font-semibold">
+                  {securityError}
+                </div>
+              )}
+
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  updateSecuritySettings(securityForm);
-                  triggerSaveFeedback();
+                  setSecurityError('');
+                  const timeoutNum = Number(securityForm.sessionTimeoutMinutes);
+                  const attemptsNum = Number(securityForm.maxFailedAttempts);
+                  if (!Number.isInteger(timeoutNum) || timeoutNum < 1 || timeoutNum > 1440) {
+                    setSecurityError('Session Inactivity Timeout must be a whole number between 1 and 1440 minutes.');
+                    return;
+                  }
+                  if (!Number.isInteger(attemptsNum) || attemptsNum < 1 || attemptsNum > 20) {
+                    setSecurityError('Max Failed Login Attempts must be a whole number between 1 and 20.');
+                    return;
+                  }
+                  try {
+                    setSecuritySaving(true);
+                    await updateSecuritySettings({
+                      sessionTimeoutMinutes: timeoutNum,
+                      maxFailedAttempts: attemptsNum,
+                    });
+                    triggerSaveFeedback();
+                  } catch (err) {
+                    const details = err?.response?.data?.details;
+                    const firstErr =
+                      details && typeof details === 'object'
+                        ? Object.values(details).flat()[0]
+                        : null;
+                    const msg = firstErr || err?.response?.data?.message || 'Failed to save security policy.';
+                    setSecurityError(msg);
+                    showToast(msg, 'error');
+                  } finally {
+                    setSecuritySaving(false);
+                  }
                 }}
                 className="space-y-4 text-xs"
               >
@@ -372,24 +457,35 @@ export const SettingsDashboard = () => {
                     <label className="font-semibold text-[#0F172A] block">{isRTL ? 'سیشن ٹائم آؤٹ (منٹ)' : 'Session Inactivity Timeout (Minutes)'}</label>
                     <input
                       type="number"
+                      min={1}
+                      max={1440}
                       value={securityForm.sessionTimeoutMinutes}
                       onChange={(e) => setSecurityForm({ ...securityForm, sessionTimeoutMinutes: Number(e.target.value) })}
                       className="w-full px-3 py-1.5 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
                     />
+                    <p className="text-[10px] text-[#64748B]">1–1440 min; automatically signs out idle portal sessions</p>
                   </div>
                   <div className="p-3.5 bg-[#F8FAFC] rounded-md border border-[#CBD5E1] space-y-1">
                     <label className="font-semibold text-[#0F172A] block">{isRTL ? 'ناکامی کی زیادہ سے زیادہ کوششیں' : 'Max Failed Login Attempts'}</label>
                     <input
                       type="number"
+                      min={1}
+                      max={20}
                       value={securityForm.maxFailedAttempts}
                       onChange={(e) => setSecurityForm({ ...securityForm, maxFailedAttempts: Number(e.target.value) })}
                       className="w-full px-3 py-1.5 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
                     />
+                    <p className="text-[10px] text-[#64748B]">1–20 attempts; temporarily locks account for 15 min after exceeding</p>
                   </div>
                 </div>
                 <div className="pt-2 flex justify-end">
-                  <button type="submit" className="px-4 py-2 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer">
-                    {isRTL ? 'سیکیورٹی پالیسی محفوظ کریں' : 'Save Security Policy'}
+                  <button
+                    type="submit"
+                    disabled={securitySaving}
+                    className="px-4 py-2 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60 flex items-center gap-2"
+                  >
+                    {securitySaving && <Spinner size="sm" className="!p-0 text-white" />}
+                    <span>{securitySaving ? 'Saving...' : (isRTL ? 'سیکیورٹی پالیسی محفوظ کریں' : 'Save Security Policy')}</span>
                   </button>
                 </div>
               </form>

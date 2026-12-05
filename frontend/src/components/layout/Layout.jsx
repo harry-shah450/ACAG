@@ -29,14 +29,15 @@ export const Layout = () => {
         setMobileMenuOpen={setMobileMenuOpen}
       />
       
-      {/* Middle App Shell: Fixed Sidebar + Scrollable Main Content */}
-      <div className="flex flex-1 items-stretch w-full min-w-0 overflow-hidden relative">
+      {/* Middle App Shell: Fixed Left Sidebar + Scrollable Main Content */}
+      <div dir="ltr" className="flex flex-1 items-stretch w-full min-w-0 overflow-hidden relative">
         <Sidebar
           mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={setMobileMenuOpen}
         />
         
         <div
+          dir={isRTL ? 'rtl' : 'ltr'}
           ref={mainScrollerRef}
           id="main-content-scroller"
           className="flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden custom-scrollbar bg-[#F1F5F9]"

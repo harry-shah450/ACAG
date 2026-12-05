@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
 import { generateDomainPdf } from '../../utils/pdfGenerator';
+import { BilingualLabel, BilingualTitle } from '../../components/common/BilingualLabel';
 import {
   ShieldAlert,
   AlertTriangle,
@@ -625,47 +626,34 @@ export const SafetyManagement = () => {
       {isLogViolationModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] border-b border-[#047857] text-white shrink-0">
-              <div className="flex-1 pr-3">
-                <h3 className="text-sm font-bold text-white">
-                  {isRTL
-                    ? 'حفاظتی خرابی / واقعہ درج کریں (Log Safety Incident / Defect)'
-                    : 'Log Safety Incident / Defect (حفاظتی خرابی / واقعہ درج کریں)'}
-                </h3>
-                <p className="text-[11px] text-emerald-100">
-                  {isRTL
-                    ? 'سائٹ حفاظتی خلاف ورزی کا ریکارڈ — Field HSE Non-Compliance Record'
-                    : 'Field HSE Non-Compliance Record (سائٹ حفاظتی خلاف ورزی کا ریکارڈ)'}
-                </p>
-              </div>
+            <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#064E3B] border-b border-[#047857] text-white shrink-0">
+              <BilingualTitle
+                en="Log Safety Incident / Defect"
+                ur="حفاظتی خرابی / واقعہ درج کریں"
+                subtitle="Field HSE Non-Compliance Record"
+              />
               <button
                 type="button"
                 onClick={() => {
                   setIsLogViolationModalOpen(false);
                   setViolationErrors({});
                 }}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleLogViolationSubmit} noValidate className="p-5 overflow-y-auto space-y-3.5">
+            <form onSubmit={handleLogViolationSubmit} noValidate className="p-5 overflow-y-auto space-y-4">
               {Object.keys(violationErrors).some((k) => k !== 'resolutionNotes' && violationErrors[k]) && (
                 <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-2 text-xs font-semibold text-[#991B1B]">
-                  Please fill all mandatory fields marked with * before logging the incident. (براہ کرم * نشان زدہ تمام لازمی خانے پُر کریں۔)
+                  {isRTL ? 'براہ کرم * نشان زدہ تمام لازمی خانے پُر کریں۔' : 'Please fill all mandatory fields marked with * before logging the incident.'}
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                    {isRTL ? 'گھر منتخب کریں' : 'Select House Site'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Select House Site' : 'مکان منتخب کریں'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Select House Site" ur="مکان منتخب کریں" required />
                   <select
                     value={violationForm.houseId}
                     onChange={(e) => {
@@ -674,7 +662,7 @@ export const SafetyManagement = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.houseId ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="">Select House... (مکان منتخب کریں...)</option>
+                    <option value="">{isRTL ? 'مکان منتخب کریں...' : 'Select House...'}</option>
                     {houses.map((h) => (
                       <option key={h.id} value={h.id}>
                         {h.id} — {h.ownerName}
@@ -684,13 +672,7 @@ export const SafetyManagement = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                    {isRTL ? 'شدت کی سطح' : 'Severity Level'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Severity Level' : 'شدت کی سطح'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Severity Level" ur="شدت کی سطح" required />
                   <select
                     value={violationForm.severity}
                     onChange={(e) => {
@@ -699,23 +681,17 @@ export const SafetyManagement = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.severity ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="Critical">Critical — Immediate Stop Work (شدید خطرہ — فوری کام روکیں)</option>
-                    <option value="High">High Severity (زیادہ شدت)</option>
-                    <option value="Medium">Medium Severity (درمیانی شدت)</option>
-                    <option value="Low">Low / Advisory (کم / مشاورتی)</option>
+                    <option value="Critical">{isRTL ? 'شدید خطرہ — فوری کام روکیں' : 'Critical — Immediate Stop Work'}</option>
+                    <option value="High">{isRTL ? 'زیادہ شدت' : 'High Severity'}</option>
+                    <option value="Medium">{isRTL ? 'درمیانی شدت' : 'Medium Severity'}</option>
+                    <option value="Low">{isRTL ? 'کم / مشاورتی' : 'Low / Advisory'}</option>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                    {isRTL ? 'حفاظتی مسئلے کی قسم' : 'Safety Issue Type'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Safety Issue Type' : 'حفاظتی مسئلے کی قسم'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Safety Issue Type" ur="حفاظتی مسئلے کی قسم" required />
                   <select
                     value={violationForm.issueType}
                     onChange={(e) => {
@@ -724,25 +700,19 @@ export const SafetyManagement = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.issueType ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="Missing safety helmet / PPE (Advisory)">Missing safety helmet / PPE (حفاظتی ہیلمٹ / پی پی ای کی کمی)</option>
-                    <option value="Spallation / Exposed Rebar">Spallation / Exposed Rebar (کنکریٹ اکھڑنا / سریہ نظر آنا)</option>
-                    <option value="Structural Crack">Structural Crack (تعمیراتی دراڑ)</option>
-                    <option value="Dust / Mask Non-Compliance">Dust / Mask Non-Compliance (دھول / ماسک کا استعمال نہ کرنا)</option>
-                    <option value="No Clean Drinking Water">No Clean Drinking Water (پینے کے صاف پانی کی عدم دستیابی)</option>
-                    <option value="Child Labour Violation">Child Labour Violation (چائلڈ لیبر کی خلاف ورزی)</option>
-                    <option value="Worker Injury Reported">Worker Injury Reported (مزدور کے زخمی ہونے کی اطلاع)</option>
-                    <option value="Debris / Drainage Blockage">Debris / Drainage Blockage (ملبہ / نکاسی آب میں رکاوٹ)</option>
+                    <option value="Missing safety helmet / PPE (Advisory)">{isRTL ? 'حفاظتی ہیلمٹ / پی پی ای کی کمی' : 'Missing safety helmet / PPE (Advisory)'}</option>
+                    <option value="Spallation / Exposed Rebar">{isRTL ? 'کنکریٹ اکھڑنا / سریہ نظر آنا' : 'Spallation / Exposed Rebar'}</option>
+                    <option value="Structural Crack">{isRTL ? 'تعمیراتی دراڑ' : 'Structural Crack'}</option>
+                    <option value="Dust / Mask Non-Compliance">{isRTL ? 'دھول / ماسک کا استعمال نہ کرنا' : 'Dust / Mask Non-Compliance'}</option>
+                    <option value="No Clean Drinking Water">{isRTL ? 'پینے کے صاف پانی کی عدم دستیابی' : 'No Clean Drinking Water'}</option>
+                    <option value="Child Labour Violation">{isRTL ? 'چائلڈ لیبر کی خلاف ورزی' : 'Child Labour Violation'}</option>
+                    <option value="Worker Injury Reported">{isRTL ? 'مزدور کے زخمی ہونے کی اطلاع' : 'Worker Injury Reported'}</option>
+                    <option value="Debris / Drainage Blockage">{isRTL ? 'ملبہ / نکاسی آب میں رکاوٹ' : 'Debris / Drainage Blockage'}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                    {isRTL ? 'متعلقہ فیلڈ افسر' : 'Assigned Field Officer'}{' '}
-                    <span className="font-normal normal-case tracking-normal text-[#475569]">
-                      ({isRTL ? 'Assigned Field Officer' : 'متعلقہ فیلڈ افسر'})
-                    </span>{' '}
-                    <span className="text-[#B91C1C]">*</span>
-                  </label>
+                  <BilingualLabel en="Assigned Field Officer" ur="متعلقہ فیلڈ افسر" required />
                   <select
                     value={violationForm.assignedEngineer}
                     onChange={(e) => {
@@ -751,7 +721,7 @@ export const SafetyManagement = () => {
                     }}
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.assignedEngineer ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                   >
-                    <option value="">Select Officer... (فیلڈ افسر منتخب کریں...)</option>
+                    <option value="">{isRTL ? 'فیلڈ افسر منتخب کریں...' : 'Select Officer...'}</option>
                     {engineers.map((eng) => (
                       <option key={eng.id} value={eng.name}>{eng.name}</option>
                     ))}
@@ -760,20 +730,14 @@ export const SafetyManagement = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                  {isRTL ? 'واقعے کی تفصیل' : 'Incident Description'}{' '}
-                  <span className="font-normal normal-case tracking-normal text-[#475569]">
-                    ({isRTL ? 'Incident Description' : 'واقعے کی تفصیل'})
-                  </span>{' '}
-                  <span className="text-[#B91C1C]">*</span>
-                </label>
+                <BilingualLabel en="Incident Description" ur="واقعے کی تفصیل" required />
                 <textarea
                   value={violationForm.description}
                   onChange={(e) => {
                     setViolationForm({ ...violationForm, description: e.target.value });
                     setViolationErrors((prev) => ({ ...prev, description: false }));
                   }}
-                  placeholder="Describe observed hazard on site... (سائٹ پر دیکھے گئے خطرے کی تفصیل لکھیں...)"
+                  placeholder={isRTL ? 'سائٹ پر دیکھے گئے خطرے کی تفصیل لکھیں...' : 'Describe observed hazard on site...'}
                   rows={2}
                   className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.description ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                 />
@@ -788,13 +752,13 @@ export const SafetyManagement = () => {
                   }}
                   className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  {isRTL ? 'واقعہ درج کریں (Log Incident)' : 'Log Incident (واقعہ درج کریں)'}
+                  {isRTL ? 'واقعہ درج کریں' : 'Log Incident'}
                 </button>
               </div>
             </form>
@@ -806,46 +770,39 @@ export const SafetyManagement = () => {
       {resolveModalIssue && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
-              <h3 className="text-sm font-bold text-white">
-                {isRTL
-                  ? `مسئلہ حل قرار دیں (Mark Issue Resolved): ${resolveModalIssue.id}`
-                  : `Mark Issue Resolved (مسئلہ حل قرار دیں): ${resolveModalIssue.id}`}
-              </h3>
+            <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+              <BilingualTitle
+                en={`Mark Issue Resolved: ${resolveModalIssue.id}`}
+                ur="مسئلہ حل قرار دیں"
+              />
               <button
                 type="button"
                 onClick={() => {
                   setResolveModalIssue(null);
                   setViolationErrors((prev) => ({ ...prev, resolutionNotes: false }));
                 }}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
+                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form onSubmit={handleResolveSubmit} noValidate className="p-5 space-y-3.5">
+            <form onSubmit={handleResolveSubmit} noValidate className="p-5 space-y-4">
               {violationErrors.resolutionNotes && (
                 <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-2 text-xs font-semibold text-[#991B1B]">
-                  Please enter corrective action notes before confirming resolution. (براہ کرم اصلاحی اقدام کی تفصیل درج کریں۔)
+                  {isRTL ? 'براہ کرم اصلاحی اقدام کی تفصیل درج کریں۔' : 'Please enter corrective action notes before confirming resolution.'}
                 </div>
               )}
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase tracking-wider mb-1">
-                  {isRTL ? 'اصلاحی اقدام کی تفصیل' : 'Corrective Action Notes'}{' '}
-                  <span className="font-normal normal-case tracking-normal text-[#475569]">
-                    ({isRTL ? 'Corrective Action Notes' : 'اصلاحی اقدام کی تفصیل'})
-                  </span>{' '}
-                  <span className="text-[#B91C1C]">*</span>
-                </label>
+                <BilingualLabel en="Corrective Action Notes" ur="اصلاحی اقدام کی تفصیل" required />
                 <textarea
                   value={resolutionNotes}
                   onChange={(e) => {
                     setResolutionNotes(e.target.value);
                     setViolationErrors((prev) => ({ ...prev, resolutionNotes: false }));
                   }}
-                  placeholder="e.g. Safety helmets distributed; drainage cleared. (مثلاً حفاظتی ہیلمٹ تقسیم کر دیے گئے)"
+                  placeholder={isRTL ? 'مثلاً حفاظتی ہیلمٹ تقسیم کر دیے گئے' : 'e.g. Safety helmets distributed; drainage cleared.'}
                   rows={3}
                   className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${violationErrors.resolutionNotes ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
                 />
@@ -860,13 +817,13 @@ export const SafetyManagement = () => {
                   }}
                   className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
                 >
-                  {isRTL ? 'منسوخ کریں (Cancel)' : 'Cancel (منسوخ کریں)'}
+                  {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer"
                 >
-                  {isRTL ? 'حل کی تصدیق کریں (Confirm Resolution)' : 'Confirm Resolution (حل کی تصدیق کریں)'}
+                  {isRTL ? 'حل کی تصدیق کریں' : 'Confirm Resolution'}
                 </button>
               </div>
             </form>

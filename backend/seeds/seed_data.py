@@ -110,8 +110,8 @@ def ensure_admin_user():
             'is_active': True,
         },
     )
-    # Always reset password to the known demo credential.
-    user.set_password('admin')
+    if created:
+        user.set_password('admin')
     user.role = 'ADMIN'
     user.is_staff = True
     user.is_superuser = True

@@ -6,7 +6,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.common.enums import ComplianceStatus, HandoverStatus, MilestoneStatus, ProjectType, UserRole
-from apps.compliance.models import ESSCheck, HSECheck
+from apps.compliance.models import ESSCheck, ESSInspection, HSECheck
 from apps.handover.models import Handover
 from apps.handover.services import HandoverService
 from apps.projects.models import Project, ProjectMilestone, Visit
@@ -144,3 +144,51 @@ class HandoverAPITestCase(TestCase):
 
         res_rec = self.client.get('/handover/records/?division=Lahore')
         self.assertEqual(res_rec.status_code, status.HTTP_200_OK)
+
+    def test_handover_eligible_with_ess_inspection(self):
+        self.client.force_authenticate(user=self.admin)
+
+        for i in range(1, 16):
+            ProjectMilestone.objects.create(
+                project=self.project,
+                milestone_no=i,
+                status=MilestoneStatus.COMPLETED,
+                completed_date=timezone.now(),
+            )
+
+        ESSInspection.objects.create(
+            inspection_code='ESS-0099',
+            project=self.project,
+            inspection_date=timezone.now().date(),
+            answers_json={'ppe_worn': 'YES', 'trees_requiring_permission': 'NO'},
+            score=100,
+            status='CLEARED',
+        )
+
+        res = self.client.get(f'/projects/{self.project.id}/handover/eligible/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(res.data['data']['eligible'])
+        self.assertEqual(res.data['data']['reasons'], [])
+
+    def test_handover_patch_and_records_include_elevation_and_rating(self):
+        self.client.force_authenticate(user=self.admin)
+        payload = {
+            'electricity_connected': True,
+            'satisfaction_rating': 5,
+            'front_elevation_ai': {
+                'is_single_storey': True,
+                'estimated_area_sqft': 785,
+                'roof_completed': True,
+            },
+        }
+        res_patch = self.client.patch(f'/projects/{self.project.id}/handover/', payload, format='json')
+        self.assertEqual(res_patch.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_patch.data['data']['satisfaction_rating'], 5)
+        self.assertTrue(res_patch.data['data']['front_elevation_ai']['is_single_storey'])
+
+        res_rec = self.client.get('/handover/records/?division=Lahore')
+        self.assertEqual(res_rec.status_code, status.HTTP_200_OK)
+        record = next((r for r in res_rec.data['data']['results'] if r['project_id'] == self.project.id), None)
+        self.assertIsNotNone(record)
+        self.assertEqual(record['satisfaction_rating'], 5)
+        self.assertEqual(record['front_elevation_ai']['estimated_area_sqft'], 785)

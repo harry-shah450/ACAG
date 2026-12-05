@@ -81,7 +81,7 @@ class Project(models.Model):
     # Physical Specifications
     project_type = models.CharField(max_length=30, choices=ProjectType.choices, default=ProjectType.UNDER_CONSTRUCTION)
     plot_size_marla = models.FloatField(default=5.0)
-    covered_area_sqft = models.FloatField(default=1100.0)
+    covered_area_sqft = models.FloatField(default=800.0)
     floors = models.PositiveSmallIntegerField(default=1)
 
     # Loan / Financial Information

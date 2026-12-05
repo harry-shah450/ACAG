@@ -18,6 +18,8 @@ from apps.accounts.models import JuniorEngineer, PasswordResetOTP, User
 from apps.accounts.serializers import (
     ForgotPasswordRequestSerializer,
     JuniorEngineerSerializer,
+    LoginOTPRequestSerializer,
+    LoginOTPVerifySerializer,
     LoginSerializer,
     ProfileUpdateSerializer,
     RegisterUserSerializer,
@@ -27,6 +29,7 @@ from apps.accounts.serializers import (
     VerifyPasswordOTPSerializer,
 )
 from apps.common.enums import AuditAction, UserRole
+from apps.common.models import SystemSettings
 from apps.common.pagination import StandardResultsSetPagination
 from apps.common.permissions import CanManageUsers, IsAdmin
 from apps.common.responses import error_response, success_response
@@ -48,11 +51,72 @@ class LoginView(APIView):
         tags=['Authentication'],
     )
     def post(self, request):
+        raw_email = (request.data.get('email') or '').strip()
+        raw_username = (request.data.get('username') or '').strip()
+        candidate = None
+        if raw_email and '@' in raw_email:
+            candidate = User.objects.filter(email__iexact=raw_email.lower()).order_by('id').first()
+        elif raw_username:
+            if '@' in raw_username:
+                candidate = User.objects.filter(email__iexact=raw_username.lower()).order_by('id').first()
+            else:
+                candidate = User.objects.filter(username__iexact=raw_username).order_by('id').first()
+
+        now = timezone.now()
+        if candidate and candidate.locked_until:
+            if candidate.locked_until > now:
+                remaining_mins = max(1, int((candidate.locked_until - now).total_seconds() // 60) + 1)
+                return error_response(
+                    code='ACCOUNT_LOCKED',
+                    message=(
+                        f'Account temporarily locked due to too many failed login attempts. '
+                        f'Try again in {remaining_mins} minute(s) or use Forgot Password.'
+                    ),
+                    status_code=status.HTTP_423_LOCKED,
+                )
+            candidate.failed_login_attempts = 0
+            candidate.locked_until = None
+            candidate.save(update_fields=['failed_login_attempts', 'locked_until'])
+
         serializer = LoginSerializer(data=request.data)
         if not serializer.is_valid():
             errors = serializer.errors
             non_field = errors.get('non_field_errors', [])
             if non_field:
+                if candidate and candidate.is_active and request.data.get('password'):
+                    policy = SystemSettings.get_solo()
+                    max_attempts = max(1, int(policy.max_failed_login_attempts or 5))
+                    candidate.failed_login_attempts = int(candidate.failed_login_attempts or 0) + 1
+                    if candidate.failed_login_attempts >= max_attempts:
+                        candidate.locked_until = now + timedelta(minutes=15)
+                        candidate.save(update_fields=['failed_login_attempts', 'locked_until'])
+                        log_audit(
+                            user=candidate,
+                            action=AuditAction.UPDATE,
+                            entity_type='security_lockout',
+                            entity_id=candidate.id,
+                            after={
+                                'failed_login_attempts': candidate.failed_login_attempts,
+                                'max_failed_login_attempts': max_attempts,
+                                'locked_minutes': 15,
+                            },
+                            request=request,
+                        )
+                        return error_response(
+                            code='ACCOUNT_LOCKED',
+                            message=(
+                                f'Maximum failed login attempts ({max_attempts}) reached. '
+                                f'Account locked for 15 minutes or reset via Forgot Password.'
+                            ),
+                            status_code=status.HTTP_423_LOCKED,
+                        )
+                    candidate.save(update_fields=['failed_login_attempts'])
+                    remaining = max_attempts - candidate.failed_login_attempts
+                    return error_response(
+                        code='INVALID_CREDENTIALS',
+                        message=f'{non_field[0]} ({remaining} attempt(s) remaining before lockout.)',
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                    )
                 return error_response(
                     code='INVALID_CREDENTIALS',
                     message=str(non_field[0]),
@@ -66,7 +130,49 @@ class LoginView(APIView):
             )
 
         user = serializer.validated_data['user']
+        if user.failed_login_attempts or user.locked_until is not None:
+            user.failed_login_attempts = 0
+            user.locked_until = None
+            user.save(update_fields=['failed_login_attempts', 'locked_until'])
         refresh = RefreshToken.for_user(user)
+
+        requires_onboarding_otp = bool(
+            user.must_change_password
+            and user.role in (UserRole.HOUSE_OWNER, UserRole.FIELD_ENGINEER)
+        )
+        otp_info = {}
+        if requires_onboarding_otp and user.email:
+            PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+            otp = f'{secrets.randbelow(900000) + 100000}'
+            PasswordResetOTP.objects.create(
+                user=user,
+                otp_hash=make_password(otp),
+                expires_at=timezone.now() + timedelta(minutes=10),
+            )
+            display_name = user.get_full_name() or user.username
+            try:
+                send_mail(
+                    subject='Vigilant Site (ACAG) - First-Time Login OTP',
+                    message=(
+                        f'Hello {display_name} ({user.get_role_display()}),\n\n'
+                        f'Your mobile app verification OTP code is: {otp}\n'
+                        f'Enter this 6-digit code in the app to verify your email and set your new password.\n'
+                        f'This code will expire in 10 minutes.'
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[user.email],
+                    fail_silently=False,
+                )
+            except Exception as exc:
+                import logging
+                logging.getLogger(__name__).warning('Login OTP email dispatch failed cleanly: %s', exc)
+            otp_info = {
+                'email_masked': _mask_email(user.email),
+                'expires_in_minutes': 10,
+                'next_step': 'VERIFY_OTP_AND_SET_PASSWORD',
+            }
+            if settings.DEBUG and settings.EMAIL_BACKEND.endswith('console.EmailBackend'):
+                otp_info['dev_otp'] = otp
 
         log_audit(
             user=user,
@@ -76,14 +182,19 @@ class LoginView(APIView):
             request=request,
         )
 
+        payload = {
+            'access_token': str(refresh.access_token),
+            'refresh_token': str(refresh),
+            'user': UserSerializer(user).data,
+            'role': user.role,
+            'requires_otp': requires_onboarding_otp,
+            'must_change_password': bool(user.must_change_password),
+            **otp_info,
+        }
+
         return success_response(
-            data={
-                'access_token': str(refresh.access_token),
-                'refresh_token': str(refresh),
-                'user': UserSerializer(user).data,
-                'role': user.role,
-            },
-            message='Login successful.',
+            data=payload,
+            message='OTP sent to your registered email. Verify OTP and set a new password.' if requires_onboarding_otp else 'Login successful.',
         )
 
 
@@ -101,7 +212,7 @@ class LogoutView(APIView):
         tags=['Authentication'],
     )
     def post(self, request):
-        refresh_token = request.data.get('refresh_token')
+        refresh_token = request.data.get('refresh_token') or request.data.get('refresh')
         if refresh_token:
             try:
                 token = RefreshToken(refresh_token)
@@ -109,11 +220,13 @@ class LogoutView(APIView):
             except Exception:
                 pass
 
+        reason = (request.data.get('reason') or '').strip()
         log_audit(
             user=request.user,
             action=AuditAction.LOGOUT,
             entity_type='user',
             entity_id=request.user.id,
+            after={'reason': reason} if reason else None,
             request=request,
         )
 
@@ -366,7 +479,9 @@ class UserActivateView(APIView):
         user = get_object_or_404(User, pk=id)
         before = UserSerializer(user).data
         user.is_active = True
-        user.save(update_fields=['is_active'])
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        user.save(update_fields=['is_active', 'failed_login_attempts', 'locked_until'])
 
         log_audit(
             user=request.user,
@@ -684,7 +799,11 @@ class VerifyPasswordOTPView(APIView):
         record.save(update_fields=['is_verified', 'reset_token'])
 
         return success_response(
-            data={'reset_token': reset_token},
+            data={
+                'reset_token': reset_token,
+                'must_change_password': bool(user.must_change_password),
+                'next_step': 'SET_NEW_PASSWORD',
+            },
             message='OTP verified. Please enter your new password.',
         )
 
@@ -739,19 +858,197 @@ class ResetPasswordView(APIView):
             )
 
         user.set_password(new_password)
-        user.save(update_fields=['password'])
+        user.must_change_password = False
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        user.save(update_fields=['password', 'must_change_password', 'failed_login_attempts', 'locked_until'])
 
         PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
 
+        refresh = RefreshToken.for_user(user)
         log_audit(
             user=user,
             action=AuditAction.UPDATE,
             entity_type='user',
             entity_id=user.id,
-            after={'password_reset': True},
+            after={'password_reset': True, 'must_change_password': False},
             request=request,
         )
 
         return success_response(
-            message='Password updated successfully. You can now log in.',
+            data={
+                'access_token': str(refresh.access_token),
+                'refresh_token': str(refresh),
+                'user': UserSerializer(user).data,
+                'role': user.role,
+                'must_change_password': False,
+            },
+            message='Password updated successfully. You are now signed in.',
+        )
+
+
+class LoginOTPRequestView(APIView):
+    """Send a 6-digit login verification OTP to a registered user's email."""
+
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_summary='Request Login OTP via Email',
+        request_body=LoginOTPRequestSerializer,
+        tags=['Authentication'],
+    )
+    def post(self, request):
+        serializer = LoginOTPRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Please enter a valid email address.',
+                details=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        email = serializer.validated_data['email']
+        password = serializer.validated_data.get('password') or ''
+        user = _find_active_user(email)
+        if not user:
+            return error_response(
+                code='USER_NOT_FOUND',
+                message='No active account found with that email address.',
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+        if password and not user.check_password(password):
+            return error_response(
+                code='INVALID_CREDENTIALS',
+                message='Invalid email address or password.',
+                status_code=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+
+        otp = f'{secrets.randbelow(900000) + 100000}'
+        PasswordResetOTP.objects.create(
+            user=user,
+            otp_hash=make_password(otp),
+            expires_at=timezone.now() + timedelta(minutes=10),
+        )
+
+        display_name = user.get_full_name() or user.username
+        send_mail(
+            subject='Vigilant Site (ACAG) - Account Login OTP',
+            message=(
+                f'Hello {display_name} ({user.get_role_display()}),\n\n'
+                f'Your login verification OTP code is: {otp}\n'
+                f'This code expires in 10 minutes. Enter it to sign in directly to your ACAG account.\n\n'
+                f'If you did not request this login OTP, please ignore this email.'
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            fail_silently=False,
+        )
+
+        response_data = {
+            'email_masked': _mask_email(user.email),
+            'expires_in_minutes': 10,
+            'role': user.role,
+        }
+        if settings.DEBUG and settings.EMAIL_BACKEND.endswith('console.EmailBackend'):
+            response_data['dev_otp'] = otp
+
+        return success_response(
+            data=response_data,
+            message=f'Login OTP sent to {_mask_email(user.email)}.',
+        )
+
+
+class LoginOTPVerifyView(APIView):
+    """Verify email login OTP and immediately issue JWT tokens to open the account."""
+
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        operation_summary='Verify Login OTP & Open Account',
+        request_body=LoginOTPVerifySerializer,
+        tags=['Authentication'],
+    )
+    def post(self, request):
+        serializer = LoginOTPVerifySerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Invalid OTP input.',
+                details=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        email = serializer.validated_data['email']
+        otp = serializer.validated_data['otp']
+        user = _find_active_user(email)
+        if not user:
+            return error_response(
+                code='INVALID_OTP',
+                message='Invalid or expired OTP.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record = (
+            PasswordResetOTP.objects.filter(
+                user=user,
+                is_used=False,
+                expires_at__gt=timezone.now(),
+            )
+            .order_by('-created_at')
+            .first()
+        )
+        if not record:
+            return error_response(
+                code='OTP_EXPIRED',
+                message='OTP is invalid or has expired. Please request a new OTP.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if record.attempts >= 5:
+            record.is_used = True
+            record.save(update_fields=['is_used'])
+            return error_response(
+                code='OTP_LOCKED',
+                message='Too many invalid attempts. Please request a new OTP.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not check_password(otp, record.otp_hash):
+            record.attempts += 1
+            record.save(update_fields=['attempts'])
+            return error_response(
+                code='INVALID_OTP',
+                message='Incorrect OTP code. Please check your email and try again.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record.is_verified = True
+        record.is_used = True
+        record.save(update_fields=['is_verified', 'is_used'])
+        if user.failed_login_attempts or user.locked_until is not None:
+            user.failed_login_attempts = 0
+            user.locked_until = None
+            user.save(update_fields=['failed_login_attempts', 'locked_until'])
+
+        refresh = RefreshToken.for_user(user)
+        log_audit(
+            user=user,
+            action=AuditAction.LOGIN,
+            entity_type='user',
+            entity_id=user.id,
+            after={'method': 'email_otp'},
+            request=request,
+        )
+
+        return success_response(
+            data={
+                'access_token': str(refresh.access_token),
+                'refresh_token': str(refresh),
+                'user': UserSerializer(user).data,
+                'role': user.role,
+            },
+            message='OTP verified. Signed in successfully.',
         )

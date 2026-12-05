@@ -7,6 +7,7 @@ import {
   engineersApi,
   notificationsApi,
   projectsApi,
+  settingsApi,
   visitsApi,
 } from '../api/endpoints';
 import {
@@ -18,7 +19,7 @@ import {
 const DashboardDataContext = createContext(null);
 
 export const DashboardDataProvider = ({ children }) => {
-  const { token: authToken } = useAuth();
+  const { token: authToken, setSessionTimeoutMinutes } = useAuth();
   const [houses, setHouses] = useState([]);
   const [engineers, setEngineers] = useState([]);
   const [visits, setVisits] = useState([]);
@@ -215,6 +216,7 @@ export const DashboardDataProvider = ({ children }) => {
         aiRes,
         notifRes,
         auditRes,
+        sysSetRes,
       ] = await Promise.allSettled([
         projectsApi.getProjects({ page_size: 500 }),
         engineersApi.getEngineers({ page_size: 500 }),
@@ -224,6 +226,7 @@ export const DashboardDataProvider = ({ children }) => {
         complianceApi.getAIHazards(),
         notificationsApi.list(),
         auditLogsApi.list(),
+        settingsApi.get(),
       ]);
 
       const extractList = (res) => {
@@ -284,12 +287,40 @@ export const DashboardDataProvider = ({ children }) => {
       } else {
         console.warn('Audit logs fetch failed:', auditRes.reason);
       }
+
+      if (sysSetRes.status === 'fulfilled') {
+        const cfg = sysSetRes.value?.data || sysSetRes.value || {};
+        const timeoutVal = Number(cfg.session_timeout_minutes || 60);
+        const maxAttemptsVal = Number(cfg.max_failed_login_attempts || 5);
+        setSettings((prev) => ({
+          ...prev,
+          notificationToggles: {
+            ...prev.notificationToggles,
+            emailAlerts:
+              cfg.email_on_critical_safety_hazard !== undefined
+                ? Boolean(cfg.email_on_critical_safety_hazard)
+                : true,
+            hazardPushNotifications:
+              cfg.milestone_and_handover_updates !== undefined
+                ? Boolean(cfg.milestone_and_handover_updates)
+                : true,
+          },
+          security: {
+            ...prev.security,
+            sessionTimeoutMinutes: timeoutVal,
+            maxFailedAttempts: maxAttemptsVal,
+          },
+        }));
+        if (setSessionTimeoutMinutes) {
+          setSessionTimeoutMinutes(timeoutVal);
+        }
+      }
     } catch (err) {
       console.error('Failed to synchronize dashboard data:', err);
     } finally {
       setLoading(false);
     }
-  }, [authToken, formatBackendEngineer, formatBackendProject, formatBackendVisit]);
+  }, [authToken, formatBackendEngineer, formatBackendProject, formatBackendVisit, setSessionTimeoutMinutes]);
 
   useEffect(() => {
     fetchBackendData();
@@ -323,7 +354,7 @@ export const DashboardDataProvider = ({ children }) => {
       floors: 1,
       assigned_junior_engineer: assignedEng ? assignedEng.id : null,
       assigned_engineer_name: assignedEng ? assignedEng.name : 'Unassigned',
-      status: houseForm.projectType === 'COMPLETED' ? 'Completed' : 'Pending',
+      status: (houseForm.projectType === 'COMPLETED_HOME' || houseForm.projectType === 'COMPLETED') ? 'Completed' : 'Pending',
       remarks: houseForm.remarks || '',
     };
 
@@ -653,8 +684,57 @@ export const DashboardDataProvider = ({ children }) => {
     setSettings((prev) => ({ ...prev, environmentalRules: { ...prev.environmentalRules, ...newRules } }));
   };
 
-  const updateSecuritySettings = (newSec) => {
-    setSettings((prev) => ({ ...prev, security: { ...prev.security, ...newSec } }));
+  const updateSecuritySettings = async (newSec) => {
+    const res = await settingsApi.update({
+      session_timeout_minutes: Number(newSec.sessionTimeoutMinutes),
+      max_failed_login_attempts: Number(newSec.maxFailedAttempts),
+    });
+    const cfg = res?.data || {};
+    const updatedSecurity = {
+      sessionTimeoutMinutes: Number(cfg.session_timeout_minutes || newSec.sessionTimeoutMinutes),
+      maxFailedAttempts: Number(cfg.max_failed_login_attempts || newSec.maxFailedAttempts),
+    };
+    setSettings((prev) => ({
+      ...prev,
+      security: { ...prev.security, ...updatedSecurity },
+    }));
+    if (setSessionTimeoutMinutes) {
+      setSessionTimeoutMinutes(updatedSecurity.sessionTimeoutMinutes);
+    }
+    auditLogsApi.list().then((aRes) => {
+      const list = aRes?.data?.results || aRes?.results || aRes?.data || [];
+      if (Array.isArray(list)) setAuditLogs(list);
+    }).catch(() => {});
+    showToast('Security policy saved.');
+    return updatedSecurity;
+  };
+
+  const updateNotificationSettings = async (newToggles) => {
+    const res = await settingsApi.update({
+      email_on_critical_safety_hazard: Boolean(newToggles.emailAlerts),
+      milestone_and_handover_updates: Boolean(newToggles.hazardPushNotifications),
+    });
+    const cfg = res?.data || {};
+    const updatedToggles = {
+      emailAlerts:
+        cfg.email_on_critical_safety_hazard !== undefined
+          ? Boolean(cfg.email_on_critical_safety_hazard)
+          : Boolean(newToggles.emailAlerts),
+      hazardPushNotifications:
+        cfg.milestone_and_handover_updates !== undefined
+          ? Boolean(cfg.milestone_and_handover_updates)
+          : Boolean(newToggles.hazardPushNotifications),
+    };
+    setSettings((prev) => ({
+      ...prev,
+      notificationToggles: { ...prev.notificationToggles, ...updatedToggles },
+    }));
+    auditLogsApi.list().then((aRes) => {
+      const list = aRes?.data?.results || aRes?.results || aRes?.data || [];
+      if (Array.isArray(list)) setAuditLogs(list);
+    }).catch(() => {});
+    showToast('Notification preferences updated.');
+    return updatedToggles;
   };
 
   return (
@@ -697,6 +777,7 @@ export const DashboardDataProvider = ({ children }) => {
         updateSafetyRules,
         updateEnvironmentalRules,
         updateSecuritySettings,
+        updateNotificationSettings,
       }}
     >
       {children}

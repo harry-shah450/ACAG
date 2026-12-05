@@ -68,7 +68,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
         if not user or not user.is_authenticated:
             return Project.objects.none()
 
-        qs = Project.objects.all().order_by('-created_at')
+        qs = Project.objects.prefetch_related('photos', 'milestones', 'visits').all().order_by('-created_at')
 
         if user.role in (UserRole.ADMIN, UserRole.BACKEND_REVIEW_ENGINEER) or user.is_superuser:
             return qs

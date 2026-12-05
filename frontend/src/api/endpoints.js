@@ -2,7 +2,8 @@ import api from './client';
 
 export const authApi = {
   login: (credentials) => api.post('/auth/login/', credentials),
-  logout: (refreshToken) => api.post('/auth/logout/', { refresh: refreshToken }),
+  logout: (refreshToken, reason) =>
+    api.post('/auth/logout/', { refresh_token: refreshToken, refresh: refreshToken, reason }),
   getMe: () => api.get('/auth/me/'),
   updateMe: (data) => api.patch('/auth/me/', data),
   requestForgotPasswordOtp: (identifier) =>
@@ -136,4 +137,9 @@ export const notificationsApi = {
 
 export const auditLogsApi = {
   list: () => api.get('/audit-logs/'),
+};
+
+export const settingsApi = {
+  get: () => api.get('/auth/system-settings/'),
+  update: (data) => api.patch('/auth/system-settings/', data),
 };

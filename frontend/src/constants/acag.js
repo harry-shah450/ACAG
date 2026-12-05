@@ -114,7 +114,38 @@ export const ACAG_MILESTONES = [
 export const PROJECT_TYPES = [
   { value: 'VACANT_PLOT', label: 'Vacant Plot', urdu: 'خالی پلاٹ' },
   { value: 'UNDER_CONSTRUCTION', label: 'Under Construction', urdu: 'زیر تعمیر' },
-  { value: 'COMPLETED', label: 'Completed Home', urdu: 'مکمل شدہ مکان' },
+  { value: 'COMPLETED_HOME', label: 'Completed Home', urdu: 'مکمل شدہ مکان' },
+];
+
+export const ENGINEER_16_YEAR_DEGREES = [
+  'Civil Engineering',
+  'B.Sc Civil Engineering',
+  'BS Civil Technology',
+  'Structural Engineering',
+  'Construction Engineering & Management',
+  'Environmental Engineering',
+  'BS Environmental Sciences',
+  'Electrical Engineering',
+  'Mechanical Engineering',
+  'Architecture / Architectural Engineering',
+  'Geotechnical Engineering',
+  'Transportation / Highway Engineering',
+  'Water Resources Engineering',
+  'Building & Architectural Engineering',
+  'Quantity Surveying & Construction Management',
+];
+
+export const ENGINEER_18_YEAR_DEGREES = [
+  'M.Sc Civil Engineering',
+  'M.Sc Structural Engineering',
+  'MS Construction Management',
+  'M.Sc Environmental Engineering',
+  'MS Electrical Engineering',
+  'MS Mechanical Engineering',
+  'MS Geotechnical Engineering',
+  'M.Sc Water Resource Engineering',
+  'MS Architecture & Urban Design',
+  'MS Transportation Engineering',
 ];
 
 export function formatProjectTypeLabel(val) {

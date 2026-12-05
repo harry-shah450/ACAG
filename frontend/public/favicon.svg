@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="acagBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#acagBg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" stroke="#10B981" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Gold Protective Roof ("Apni Chhat") -->
+  <path d="M12 31L32 14L52 31" stroke="#FBBF24" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Crisp White House Body ("Apna Ghar") -->
+  <path d="M18 30V48C18 49.6569 19.3431 51 21 51H43C44.6569 51 46 49.6569 46 48V30L32 19L18 30Z" fill="#FFFFFF"/>
+  <!-- Emerald Doorway & Window Accent -->
+  <path d="M27.5 51V38.5C27.5 37.3954 28.3954 36.5 29.5 36.5H34.5C35.6046 36.5 36.5 37.3954 36.5 38.5V51H27.5Z" fill="#064E3B"/>
+  <circle cx="32" cy="28" r="2.6" fill="#FBBF24"/>
+</svg>

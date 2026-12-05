@@ -20,7 +20,10 @@ import {
   FileCheck,
   Building,
   UserCheck,
-  HardHat
+  HardHat,
+  Star,
+  ShieldCheck,
+  Home
 } from 'lucide-react';
 
 export const HandoverDashboard = () => {
@@ -42,6 +45,7 @@ export const HandoverDashboard = () => {
     gas_connected: false,
     water_supply_connected: false,
     drainage_connected: false,
+    satisfaction_rating: null,
   });
 
   useEffect(() => {
@@ -68,11 +72,15 @@ export const HandoverDashboard = () => {
 
   const handleOpenManage = (h) => {
     setSelectedHandover(h);
+    const sat = h.satisfaction_rating !== undefined && h.satisfaction_rating !== null
+      ? h.satisfaction_rating
+      : (h.occupant_details?.satisfaction_rating !== undefined ? h.occupant_details.satisfaction_rating : null);
     setChecklist({
       electricity_connected: !!h.electricity_connected,
       gas_connected: !!h.gas_connected,
       water_supply_connected: Boolean(h.water_supply_connected !== undefined ? h.water_supply_connected : h.water_connected),
       drainage_connected: !!h.drainage_connected,
+      satisfaction_rating: sat,
     });
     setModalOpen(true);
   };
@@ -198,6 +206,7 @@ export const HandoverDashboard = () => {
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('caseId')}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('applicantName')}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('utilitiesChecklist')}</th>
+                  <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تصدیق و درجہ بندی' : 'Elevation AI & Rating'}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('dualSignatures')}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('status')}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{t('actions')}</th>
@@ -206,7 +215,7 @@ export const HandoverDashboard = () => {
               <tbody className="divide-y divide-[#E2E8F0]">
                 {handovers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-[#64748B] font-medium">
+                    <td colSpan={7} className="py-10 text-center text-[#64748B] font-medium">
                       {isRTL ? 'کوئی حوالگی ریکارڈ موجود نہیں ہے۔' : 'No handover records found in database.'}
                     </td>
                   </tr>
@@ -218,6 +227,11 @@ export const HandoverDashboard = () => {
                   const engSigned = Boolean(h.engineer_signed || h.engineer_signed_at || h.field_engineer_signature);
                   const isHandedOver = h.handover_status === 'HANDED_OVER' || Boolean(h.handover_completed);
                   const isPendingHandover = h.handover_status === 'PENDING_HANDOVER';
+                  const elevAi = h.front_elevation_ai || h.occupant_details?.front_elevation_ai || {};
+                  const hasElevAi = Boolean(elevAi && typeof elevAi === 'object' && Object.keys(elevAi).length > 0);
+                  const satVal = h.satisfaction_rating !== undefined && h.satisfaction_rating !== null
+                    ? Number(h.satisfaction_rating)
+                    : (h.occupant_details?.satisfaction_rating !== undefined ? Number(h.occupant_details.satisfaction_rating) : null);
                   return (
                     <tr key={getProjectId(h) || caseId || idx} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
                       <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#064E3B] ltr-isolate">
@@ -243,6 +257,36 @@ export const HandoverDashboard = () => {
                           <span title="Drainage" className={`p-1 rounded ${h.drainage_connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
                             <Waves className="h-3.5 w-3.5" />
                           </span>
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[11px]">
+                        <div className="space-y-1">
+                          {hasElevAi ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] text-[#064E3B] border border-[#A7F3D0] font-semibold">
+                              <ShieldCheck className="h-3 w-3 text-[#15803D]" />
+                              <span>
+                                {elevAi.is_single_storey || elevAi.single_storey ? '1-Storey' : 'Elevation AI'}
+                                {elevAi.estimated_area_sqft || elevAi.covered_area_sqft ? ` • ${elevAi.estimated_area_sqft || elevAi.covered_area_sqft} sq.ft` : ''}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-[#94A3B8]">AI Elevation Pending</span>
+                          )}
+                          <div className="flex items-center gap-1">
+                            {satVal ? (
+                              <span className="inline-flex items-center gap-0.5 font-bold text-[#92400E]">
+                                {[1, 2, 3, 4, 5].map((s) => (
+                                  <Star
+                                    key={s}
+                                    className={`h-3 w-3 ${s <= satVal ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#CBD5E1]'}`}
+                                  />
+                                ))}
+                                <span className="ml-1 text-[10px] text-[#475569]">({satVal}/5)</span>
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-[#94A3B8]">No rating yet</span>
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap text-[11px] font-medium">
@@ -403,12 +447,104 @@ export const HandoverDashboard = () => {
               type="button"
               onClick={handleSaveChecklist}
               disabled={saving}
-              className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-sm transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 bg-[#064E3B] hover:bg-[#047857] text-white font-bold rounded-lg shadow-sm transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="h-4 w-4" />
-              <span>{saving ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...') : (isRTL ? 'سہولیات کی فہرست محفوظ کریں' : 'Save Utilities Checklist')}</span>
+              <span>{saving ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...') : (isRTL ? 'سہولیات اور درجہ بندی محفوظ کریں' : 'Save Utilities & Rating')}</span>
             </button>
           </div>
+
+          {/* Mobile Module 05: Front Elevation AI Verification & Satisfaction Rating */}
+          {(() => {
+            const modalElevAi = selectedHandover?.front_elevation_ai || selectedHandover?.occupant_details?.front_elevation_ai || {};
+            const hasModalElev = Boolean(modalElevAi && typeof modalElevAi === 'object' && Object.keys(modalElevAi).length > 0);
+            const storeyOk = modalElevAi.is_single_storey !== undefined
+              ? modalElevAi.is_single_storey
+              : (modalElevAi.single_storey !== undefined ? modalElevAi.single_storey : modalElevAi.floors === 1 || modalElevAi.stories === 1);
+            const estArea = modalElevAi.estimated_area_sqft || modalElevAi.covered_area_sqft || modalElevAi.area_sqft;
+            const roofOk = modalElevAi.roof_completed !== undefined ? modalElevAi.roof_completed : modalElevAi.roof_verified;
+            const ratingVal = checklist.satisfaction_rating ? Number(checklist.satisfaction_rating) : 0;
+
+            return (
+              <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
+                <h4 className="font-bold text-[#0F172A] text-xs uppercase tracking-wider flex items-center gap-2">
+                  <Home className="h-4 w-4 text-[#064E3B]" />
+                  <span>{isRTL ? 'فرنٹ ایلیویشن اے آئی تصدیق اور اطمینان کی درجہ بندی' : 'Front Elevation AI Verification & Beneficiary Rating'}</span>
+                </h4>
+
+                <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-[#334155]">
+                      {isRTL ? 'موبائل ایپ ماڈیول 05 — فرنٹ ایلیویشن' : 'Mobile Module 05 — Front Elevation AI Check'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${hasModalElev ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
+                      {hasModalElev ? 'Verified on Mobile' : 'Awaiting Mobile Upload'}
+                    </span>
+                  </div>
+
+                  {hasModalElev ? (
+                    <div className="grid grid-cols-3 gap-2 text-[11px]">
+                      <div className="p-2 rounded bg-white border border-[#E2E8F0]">
+                        <span className="text-[#64748B] block text-[10px]">Storey Check</span>
+                        <span className={`font-bold ${storeyOk ? 'text-[#15803D]' : 'text-[#92400E]'}`}>
+                          {storeyOk ? '1-Storey ✓' : (modalElevAi.stories ? `${modalElevAi.stories}-Storey` : 'Check Pending')}
+                        </span>
+                      </div>
+                      <div className="p-2 rounded bg-white border border-[#E2E8F0]">
+                        <span className="text-[#64748B] block text-[10px]">Covered Area</span>
+                        <span className="font-bold text-[#0F172A]">
+                          {estArea ? `${estArea} sq.ft` : '≤ 800 sq.ft'}
+                        </span>
+                      </div>
+                      <div className="p-2 rounded bg-white border border-[#E2E8F0]">
+                        <span className="text-[#64748B] block text-[10px]">Roof Status</span>
+                        <span className={`font-bold ${roofOk ? 'text-[#15803D]' : 'text-[#475569]'}`}>
+                          {roofOk ? 'Completed ✓' : (modalElevAi.roof_type || 'Recorded')}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-[#64748B]">
+                      {isRTL
+                        ? 'موبائل ایپ سے فرنٹ ایلیویشن کی تصویر اور رقبہ کی تصدیق موصول ہونے کے بعد یہاں ظاہر ہوگی۔'
+                        : 'Single-storey, covered area (≤ 800 sq.ft), and roof completion AI checks from the mobile app appear here.'}
+                    </p>
+                  )}
+                </div>
+
+                {/* Satisfaction Rating (1-5) */}
+                <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[11px] font-bold text-[#064E3B] block">
+                      {isRTL ? 'مالک مکان کا اطمینان (1 تا 5 ستارے)' : 'Beneficiary Satisfaction Rating (1–5)'}
+                    </span>
+                    <span className="text-[10px] text-[#475569]">
+                      {ratingVal ? `Selected Rating: ${ratingVal} / 5` : 'Click stars to set or verify rating'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((starVal) => (
+                      <button
+                        key={starVal}
+                        type="button"
+                        onClick={() => setChecklist({ ...checklist, satisfaction_rating: starVal })}
+                        className="p-1 rounded hover:bg-white transition cursor-pointer"
+                        title={`${starVal} / 5`}
+                      >
+                        <Star
+                          className={`h-5 w-5 ${
+                            starVal <= ratingVal
+                              ? 'fill-[#F59E0B] text-[#F59E0B]'
+                              : 'text-[#CBD5E1] hover:text-[#F59E0B]'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Dual Digital Signatures */}
           <div className="pt-4 border-t border-slate-200 space-y-3">

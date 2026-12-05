@@ -30,7 +30,7 @@ class Command(BaseCommand):
             ('Multan', 'Multan', 'Multan City', 30.1575, 71.5249),
             ('Faisalabad', 'Faisalabad', 'Lyallpur', 31.4504, 73.1350),
             ('Gujranwala', 'Gujranwala', 'Gujranwala City', 32.1877, 74.1945),
-            ('Sarkodha', 'Sarkodha', 'Sargodha City', 32.0836, 72.6711),
+            ('Sargodha', 'Sargodha', 'Sargodha City', 32.0836, 72.6711),
             ('Sahiwal', 'Sahiwal', 'Sahiwal City', 30.6682, 73.1114),
             ('Bahawalpur', 'Bahawalpur', 'Bahawalpur City', 29.3544, 71.6911),
         ]

@@ -4,10 +4,11 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.common.enums import ComplianceStatus, HSECheckAnswer, HSECheckItem, ProjectType, UserRole, VisitNo
+from apps.common.enums import ComplianceStatus, HSECheckAnswer, HSECheckItem, ProjectType, QualityGrade, UserRole, VisitNo
 from apps.compliance.models import ESSCheck, HSECheck
 from apps.compliance.services import ComplianceService
-from apps.projects.models import Project, Visit
+from apps.projects.models import Photo, Project, Visit
+from apps.review.models import AIResult
 
 User = get_user_model()
 
@@ -179,3 +180,104 @@ class ComplianceAPITestCase(TestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(res.data['data']), 1)
         self.assertIn('trees_requiring_permission', res.data['data'][0]['failed_items'])
+
+    def test_ai_hazard_compliant_helmet_not_flagged_and_mobile_boxes_extracted(self):
+        self.client.force_authenticate(user=self.admin)
+
+        photo_ok = Photo.objects.create(
+            project=self.project,
+            milestone_no=1,
+            image_ref='https://storage.vigilant.com/ok.jpg',
+            latitude=31.5,
+            longitude=74.3,
+            gps_accuracy_m=4.0,
+            captured_at=timezone.now(),
+            uploaded_by=self.field_engineer,
+        )
+        AIResult.objects.create(
+            photo=photo_ok,
+            confidence_score=94.0,
+            proposed_grade=QualityGrade.GOOD,
+            defects_json={
+                'labels': ['Worker', 'Helmet', 'Safety-Vest'],
+                'hazards': [],
+                'photos': [
+                    {
+                        'detections': [
+                            {
+                                'class_name': 'Helmet',
+                                'bbox_normalized': [0.12, 0.22, 0.18, 0.15],
+                                'confidence': 0.91,
+                            }
+                        ]
+                    }
+                ],
+                'ppe_detections': [
+                    {
+                        'class_name': 'Worker',
+                        'bbox_normalized': [0.05, 0.1, 0.4, 0.7],
+                        'confidence': 0.89,
+                    }
+                ],
+            },
+        )
+
+        photo_bad = Photo.objects.create(
+            project=self.project,
+            milestone_no=2,
+            image_ref='https://storage.vigilant.com/bad.jpg',
+            latitude=31.5,
+            longitude=74.3,
+            gps_accuracy_m=4.0,
+            captured_at=timezone.now(),
+            uploaded_by=self.field_engineer,
+        )
+        AIResult.objects.create(
+            photo=photo_bad,
+            confidence_score=87.5,
+            proposed_grade=QualityGrade.NOT_SATISFACTORY,
+            defects_json={
+                'labels': ['Worker'],
+                'hazards': ['missing_helmet'],
+                'photos': [
+                    {
+                        'detections': [
+                            {
+                                'class_name': 'crack',
+                                'bbox_normalized': [0.25, 0.3, 0.35, 0.2],
+                                'confidence': 0.88,
+                            }
+                        ]
+                    }
+                ],
+                'ppe_detections': [
+                    {
+                        'class_name': 'no-helmet',
+                        'bbox_normalized': [0.4, 0.1, 0.2, 0.25],
+                        'confidence': 0.86,
+                    }
+                ],
+            },
+        )
+
+        res = self.client.get('/compliance/ai-hazards/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        results = res.data['data']['results']
+        by_url = {item['photoUrl']: item for item in results}
+
+        ok_item = by_url['https://storage.vigilant.com/ok.jpg']
+        self.assertEqual(ok_item['hazardName'], 'No Defect Detected')
+        self.assertEqual(ok_item['labels'], [])
+        self.assertEqual(ok_item['status'], 'Resolved')
+        self.assertEqual(len(ok_item['boundingBoxes']), 1)
+        self.assertEqual(ok_item['boundingBoxes'][0]['label'], 'Helmet')
+        self.assertEqual(ok_item['boundingBoxes'][0]['x'], 0.12)
+
+        bad_item = by_url['https://storage.vigilant.com/bad.jpg']
+        self.assertEqual(bad_item['status'], 'Pending Review')
+        self.assertIn('Missing safety helmet / PPE (Advisory)', bad_item['labels'])
+        self.assertIn('Crack', bad_item['labels'])
+        self.assertEqual(len(bad_item['boundingBoxes']), 2)
+        box_labels = [b['label'] for b in bad_item['boundingBoxes']]
+        self.assertIn('Crack', box_labels)
+        self.assertIn('Missing safety helmet / PPE (Advisory)', box_labels)

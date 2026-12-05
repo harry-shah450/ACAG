@@ -23,6 +23,9 @@ class Handover(models.Model):
     drainage_connected = models.BooleanField(default=False)
     water_supply_connected = models.BooleanField(default=False)
 
+    satisfaction_rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    front_elevation_ai = models.JSONField(default=dict, blank=True)
+
     beneficiary_signed_at = models.DateTimeField(null=True, blank=True)
     beneficiary_signed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

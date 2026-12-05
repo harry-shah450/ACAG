@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, SESSION_EXPIRED_MSG_KEY } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LanguageToggle } from '../components/common/LanguageToggle';
+import { BilingualLabel, BilingualTitle } from '../components/common/BilingualLabel';
 import { Home, Lock, Mail, Globe, Eye, EyeOff } from 'lucide-react';
 import { Spinner } from '../components/common/Spinner';
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
 
 export const Login = () => {
   const { login, isAuthenticated } = useAuth();
-  const { t, isRTL, language } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -18,6 +19,11 @@ export const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [sessionNotice, setSessionNotice] = useState(() => {
+    const msg = sessionStorage.getItem(SESSION_EXPIRED_MSG_KEY) || '';
+    if (msg) sessionStorage.removeItem(SESSION_EXPIRED_MSG_KEY);
+    return msg;
+  });
 
   React.useEffect(() => {
     if (isAuthenticated) {
@@ -62,9 +68,11 @@ export const Login = () => {
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-[#064E3B] text-white border border-[#047857]">
-          <Home className="h-7 w-7" />
-        </div>
+        <img
+          src="/favicon.svg?v=acag"
+          alt="Apni Chhat Apna Ghar"
+          className="mx-auto h-14 w-14 rounded-xl shadow-md border border-[#047857]"
+        />
         <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">
           {t('brandTitle')}
         </h2>
@@ -75,19 +83,22 @@ export const Login = () => {
 
       <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-lg z-10 px-3 sm:px-4">
         <div className="bg-white overflow-hidden shadow-xl rounded-xl border border-[#CBD5E1]">
-          <div className="bg-[#064E3B] px-6 py-4 text-white flex items-center justify-between border-b border-[#047857]">
-            <div>
-              <h3 className="text-sm font-bold text-white">
-                {language === 'ur' ? 'سرکاری پورٹل لاگ ان' : 'Government Administrative Sign In'}
-              </h3>
-              <p className="text-[11px] text-emerald-100 mt-0.5">
-                {language === 'ur' ? 'حکومت پنجاب • اپنی چھت اپنا گھر' : 'Government of Punjab • Official Portal'}
-              </p>
-            </div>
-            <LanguageToggle />
+          <div className="bg-[#064E3B] px-6 py-4 text-white flex items-center justify-between gap-3 border-b border-[#047857]">
+            <BilingualTitle
+              en="Government Administrative Sign In"
+              ur="سرکاری پورٹل لاگ ان"
+              subtitle="Government of Punjab • Official Portal"
+            />
           </div>
 
           <div className="p-6 sm:p-8">
+            {sessionNotice && !error && (
+              <div className="mb-5 rounded-md bg-[#FEF3C7] border border-[#F59E0B] p-3 text-xs text-[#92400E] font-semibold flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#D97706] shrink-0" />
+                <span>{sessionNotice}</span>
+              </div>
+            )}
+
             {error && (
               <div className="mb-5 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B] font-semibold flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#B91C1C] shrink-0" />
@@ -97,10 +108,8 @@ export const Login = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
-                  {t('gmailAddress')}
-                </label>
-                <div className="mt-1 relative">
+                <BilingualLabel en="Email Address" ur="ای میل پتہ" required />
+                <div className="relative">
                   <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
                     <Mail className="h-4 w-4" />
                   </div>
@@ -115,10 +124,8 @@ export const Login = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#0F172A]">
-                  {t('password')}
-                </label>
-                <div className="mt-1 relative">
+                <BilingualLabel en="Password" ur="پاس ورڈ" required />
+                <div className="relative">
                   <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
                     <Lock className="h-4 w-4" />
                   </div>

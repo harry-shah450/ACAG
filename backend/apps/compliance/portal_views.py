@@ -1,3 +1,9 @@
+import logging
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.mail import send_mail
+from django.db.models import Q
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from rest_framework import status
@@ -11,6 +17,7 @@ from apps.common.enums import (
     NotificationType,
     UserRole,
 )
+from apps.common.models import SystemSettings
 from apps.common.responses import error_response, success_response
 from apps.common.utils import log_audit
 from apps.common.views import create_portal_notification
@@ -147,6 +154,36 @@ class SafetyIncidentListCreateView(APIView):
             project=project,
             priority=NotificationPriority.HIGH if severity in ('Critical', 'High') else NotificationPriority.MEDIUM,
         )
+
+        if severity == 'Critical' and SystemSettings.get_solo().email_on_critical_safety_hazard:
+            User = get_user_model()
+            admin_emails = list(
+                User.objects.filter(Q(role=UserRole.ADMIN) | Q(is_superuser=True), is_active=True)
+                .exclude(email='')
+                .values_list('email', flat=True)
+                .distinct()
+            )
+            if admin_emails:
+                try:
+                    send_mail(
+                        subject=f'[ACAG CRITICAL SAFETY HAZARD] {project.case_id} — {issue_type}',
+                        message=(
+                            f'Critical Site Safety Hazard Alert\n\n'
+                            f'House / Case ID: {project.case_id}\n'
+                            f'Owner: {project.owner_name} ({project.division} / {project.district})\n'
+                            f'Incident Code: {inc.incident_code}\n'
+                            f'Issue Type: {issue_type}\n'
+                            f'Severity: {severity}\n'
+                            f'Assigned Engineer: {inc.assigned_engineer_name}\n'
+                            f'Description: {inc.description or "Requires immediate site rectification"}\n'
+                        ),
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        recipient_list=admin_emails,
+                        fail_silently=False,
+                    )
+                except Exception as exc:
+                    logging.getLogger(__name__).warning('Critical hazard email dispatch failed cleanly: %s', exc)
+
         return success_response(data=_format_incident(inc), message='Safety incident logged.', status_code=201)
 
 
@@ -320,12 +357,56 @@ _CANONICAL_AI_LABELS = (
     ('spall', 'Spallation'),
     ('rebar', 'Spallation'),
     ('crack', 'Crack'),
-    ('helmet', 'Missing safety helmet / PPE (Advisory)'),
-    ('ppe', 'Missing safety helmet / PPE (Advisory)'),
+    ('missing_helmet', 'Missing safety helmet / PPE (Advisory)'),
+    ('missing helmet', 'Missing safety helmet / PPE (Advisory)'),
+    ('no_helmet', 'Missing safety helmet / PPE (Advisory)'),
+    ('no-helmet', 'Missing safety helmet / PPE (Advisory)'),
+    ('no helmet', 'Missing safety helmet / PPE (Advisory)'),
+    ('without_helmet', 'Missing safety helmet / PPE (Advisory)'),
+    ('without helmet', 'Missing safety helmet / PPE (Advisory)'),
+    ('missing_ppe', 'Missing safety helmet / PPE (Advisory)'),
+    ('missing ppe', 'Missing safety helmet / PPE (Advisory)'),
+    ('no_ppe', 'Missing safety helmet / PPE (Advisory)'),
+    ('no-ppe', 'Missing safety helmet / PPE (Advisory)'),
+    ('ppe_warning', 'Missing safety helmet / PPE (Advisory)'),
+    ('ppe warning', 'Missing safety helmet / PPE (Advisory)'),
+    ('ppe_violation', 'Missing safety helmet / PPE (Advisory)'),
+    ('ppe violation', 'Missing safety helmet / PPE (Advisory)'),
+    ('ppe non-compliance', 'Missing safety helmet / PPE (Advisory)'),
 )
 
+_BENIGN_AI_LABELS = {
+    'worker',
+    'workers',
+    'person',
+    'helmet',
+    'helmets',
+    'hard hat',
+    'hard_hat',
+    'hardhat',
+    'safety-vest',
+    'safety_vest',
+    'safety vest',
+    'vest',
+    'ppe_compliant',
+    'compliant',
+    'none',
+    'no defect',
+    'no_defect',
+    'no defect detected',
+    'ok',
+    'normal',
+}
 
-def _normalize_ai_label(raw_label):
+
+def _is_benign_ai_label(raw_label):
+    text = str(raw_label or '').strip().lower()
+    if not text:
+        return True
+    return text in _BENIGN_AI_LABELS
+
+
+def _normalize_ai_label(raw_label, from_hazards=False):
     text = str(raw_label or '').strip()
     if not text:
         return ''
@@ -333,6 +414,8 @@ def _normalize_ai_label(raw_label):
     for token, canonical in _CANONICAL_AI_LABELS:
         if token in low:
             return canonical
+    if from_hazards and ('helmet' in low or 'ppe' in low):
+        return 'Missing safety helmet / PPE (Advisory)'
     return text
 
 
@@ -353,19 +436,22 @@ def _coerce_box(raw_box, default_label='', default_conf=None):
     conf = default_conf
 
     if isinstance(raw_box, dict):
-        inner = raw_box.get('bbox') or raw_box.get('box')
+        raw_lbl = raw_box.get('label') or raw_box.get('class_name') or raw_box.get('class') or default_label
+        norm_lbl = _normalize_ai_label(raw_lbl)
+        conf_val = raw_box.get('confidence', default_conf)
+        inner = raw_box.get('bbox') or raw_box.get('bbox_normalized') or raw_box.get('box')
         if inner is not None:
             return _coerce_box(
                 inner,
-                default_label=_normalize_ai_label(raw_box.get('label') or raw_box.get('class') or default_label),
-                default_conf=raw_box.get('confidence', default_conf),
+                default_label=norm_lbl,
+                default_conf=conf_val,
             )
         x = raw_box.get('x')
         y = raw_box.get('y')
         w = raw_box.get('w', raw_box.get('width'))
         h = raw_box.get('h', raw_box.get('height'))
-        label = _normalize_ai_label(raw_box.get('label') or raw_box.get('class') or default_label)
-        conf = raw_box.get('confidence', default_conf)
+        label = norm_lbl
+        conf = conf_val
     elif isinstance(raw_box, (list, tuple)) and len(raw_box) >= 4:
         x, y, w, h = raw_box[0], raw_box[1], raw_box[2], raw_box[3]
 
@@ -385,16 +471,37 @@ def _coerce_box(raw_box, default_label='', default_conf=None):
     }
 
 
-def _extract_bounding_boxes(defects, fallback_label=''):
+def _extract_bounding_boxes(defects, fallback_label='', include_ppe=False):
     boxes = []
-    for key in ('detections', 'bounding_boxes', 'boxes', 'bboxes'):
+    keys = ['detections', 'bounding_boxes', 'boxes', 'bboxes']
+    if include_ppe:
+        keys.append('ppe_detections')
+    for key in keys:
         items = defects.get(key)
         if isinstance(items, list):
             for item in items:
                 coerced = _coerce_box(item, default_label=fallback_label)
                 if coerced:
                     boxes.append(coerced)
-    single = defects.get('bounding_box') or defects.get('bbox')
+
+    # Mobile payload stores per-photo detection arrays inside defects['photos']
+    photos = defects.get('photos')
+    if isinstance(photos, list):
+        photo_keys = ['detections', 'bounding_boxes', 'boxes', 'bboxes']
+        if include_ppe:
+            photo_keys.append('ppe_detections')
+        for ph in photos:
+            if not isinstance(ph, dict):
+                continue
+            for pkey in photo_keys:
+                pitems = ph.get(pkey)
+                if isinstance(pitems, list):
+                    for item in pitems:
+                        coerced = _coerce_box(item, default_label=fallback_label)
+                        if coerced:
+                            boxes.append(coerced)
+
+    single = defects.get('bounding_box') or defects.get('bbox') or defects.get('bbox_normalized')
     if single:
         coerced = _coerce_box(single, default_label=fallback_label)
         if coerced:
@@ -416,42 +523,90 @@ class AIHazardListView(APIView):
             defects = res.defects_json or {}
 
             raw_labels = []
-            for key in ('hazards', 'labels'):
-                val = defects.get(key)
+            raw_hazard_entries = []
+
+            def _collect_items(val, target):
                 if isinstance(val, list):
-                    raw_labels.extend(val)
+                    target.extend(val)
                 elif isinstance(val, str) and val.strip():
-                    raw_labels.append(val.strip())
+                    target.append(val.strip())
+
+            _collect_items(defects.get('hazards'), raw_hazard_entries)
+            _collect_items(defects.get('labels'), raw_labels)
+
             if isinstance(defects.get('detections'), list):
                 for det in defects['detections']:
-                    if isinstance(det, dict) and (det.get('label') or det.get('class')):
-                        raw_labels.append(det.get('label') or det.get('class'))
+                    if isinstance(det, dict):
+                        det_lbl = det.get('label') or det.get('class_name') or det.get('class')
+                        if det_lbl:
+                            raw_labels.append(det_lbl)
+
+            if isinstance(defects.get('photos'), list):
+                for ph in defects['photos']:
+                    if not isinstance(ph, dict):
+                        continue
+                    _collect_items(ph.get('hazards'), raw_hazard_entries)
+                    _collect_items(ph.get('labels'), raw_labels)
+                    if isinstance(ph.get('detections'), list):
+                        for det in ph['detections']:
+                            if isinstance(det, dict):
+                                det_lbl = det.get('label') or det.get('class_name') or det.get('class')
+                                if det_lbl:
+                                    raw_labels.append(det_lbl)
+                    if isinstance(ph.get('ppe_detections'), list):
+                        for det in ph['ppe_detections']:
+                            if isinstance(det, dict):
+                                det_lbl = det.get('label') or det.get('class_name') or det.get('class')
+                                if det_lbl and not _is_benign_ai_label(det_lbl):
+                                    raw_labels.append(det_lbl)
+
+            if isinstance(defects.get('ppe_detections'), list):
+                for det in defects['ppe_detections']:
+                    if isinstance(det, dict):
+                        det_lbl = det.get('label') or det.get('class_name') or det.get('class')
+                        if det_lbl and not _is_benign_ai_label(det_lbl):
+                            raw_labels.append(det_lbl)
 
             if res.is_blurred:
-                raw_labels.append('Blurry Site Photo')
+                raw_hazard_entries.append('Blurry Site Photo')
             if res.duplicate_of_photo_id:
-                raw_labels.append('Duplicate Photo Alert')
+                raw_hazard_entries.append('Duplicate Photo Alert')
             if defects.get('stage_mismatch'):
-                raw_labels.append('Stage Mismatch Flag')
+                raw_hazard_entries.append('Stage Mismatch Flag')
             if defects.get('dark') or defects.get('covered_lens'):
-                raw_labels.append('Dark / Covered Lens Photo')
+                raw_hazard_entries.append('Dark / Covered Lens Photo')
             if defects.get('non_construction'):
-                raw_labels.append('Non-Construction Photo')
+                raw_hazard_entries.append('Non-Construction Photo')
 
             normalized_labels = []
+            for lbl in raw_hazard_entries:
+                norm = _normalize_ai_label(lbl, from_hazards=True)
+                if norm and norm not in normalized_labels:
+                    normalized_labels.append(norm)
+
             for lbl in raw_labels:
-                norm = _normalize_ai_label(lbl)
+                if _is_benign_ai_label(lbl):
+                    continue
+                norm = _normalize_ai_label(lbl, from_hazards=False)
                 if norm and norm not in normalized_labels:
                     normalized_labels.append(norm)
 
             if normalized_labels:
                 hazard_name = ', '.join(normalized_labels)
-            elif defects.get('label'):
+            elif defects.get('label') and not _is_benign_ai_label(defects.get('label')):
                 hazard_name = _normalize_ai_label(defects.get('label'))
             else:
                 hazard_name = 'No Defect Detected'
 
-            boxes = _extract_bounding_boxes(defects, fallback_label=normalized_labels[0] if normalized_labels else hazard_name)
+            has_ppe_hazard = any(
+                'helmet' in l.lower() or 'ppe' in l.lower()
+                for l in normalized_labels
+            )
+            boxes = _extract_bounding_boxes(
+                defects,
+                fallback_label=normalized_labels[0] if normalized_labels else hazard_name,
+                include_ppe=has_ppe_hazard,
+            )
             is_flagged = bool(normalized_labels) or res.is_blurred or bool(res.duplicate_of_photo_id) or (res.proposed_grade == 'NOT_SATISFACTORY')
 
             raw_sev = str(defects.get('severity') or '').strip().title()
