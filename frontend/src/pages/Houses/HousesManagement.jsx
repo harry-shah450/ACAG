@@ -636,12 +636,12 @@ export const HousesManagement = () => {
   return (
     <div className="space-y-6">
       {/* Executive Header Strip */}
-      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-white">
+      <div className="bg-gradient-to-br from-[#00512C] to-[#0F6B3E] rounded-[12px] px-5 py-4 border border-[#0F6B3E] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-white">
         <div>
           <h1 className="text-lg font-bold text-white tracking-tight">
             {isRTL ? 'مکانات و درخواستوں کا انتظام' : 'Houses & Beneficiary Management'}
           </h1>
-          <p className="text-xs text-emerald-100/90 mt-0.5">
+          <p className="text-xs text-[#95E9B0] mt-0.5">
             {isRTL
               ? 'تمام 10 ڈویژنز اور 41 اضلاع میں اے سی اے جی مکانات کی رجسٹریشن، انجینئر تفویض اور تعمیراتی تعمیل'
               : 'Manage ACAG house registrations, field engineer assignments, compliance statuses, and 15-milestone progress across 10 divisions'}
@@ -660,7 +660,7 @@ export const HousesManagement = () => {
               setAddHouseTab('BASIC');
               setIsAddHouseModalOpen(true);
             }}
-            className="px-3.5 py-1.5 rounded-md bg-[#15803D] hover:bg-[#166534] border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-1.5 rounded-md bg-[#0F6B3E] hover:bg-[#00512C] border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{isRTL ? 'نیا گھر شامل کریں' : 'Add House'}</span>
@@ -675,9 +675,9 @@ export const HousesManagement = () => {
               setImportSummary(null);
               setIsUploadExcelModalOpen(true);
             }}
-            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#F0F3FF] text-[#00512C] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
           >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-[#1D4ED8]" />
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[#2563EB]" />
             <span>{isRTL ? 'ایکسل / سی ایس وی اپ لوڈ' : 'Upload CSV / Excel'}</span>
           </button>
 
@@ -687,16 +687,16 @@ export const HousesManagement = () => {
               generateDomainPdf({ domain: 'CONSTRUCTION', houses: filteredHouses, districtFilter: districtFilter === 'ALL' ? 'All Districts' : districtFilter });
               showToast('Houses construction report PDF generated.');
             }}
-            className="px-3 py-1.5 rounded-md bg-[#047857] hover:bg-[#047857]/80 border border-white/20 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-md bg-[#0F6B3E] hover:bg-[#0F6B3E]/80 border border-white/20 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5 text-emerald-100" />
+            <Download className="h-3.5 w-3.5 text-[#95E9B0]" />
             <span>{isRTL ? 'پی ڈی ایف ایکسپورٹ' : 'Export PDF'}</span>
           </button>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#CBD5E1]">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#BFC9BE]">
         {[
           { id: 'ALL', label: isRTL ? 'تمام مکانات' : 'All Houses' },
           { id: 'APPLICATIONS', label: isRTL ? 'زیر التواء' : 'Pending' },
@@ -713,12 +713,12 @@ export const HousesManagement = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-2 cursor-pointer shrink-0 ${
                 isActive
-                  ? 'bg-[#064E3B] text-white'
-                  : 'bg-white border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
+                  ? 'bg-[#00512C] text-white'
+                  : 'bg-white border border-[#BFC9BE] text-[#3F4941] hover:bg-[#FBF9F8]'
               }`}
             >
               <span>{tab.label}</span>
-              <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ltr-isolate ${isActive ? 'bg-white/20 text-white' : 'bg-[#F1F5F9] text-[#334155]'}`}>
+              <span className={`px-1.5 py-0.2 rounded text-[10px] font-bold ltr-isolate ${isActive ? 'bg-white/20 text-white' : 'bg-[#FBF9F8] text-[#3F4941]'}`}>
                 {tabCounts[tab.id]}
               </span>
             </button>
@@ -727,24 +727,24 @@ export const HousesManagement = () => {
       </div>
 
       {/* Search & District Filter */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
         <div className="relative w-full sm:w-80">
-          <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 pointer-events-none`} />
+          <Search className={`h-4 w-4 text-[#6F7A70] absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 pointer-events-none`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isRTL ? 'مکان، مالک، شناختی کارڈ، انجینئر تلاش کریں...' : 'Search by House ID, owner, CNIC, engineer...'}
-            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A]`}
+            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-2 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] text-[#111C2D]`}
           />
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <Filter className="h-3.5 w-3.5 text-[#064E3B]" />
+          <Filter className="h-3.5 w-3.5 text-[#00512C]" />
           <select
             value={districtFilter}
             onChange={(e) => setDistrictFilter(e.target.value)}
-            className={`${isRTL ? 'pr-3 pl-8 text-right' : 'pl-3 pr-8'} py-2 text-xs bg-white border border-[#CBD5E1] rounded-md text-[#0F172A] font-semibold focus:ring-2 focus:ring-[#064E3B] cursor-pointer`}
+            className={`${isRTL ? 'pr-3 pl-8 text-right' : 'pl-3 pr-8'} py-2 text-xs bg-white border border-[#BFC9BE] rounded-md text-[#111C2D] font-semibold focus:ring-2 focus:ring-[#00512C] cursor-pointer`}
           >
             <option value="ALL">{isRTL ? 'تمام 41 اضلاع' : 'All 41 Punjab Districts'}</option>
             {districtsList.map((d) => (
@@ -755,11 +755,11 @@ export const HousesManagement = () => {
       </div>
 
       {/* Houses Table */}
-      <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div className="bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
         <div className="overflow-x-auto w-full min-w-0">
           <table className="w-full table-auto border-collapse text-xs min-w-[900px]">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
+              <tr className="border-b border-[#E8EEFF] bg-[#00512C] text-white text-[11px] font-semibold uppercase tracking-wider">
                 <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر و قسم' : 'House ID & Type'}</th>
                 <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کی تفصیل' : 'Owner Info'}</th>
                 <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن و ضلع' : 'Location'}</th>
@@ -770,39 +770,39 @@ export const HousesManagement = () => {
                 <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#E8EEFF]">
               {paginatedHouses.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-[#64748B]">
+                  <td colSpan={8} className="py-10 text-center text-[#6F7A70]">
                     {isRTL ? 'ڈیٹا بیس میں ابھی کوئی مکان رجسٹرڈ نہیں۔' : 'No houses found matching filters.'}
                   </td>
                 </tr>
               ) : (
                 paginatedHouses.map((h) => (
-                  <tr key={h.id} className={`h-[44px] hover:bg-[#ECFDF5] transition align-middle ${highlightId === h.id ? 'bg-[#ECFDF5] ring-2 ring-[#064E3B]' : ''}`}>
+                  <tr key={h.id} className={`h-[44px] hover:bg-[#F0F3FF] transition align-middle ${highlightId === h.id ? 'bg-[#F0F3FF] ring-2 ring-[#00512C]' : ''}`}>
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="font-mono font-bold text-[#064E3B] ltr-isolate">{h.id}</div>
-                      <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]">
+                      <div className="font-mono font-bold text-[#00512C] ltr-isolate">{h.id}</div>
+                      <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F0F3FF] text-[#3F4941] border border-[#E8EEFF]">
                         {translateProjectType(h.projectTypeLabel)}
                       </span>
                     </td>
 
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="font-semibold text-[#0F172A]">{h.ownerName}</div>
-                      <div className="text-[11px] text-[#475569] font-mono tabular-nums ltr-isolate">{h.ownerCnic}</div>
-                      <div className="text-[10.5px] text-[#64748B] font-mono tabular-nums ltr-isolate">{h.ownerPhone}</div>
+                      <div className="font-semibold text-[#111C2D]">{h.ownerName}</div>
+                      <div className="text-[11px] text-[#3F4941] font-mono tabular-nums ltr-isolate">{h.ownerCnic}</div>
+                      <div className="text-[10.5px] text-[#6F7A70] font-mono tabular-nums ltr-isolate">{h.ownerPhone}</div>
                     </td>
 
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="font-semibold text-[#0F172A]">{h.district}</div>
-                      <div className="text-[11px] text-[#64748B] truncate max-w-[155px]" title={`${h.division} • ${h.tehsil}`}>{h.division} • {h.tehsil}</div>
+                      <div className="font-semibold text-[#111C2D]">{h.district}</div>
+                      <div className="text-[11px] text-[#6F7A70] truncate max-w-[155px]" title={`${h.division} • ${h.tehsil}`}>{h.division} • {h.tehsil}</div>
                     </td>
 
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       {h.engineerName !== 'Unassigned' ? (
                         <div className="flex items-center gap-1.5">
-                          <HardHat className="h-3.5 w-3.5 text-[#064E3B] shrink-0" />
-                          <span className="font-semibold text-[#0F172A]">{h.engineerName}</span>
+                          <HardHat className="h-3.5 w-3.5 text-[#00512C] shrink-0" />
+                          <span className="font-semibold text-[#111C2D]">{h.engineerName}</span>
                         </div>
                       ) : (
                         <button
@@ -810,7 +810,7 @@ export const HousesManagement = () => {
                             setAssignEngineerModalHouse(h);
                             setSelectedEngineerId(engineers[0]?.id || '');
                           }}
-                          className="px-2 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D] text-[10.5px] font-semibold hover:bg-amber-200 cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-[#FFDCBD] text-[#895000] border border-[#FCD34D] text-[10.5px] font-semibold hover:bg-amber-200 cursor-pointer"
                         >
                           {isRTL ? '+ انجینئر تفویض کریں' : '+ Assign Engineer'}
                         </button>
@@ -818,14 +818,14 @@ export const HousesManagement = () => {
                     </td>
 
                     <td className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#0F172A] mb-1">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#111C2D] mb-1">
                         <span className="truncate max-w-[95px]">{translatePhase(h.phase)}</span>
                         <span className="font-mono ltr-isolate">{h.progressPct}%</span>
                       </div>
-                      <div className="h-1.5 w-full bg-[#E2E8F0] rounded-full overflow-hidden">
+                      <div className="h-1.5 w-full bg-[#E8EEFF] rounded-full overflow-hidden">
                         <div
                           style={{ width: `${h.progressPct}%` }}
-                          className={`h-full rounded-full ${h.progressPct === 100 ? 'bg-[#15803D]' : h.progressPct > 50 ? 'bg-[#1D4ED8]' : 'bg-[#B45309]'}`}
+                          className={`h-full rounded-full ${h.progressPct === 100 ? 'bg-[#0F6B3E]' : h.progressPct > 50 ? 'bg-[#2563EB]' : 'bg-[#895000]'}`}
                         />
                       </div>
                     </td>
@@ -842,16 +842,16 @@ export const HousesManagement = () => {
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                           h.status === 'Completed'
-                            ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]'
+                            ? 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]'
                             : h.status === 'Under Construction'
-                            ? 'bg-[#DBEAFE] text-[#1E40AF] border-[#93C5FD]'
+                            ? 'bg-[#D7E3F9] text-[#535F71] border-[#D7E3F9]'
                             : h.status === 'Re-Visit' || h.reInspectionRequired
-                            ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
+                            ? 'bg-[#FFDCBD] text-[#895000] border-[#FCD34D]'
                             : h.status === 'Approved'
-                            ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]'
+                            ? 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]'
                             : h.status === 'Rejected'
-                            ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
-                            : 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1]'
+                            ? 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35'
+                            : 'bg-[#F0F3FF] text-[#3F4941] border-[#BFC9BE]'
                         }`}
                       >
                         {translateHouseStatus(h.status)}
@@ -862,7 +862,7 @@ export const HousesManagement = () => {
                       <div className={`flex items-center ${isRTL ? 'justify-start' : 'justify-end'} gap-1.5`}>
                         <button
                           onClick={() => setSelectedHouse(h)}
-                          className="p-1.5 rounded-md bg-white border border-[#CBD5E1] text-[#334155] hover:text-[#064E3B] hover:border-[#064E3B] hover:bg-[#ECFDF5] transition cursor-pointer"
+                          className="p-1.5 rounded-md bg-white border border-[#BFC9BE] text-[#3F4941] hover:text-[#00512C] hover:border-[#00512C] hover:bg-[#F0F3FF] transition cursor-pointer"
                           title="View 360° House Details"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -872,14 +872,14 @@ export const HousesManagement = () => {
                           <>
                             <button
                               onClick={() => approveHouse(h.id)}
-                              className="p-1.5 rounded-md bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0] hover:bg-emerald-200 transition cursor-pointer"
+                              className="p-1.5 rounded-md bg-[#A1F5BB] text-[#00512C] border border-[#95E9B0] hover:bg-emerald-200 transition cursor-pointer"
                               title="Approve Application"
                             >
                               <Check className="h-3.5 w-3.5" />
                             </button>
                             <button
                               onClick={() => setRejectModalHouse(h)}
-                              className="p-1.5 rounded-md bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] hover:bg-red-200 transition cursor-pointer"
+                              className="p-1.5 rounded-md bg-[#FFDAD6] text-[#BA1A1A] border border-[#BA1A1A]/35 hover:bg-red-200 transition cursor-pointer"
                               title="Reject Application"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -892,7 +892,7 @@ export const HousesManagement = () => {
                             setAssignEngineerModalHouse(h);
                             setSelectedEngineerId(h.engineerId || engineers[0]?.id || '');
                           }}
-                          className="p-1.5 rounded-md bg-white border border-[#CBD5E1] text-[#334155] hover:text-[#1D4ED8] hover:bg-[#DBEAFE]/50 transition cursor-pointer"
+                          className="p-1.5 rounded-md bg-white border border-[#BFC9BE] text-[#3F4941] hover:text-[#2563EB] hover:bg-[#D7E3F9]/50 transition cursor-pointer"
                           title="Assign Engineer"
                         >
                           <UserCheck className="h-3.5 w-3.5" />
@@ -906,7 +906,7 @@ export const HousesManagement = () => {
                               engineerId: h.engineerId || engineers[0]?.id || '',
                             });
                           }}
-                          className="p-1.5 rounded-md bg-white border border-[#CBD5E1] text-[#334155] hover:text-[#064E3B] hover:bg-[#ECFDF5] transition cursor-pointer"
+                          className="p-1.5 rounded-md bg-white border border-[#BFC9BE] text-[#3F4941] hover:text-[#00512C] hover:bg-[#F0F3FF] transition cursor-pointer"
                           title="Schedule Visit"
                         >
                           <Calendar className="h-3.5 w-3.5" />
@@ -923,7 +923,7 @@ export const HousesManagement = () => {
                                 reason: h.revisitReason || 'Re-inspection verification',
                               });
                             }}
-                            className="px-2 py-1 rounded-md bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D] hover:bg-amber-200 text-[10.5px] font-semibold cursor-pointer flex items-center gap-1"
+                            className="px-2 py-1 rounded-md bg-[#FFDCBD] text-[#895000] border border-[#FCD34D] hover:bg-amber-200 text-[10.5px] font-semibold cursor-pointer flex items-center gap-1"
                             title="Schedule Re-Visit"
                           >
                             <RotateCcw className="h-3 w-3" />
@@ -950,10 +950,10 @@ export const HousesManagement = () => {
       {/* MODAL: 360° HOUSE DETAILS */}
       {selectedHouse && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#BFC9BE] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E] shrink-0">
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-md bg-[#047857] border border-white/20 text-white flex items-center justify-center shrink-0">
+                <div className="h-9 w-9 rounded-md bg-[#0F6B3E] border border-white/20 text-white flex items-center justify-center shrink-0">
                   <Home className="h-4.5 w-4.5" />
                 </div>
                 <div>
@@ -962,14 +962,14 @@ export const HousesManagement = () => {
                     <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white/15 text-white border border-white/20">
                       {selectedHouse.status}
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#DBEAFE] text-[#1E40AF]">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#D7E3F9] text-[#535F71]">
                       {selectedHouse.projectTypeLabel}
                     </span>
                   </div>
-                  <p className="text-[11px] text-emerald-100">{selectedHouse.address}</p>
+                  <p className="text-[11px] text-[#95E9B0]">{selectedHouse.address}</p>
                 </div>
               </div>
-              <button onClick={() => setSelectedHouse(null)} className="p-1.5 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer">
+              <button onClick={() => setSelectedHouse(null)} className="p-1.5 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -991,10 +991,10 @@ export const HousesManagement = () => {
                 <div className="font-black text-slate-900 mt-0.5">Single Storey</div>
                 <div className="text-[10px] text-slate-500">Max 800 sq.ft (ACAG)</div>
               </div>
-              <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                <span className="text-[10px] text-[#64748B] font-bold uppercase">Assigned Engineer</span>
-                <div className="font-bold text-[#0F172A] mt-0.5 truncate">{selectedHouse.engineerName}</div>
-                <div className="text-[10px] text-[#064E3B] font-semibold">Field Officer</div>
+              <div className="p-3 bg-[#F0F3FF] rounded-lg border border-[#E8EEFF]">
+                <span className="text-[10px] text-[#6F7A70] font-bold uppercase">Assigned Engineer</span>
+                <div className="font-bold text-[#111C2D] mt-0.5 truncate">{selectedHouse.engineerName}</div>
+                <div className="text-[10px] text-[#00512C] font-semibold">Field Officer</div>
               </div>
             </div>
 
@@ -1019,8 +1019,8 @@ export const HousesManagement = () => {
                     <span className="font-bold">{selectedHouse.division} / {selectedHouse.district}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#64748B]">GPS Coordinates:</span>
-                    <span className="font-mono font-bold text-[#064E3B]">{selectedHouse.lat}, {selectedHouse.lng}</span>
+                    <span className="text-[#6F7A70]">GPS Coordinates:</span>
+                    <span className="font-mono font-bold text-[#00512C]">{selectedHouse.lat}, {selectedHouse.lng}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Plans / Env / Quality:</span>
@@ -1073,7 +1073,7 @@ export const HousesManagement = () => {
                     await approveHouse(selectedHouse.id);
                     setSelectedHouse(null);
                   }}
-                  className="px-4 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-bold cursor-pointer"
                 >
                   {isRTL ? 'منظور کریں' : 'Approve Application'}
                 </button>
@@ -1087,21 +1087,21 @@ export const HousesManagement = () => {
       {/* MODAL: ADD HOUSE (STRICTLY ADMIN REGISTRATION FIELDS ONLY) */}
       {isAddHouseModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-3xl w-full border border-[#CBD5E1] shadow-xl overflow-hidden flex flex-col max-h-[92vh]">
-            <div className="px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] flex items-start justify-between gap-4 shrink-0">
+          <div className="bg-white rounded-xl max-w-3xl w-full border border-[#BFC9BE] shadow-xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E] flex items-start justify-between gap-4 shrink-0">
               <BilingualTitle
                 en="Register New ACAG House"
                 ur="نیا گھر رجسٹر کریں"
                 enClassName="text-base font-bold text-white"
-                urClassName="text-sm font-semibold text-emerald-100"
+                urClassName="text-sm font-semibold text-[#95E9B0]"
                 subtitle="Admin registration only — Plot planning (single-storey, max 800 sq.ft) & milestone progress are captured in the Field Mobile App"
               />
-              <button onClick={() => setIsAddHouseModalOpen(false)} className="p-1.5 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer shrink-0">
+              <button onClick={() => setIsAddHouseModalOpen(false)} className="p-1.5 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer shrink-0">
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 bg-[#F8FAFC] border-b border-[#CBD5E1] text-xs font-semibold shrink-0">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 bg-[#F0F3FF] border-b border-[#BFC9BE] text-xs font-semibold shrink-0">
               {[
                 { id: 'BASIC', en: '1. Owner & Address *', ur: 'مالک اور پتہ', icon: Users, done: step1Saved },
                 { id: 'LOCATION', en: '2. Project Type & GPS *', ur: 'قسم اور لوکیشن', icon: MapPin, done: step2Saved },
@@ -1116,17 +1116,17 @@ export const HousesManagement = () => {
                     onClick={() => handleSwitchAddHouseTab(tab.id)}
                     className={`px-3 py-2 rounded-md transition flex items-center justify-between gap-2 cursor-pointer ${
                       active
-                        ? 'bg-[#064E3B] text-white'
+                        ? 'bg-[#00512C] text-white'
                         : tab.done
-                        ? 'bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0]'
-                        : 'text-[#475569] bg-white border border-[#E2E8F0] hover:bg-[#F1F5F9]'
+                        ? 'bg-[#A1F5BB] text-[#00512C] border border-[#95E9B0]'
+                        : 'text-[#3F4941] bg-white border border-[#E8EEFF] hover:bg-[#FBF9F8]'
                     }`}
                   >
                     <span className="flex items-center gap-1.5 truncate">
                       <Icon className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{tab.en}</span>
                     </span>
-                    <span dir="rtl" className={`text-[11px] font-semibold shrink-0 ${active ? 'text-emerald-100' : 'text-[#64748B]'}`}>
+                    <span dir="rtl" className={`text-[11px] font-semibold shrink-0 ${active ? 'text-[#95E9B0]' : 'text-[#6F7A70]'}`}>
                       {tab.ur}
                     </span>
                   </button>
@@ -1155,7 +1155,7 @@ export const HousesManagement = () => {
                           setAddHouseForm({ ...addHouseForm, ownerName: e.target.value });
                           if (formErrors.ownerName) setFormErrors((prev) => ({ ...prev, ownerName: '' }));
                         }}
-                        className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.ownerName ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.ownerName ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                       />
                     </div>
                     <div>
@@ -1166,7 +1166,7 @@ export const HousesManagement = () => {
                         onChange={(e) => handleCnicChange(e.target.value)}
                         placeholder="35202-1234567-1"
                         maxLength={15}
-                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.ownerCnic ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.ownerCnic ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                       />
                     </div>
                     <div>
@@ -1180,7 +1180,7 @@ export const HousesManagement = () => {
                         }}
                         maxLength={13}
                         placeholder="+923001234567"
-                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.ownerPhone ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.ownerPhone ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                       />
                     </div>
                     <div>
@@ -1193,19 +1193,19 @@ export const HousesManagement = () => {
                           setAddHouseForm({ ...addHouseForm, ownerEmail: e.target.value });
                           if (formErrors.ownerEmail) setFormErrors((prev) => ({ ...prev, ownerEmail: '' }));
                         }}
-                        className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${
+                        className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${
                           formErrors.ownerEmail || (ownerEmailStatus.checked && !ownerEmailStatus.available)
-                            ? 'border-[#B91C1C] bg-[#FEE2E2]/40'
+                            ? 'border-[#BA1A1A] bg-[#FFDAD6]/40'
                             : ownerEmailStatus.checked && ownerEmailStatus.available
-                            ? 'border-[#15803D] bg-white'
-                            : 'bg-white border-[#CBD5E1]'
+                            ? 'border-[#0F6B3E] bg-white'
+                            : 'bg-white border-[#BFC9BE]'
                         }`}
                       />
                       {ownerEmailStatus.checking && (
-                        <p className="mt-1 text-[10.5px] text-[#64748B]">Checking availability...</p>
+                        <p className="mt-1 text-[10.5px] text-[#6F7A70]">Checking availability...</p>
                       )}
                       {!ownerEmailStatus.checking && ownerEmailStatus.checked && (
-                        <p className={`mt-1 text-[10.5px] font-semibold ${ownerEmailStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                        <p className={`mt-1 text-[10.5px] font-semibold ${ownerEmailStatus.available ? 'text-[#0F6B3E]' : 'text-[#BA1A1A]'}`}>
                           {ownerEmailStatus.message}
                         </p>
                       )}
@@ -1213,7 +1213,7 @@ export const HousesManagement = () => {
                     <div>
                       <BilingualLabel en="Account Password" ur="پاس ورڈ" required />
                       <div className="relative">
-                        <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
+                        <Lock className="h-3.5 w-3.5 text-[#6F7A70] absolute left-3 top-2.5 pointer-events-none" />
                         <input
                           type={showOwnerPassword ? 'text' : 'password'}
                           placeholder="Enter password"
@@ -1222,33 +1222,33 @@ export const HousesManagement = () => {
                             setAddHouseForm({ ...addHouseForm, password: e.target.value });
                             if (formErrors.password) setFormErrors((prev) => ({ ...prev, password: '' }));
                           }}
-                          className={`w-full pl-8 pr-9 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${
-                            formErrors.password ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'
+                          className={`w-full pl-8 pr-9 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${
+                            formErrors.password ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'
                           }`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowOwnerPassword((prev) => !prev)}
                           aria-label={showOwnerPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-2.5 top-2 text-[#64748B] hover:text-[#064E3B] cursor-pointer"
+                          className="absolute right-2.5 top-2 text-[#6F7A70] hover:text-[#00512C] cursor-pointer"
                         >
                           {showOwnerPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                         </button>
                       </div>
                       <div className="mt-1 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                        <span className={(addHouseForm.password || '').length >= 8 ? 'text-[#15803D]' : 'text-[#64748B]'}>8+ chars</span>
-                        <span className="text-[#CBD5E1]">•</span>
-                        <span className={/[A-Z]/.test(addHouseForm.password || '') ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Capital</span>
-                        <span className="text-[#CBD5E1]">•</span>
-                        <span className={/\d/.test(addHouseForm.password || '') ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Digit</span>
-                        <span className="text-[#CBD5E1]">•</span>
-                        <span className={/[^A-Za-z0-9]/.test(addHouseForm.password || '') ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Special</span>
+                        <span className={(addHouseForm.password || '').length >= 8 ? 'text-[#0F6B3E]' : 'text-[#6F7A70]'}>8+ chars</span>
+                        <span className="text-[#BFC9BE]">•</span>
+                        <span className={/[A-Z]/.test(addHouseForm.password || '') ? 'text-[#0F6B3E]' : 'text-[#6F7A70]'}>1 Capital</span>
+                        <span className="text-[#BFC9BE]">•</span>
+                        <span className={/\d/.test(addHouseForm.password || '') ? 'text-[#0F6B3E]' : 'text-[#6F7A70]'}>1 Digit</span>
+                        <span className="text-[#BFC9BE]">•</span>
+                        <span className={/[^A-Za-z0-9]/.test(addHouseForm.password || '') ? 'text-[#0F6B3E]' : 'text-[#6F7A70]'}>1 Special</span>
                       </div>
                     </div>
                     <div>
                       <BilingualLabel en="Confirm Password" ur="تصدیق پاس ورڈ" required />
                       <div className="relative">
-                        <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
+                        <Lock className="h-3.5 w-3.5 text-[#6F7A70] absolute left-3 top-2.5 pointer-events-none" />
                         <input
                           type={showOwnerConfirmPassword ? 'text' : 'password'}
                           placeholder="Confirm password"
@@ -1257,27 +1257,27 @@ export const HousesManagement = () => {
                             setAddHouseForm({ ...addHouseForm, confirmPassword: e.target.value });
                             if (formErrors.confirmPassword) setFormErrors((prev) => ({ ...prev, confirmPassword: '' }));
                           }}
-                          className={`w-full pl-8 pr-9 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${
+                          className={`w-full pl-8 pr-9 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${
                             formErrors.confirmPassword
-                              ? 'border-[#B91C1C] bg-[#FEE2E2]/40'
+                              ? 'border-[#BA1A1A] bg-[#FFDAD6]/40'
                               : addHouseForm.confirmPassword
                               ? addHouseForm.confirmPassword === addHouseForm.password
-                                ? 'border-[#15803D] bg-white'
-                                : 'border-[#B91C1C] bg-white'
-                              : 'bg-white border-[#CBD5E1]'
+                                ? 'border-[#0F6B3E] bg-white'
+                                : 'border-[#BA1A1A] bg-white'
+                              : 'bg-white border-[#BFC9BE]'
                           }`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowOwnerConfirmPassword((prev) => !prev)}
                           aria-label={showOwnerConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                          className="absolute right-2.5 top-2 text-[#64748B] hover:text-[#064E3B] cursor-pointer"
+                          className="absolute right-2.5 top-2 text-[#6F7A70] hover:text-[#00512C] cursor-pointer"
                         >
                           {showOwnerConfirmPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                         </button>
                       </div>
                       {addHouseForm.confirmPassword && (
-                        <p className={`mt-1 text-[10px] font-semibold ${addHouseForm.confirmPassword === addHouseForm.password ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                        <p className={`mt-1 text-[10px] font-semibold ${addHouseForm.confirmPassword === addHouseForm.password ? 'text-[#0F6B3E]' : 'text-[#BA1A1A]'}`}>
                           {addHouseForm.confirmPassword === addHouseForm.password ? 'Passwords match.' : 'Passwords do not match.'}
                         </p>
                       )}
@@ -1287,7 +1287,7 @@ export const HousesManagement = () => {
                       <select
                         value={addHouseForm.division}
                         onChange={(e) => handleDivisionChange(e.target.value)}
-                        className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.division ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.division ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                       >
                         {PUNJAB_DIVISIONS.map((div) => <option key={div} value={div}>{div}</option>)}
                       </select>
@@ -1297,7 +1297,7 @@ export const HousesManagement = () => {
                       <select
                         value={addHouseForm.district}
                         onChange={(e) => handleDistrictChange(e.target.value)}
-                        className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.district ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.district ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                       >
                         {(DIVISION_DISTRICTS[addHouseForm.division] || ALL_PUNJAB_DISTRICTS).map((dist) => (
                           <option key={dist} value={dist}>{dist}</option>
@@ -1310,7 +1310,7 @@ export const HousesManagement = () => {
                         type="text"
                         value={addHouseForm.tehsil}
                         onChange={(e) => setAddHouseForm({ ...addHouseForm, tehsil: e.target.value })}
-                        className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                        className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                       />
                     </div>
                     <div>
@@ -1319,7 +1319,7 @@ export const HousesManagement = () => {
                         type="text"
                         value={addHouseForm.unionCouncil}
                         onChange={(e) => setAddHouseForm({ ...addHouseForm, unionCouncil: e.target.value })}
-                        className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                        className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                       />
                     </div>
                   </div>
@@ -1333,7 +1333,7 @@ export const HousesManagement = () => {
                         if (formErrors.address) setFormErrors((prev) => ({ ...prev, address: '' }));
                       }}
                       rows={2}
-                      className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.address ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                      className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.address ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                     />
                   </div>
                 </div>
@@ -1349,7 +1349,7 @@ export const HousesManagement = () => {
                         setAddHouseForm({ ...addHouseForm, projectType: e.target.value });
                         if (formErrors.projectType) setFormErrors((prev) => ({ ...prev, projectType: '' }));
                       }}
-                      className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.projectType ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                      className={`w-full px-3 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.projectType ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                     >
                       <option value="">{isRTL ? 'منصوبے کی قسم منتخب کریں' : '-- Select Project Type --'}</option>
                       {PROJECT_TYPES.map((pt) => (
@@ -1360,7 +1360,7 @@ export const HousesManagement = () => {
                     </select>
                   </div>
 
-                  <div className="p-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg text-[#064E3B] font-semibold text-[11px]">
+                  <div className="p-3 bg-[#F0F3FF] border border-[#95E9B0] rounded-lg text-[#00512C] font-semibold text-[11px]">
                     ACAG Program Policy: Strictly Single-Storey construction up to 800 sq.ft max covered area. House plan dimensions are recorded on the Field Engineer Mobile App.
                   </div>
 
@@ -1371,7 +1371,7 @@ export const HousesManagement = () => {
                         type="button"
                         onClick={handleDetectGps}
                         disabled={detectingGps}
-                        className="px-3 py-1.5 rounded-lg bg-[#ECFDF5] hover:bg-[#DCFCE7] text-[#064E3B] border border-[#A7F3D0] font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        className="px-3 py-1.5 rounded-lg bg-[#F0F3FF] hover:bg-[#A1F5BB] text-[#00512C] border border-[#95E9B0] font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         <Compass className={`h-3.5 w-3.5 ${detectingGps ? 'animate-spin' : ''}`} />
                         <span>
@@ -1387,8 +1387,8 @@ export const HousesManagement = () => {
                     <div
                       className={`p-3 rounded-lg border text-[11px] font-semibold ${
                         gpsNotice.type === 'success'
-                          ? 'bg-[#DCFCE7] border-[#A7F3D0] text-[#166534]'
-                          : 'bg-[#DBEAFE] border-[#93C5FD] text-[#1E40AF]'
+                          ? 'bg-[#A1F5BB] border-[#95E9B0] text-[#00512C]'
+                          : 'bg-[#D7E3F9] border-[#D7E3F9] text-[#535F71]'
                       }`}
                     >
                       {gpsNotice.text}
@@ -1409,7 +1409,7 @@ export const HousesManagement = () => {
                           setAddHouseForm({ ...addHouseForm, lat: e.target.value });
                           if (formErrors.lat) setFormErrors((prev) => ({ ...prev, lat: '' }));
                         }}
-                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.lat ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.lat ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                       />
                     </div>
                     <div>
@@ -1425,7 +1425,7 @@ export const HousesManagement = () => {
                           setAddHouseForm({ ...addHouseForm, lng: e.target.value });
                           if (formErrors.lng) setFormErrors((prev) => ({ ...prev, lng: '' }));
                         }}
-                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] ${formErrors.lng ? 'border-[#B91C1C] bg-[#FEE2E2]/40' : 'bg-white border-[#CBD5E1]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.lng ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                       />
                     </div>
                   </div>
@@ -1434,19 +1434,19 @@ export const HousesManagement = () => {
 
               {addHouseTab === 'ENGINEER' && (
                 <div className="space-y-4">
-                  <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] text-[#0F172A] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="p-3.5 rounded-lg bg-[#F0F3FF] border border-[#95E9B0] text-[11px] text-[#111C2D] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <span className="font-bold text-[#064E3B]">{isRTL ? 'مالک:' : 'Owner:'}</span> {addHouseForm.ownerName} ({addHouseForm.ownerCnic})
+                      <span className="font-bold text-[#00512C]">{isRTL ? 'مالک:' : 'Owner:'}</span> {addHouseForm.ownerName} ({addHouseForm.ownerCnic})
                     </div>
                     <div>
-                      <span className="font-bold text-[#064E3B]">{isRTL ? 'مقام:' : 'Location:'}</span> {addHouseForm.district}, {addHouseForm.division}
+                      <span className="font-bold text-[#00512C]">{isRTL ? 'مقام:' : 'Location:'}</span> {addHouseForm.district}, {addHouseForm.division}
                     </div>
                     <div>
-                      <span className="font-bold text-[#064E3B]">{isRTL ? 'قسم:' : 'Project Type:'}</span>{' '}
+                      <span className="font-bold text-[#00512C]">{isRTL ? 'قسم:' : 'Project Type:'}</span>{' '}
                       {PROJECT_TYPES.find((p) => p.value === addHouseForm.projectType)?.label || addHouseForm.projectType}
                     </div>
                     <div className="ltr-isolate">
-                      <span className="font-bold text-[#064E3B]">GPS:</span> {addHouseForm.lat}, {addHouseForm.lng}
+                      <span className="font-bold text-[#00512C]">GPS:</span> {addHouseForm.lat}, {addHouseForm.lng}
                     </div>
                   </div>
 
@@ -1455,7 +1455,7 @@ export const HousesManagement = () => {
                     <select
                       value={addHouseForm.engineerId}
                       onChange={(e) => setAddHouseForm({ ...addHouseForm, engineerId: e.target.value })}
-                      className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                      className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                     >
                       <option value="">{isRTL ? 'تفویض نہیں — بعد میں تفویض کریں' : 'Unassigned — Assign Later'}</option>
                       {engineers.map((eng) => (
@@ -1471,13 +1471,13 @@ export const HousesManagement = () => {
                       value={addHouseForm.remarks}
                       onChange={(e) => setAddHouseForm({ ...addHouseForm, remarks: e.target.value })}
                       rows={3}
-                      className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                      className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                     />
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-4 border-t border-[#E2E8F0] flex-wrap gap-2">
+              <div className="flex items-center justify-between pt-4 border-t border-[#E8EEFF] flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   {addHouseTab !== 'BASIC' && (
                     <button
@@ -1486,7 +1486,7 @@ export const HousesManagement = () => {
                         setFormErrors({});
                         setAddHouseTab(addHouseTab === 'ENGINEER' ? 'LOCATION' : 'BASIC');
                       }}
-                      className="px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] font-bold cursor-pointer hover:bg-[#F8FAFC]"
+                      className="px-3.5 py-2 rounded-lg border border-[#BFC9BE] bg-white text-[#3F4941] font-bold cursor-pointer hover:bg-[#F0F3FF]"
                     >
                       {isRTL ? 'واپس' : 'Back'}
                     </button>
@@ -1497,7 +1497,7 @@ export const HousesManagement = () => {
                   <button
                     type="button"
                     onClick={() => setIsAddHouseModalOpen(false)}
-                    className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] font-bold cursor-pointer hover:bg-[#F8FAFC]"
+                    className="px-4 py-2 rounded-lg border border-[#BFC9BE] bg-white text-[#3F4941] font-bold cursor-pointer hover:bg-[#F0F3FF]"
                   >
                     {isRTL ? 'منسوخ کریں' : 'Cancel'}
                   </button>
@@ -1506,7 +1506,7 @@ export const HousesManagement = () => {
                     <button
                       type="button"
                       onClick={handleSaveStep1AndNext}
-                      className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
+                      className="px-5 py-2 rounded-lg bg-[#00512C] hover:bg-[#0F6B3E] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
                     >
                       <CheckCircle className="h-4 w-4" />
                       <span>{isRTL ? 'محفوظ کریں اور اگلا ←' : 'Save & Next →'}</span>
@@ -1517,7 +1517,7 @@ export const HousesManagement = () => {
                     <button
                       type="button"
                       onClick={handleSaveStep2AndNext}
-                      className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
+                      className="px-5 py-2 rounded-lg bg-[#00512C] hover:bg-[#0F6B3E] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
                     >
                       <CheckCircle className="h-4 w-4" />
                       <span>{isRTL ? 'محفوظ کریں اور اگلا ←' : 'Save & Next →'}</span>
@@ -1528,7 +1528,7 @@ export const HousesManagement = () => {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
+                      className="px-5 py-2 rounded-lg bg-[#00512C] hover:bg-[#0F6B3E] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5 disabled:opacity-60"
                     >
                       <CheckCircle className="h-4 w-4" />
                       <span>{isSubmitting ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...') : (isRTL ? 'مکان محفوظ کریں' : 'Save House')}</span>
@@ -1544,13 +1544,13 @@ export const HousesManagement = () => {
       {/* MODAL: BULK CSV/EXCEL IMPORT (CLEAN TEMPLATE & VALIDATION) */}
       {isUploadExcelModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-white w-full max-w-4xl rounded-xl shadow-xl border border-[#CBD5E1] overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-5 py-3.5 bg-[#064E3B] border-b border-[#047857] text-white flex items-center justify-between gap-3">
+          <div className="bg-white w-full max-w-4xl rounded-xl shadow-xl border border-[#BFC9BE] overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-5 py-3.5 bg-[#00512C] border-b border-[#0F6B3E] text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <FileSpreadsheet className="h-5 w-5 text-emerald-200 shrink-0" />
                 <div>
                   <h2 className="text-sm font-bold text-white">Bulk House Upload (CSV / Excel)</h2>
-                  <p className="text-[11px] text-emerald-100">
+                  <p className="text-[11px] text-[#95E9B0]">
                     Template columns only — any extra columns in uploaded Excel/CSV files are set to null and ignored.
                   </p>
                 </div>
@@ -1559,7 +1559,7 @@ export const HousesManagement = () => {
                 <button
                   type="button"
                   onClick={handleDownloadTemplate}
-                  className="px-3 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-md bg-white hover:bg-[#F0F3FF] text-[#00512C] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <FileDown className="h-3.5 w-3.5" />
                   <span>Download Template</span>
@@ -1571,32 +1571,32 @@ export const HousesManagement = () => {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
-              <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] space-y-2">
-                <div className="text-[11px] font-bold text-[#475569] uppercase tracking-wider">
+              <div className="p-3.5 rounded-lg bg-[#F0F3FF] border border-[#BFC9BE] space-y-2">
+                <div className="text-[11px] font-bold text-[#3F4941] uppercase tracking-wider">
                   Download Template Columns (Allowed Import Columns)
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {BULK_TEMPLATE_COLUMNS.map((col) => (
                     <span
                       key={col}
-                      className="px-2.5 py-1 rounded-md bg-white border border-[#CBD5E1] text-[11px] font-bold text-[#0F172A]"
+                      className="px-2.5 py-1 rounded-md bg-white border border-[#BFC9BE] text-[11px] font-bold text-[#111C2D]"
                     >
                       {col}
                     </span>
                   ))}
                 </div>
-                <p className="text-[11px] text-[#64748B]">
-                  Any columns outside these 8 headers in an uploaded CSV/Excel file will automatically be set to <code className="font-mono font-bold text-[#0F172A]">null</code> and skipped while valid rows are imported.
+                <p className="text-[11px] text-[#6F7A70]">
+                  Any columns outside these 8 headers in an uploaded CSV/Excel file will automatically be set to <code className="font-mono font-bold text-[#111C2D]">null</code> and skipped while valid rows are imported.
                 </p>
               </div>
 
               {importSummary ? (
                 <div className="space-y-3">
-                  <div className="p-4 rounded-lg bg-[#DCFCE7] border border-[#A7F3D0] text-[#166534] font-bold text-xs">
+                  <div className="p-4 rounded-lg bg-[#A1F5BB] border border-[#95E9B0] text-[#00512C] font-bold text-xs">
                     Import Complete: {importSummary.successful_count || 0} created, {importSummary.duplicate_count || 0} duplicates, {importSummary.failed_count || 0} failed.
                   </div>
                   {importSummary.ignored_columns?.length > 0 && (
-                    <div className="p-3.5 rounded-lg bg-[#FEF3C7] border border-amber-300 text-[#92400E] text-xs font-semibold">
+                    <div className="p-3.5 rounded-lg bg-[#FFDCBD] border border-amber-300 text-[#895000] text-xs font-semibold">
                       Extra columns set to null (ignored): {importSummary.ignored_columns.join(', ')}
                     </div>
                   )}
@@ -1605,26 +1605,26 @@ export const HousesManagement = () => {
                 <>
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-[#CBD5E1] hover:border-[#064E3B] rounded-xl p-8 text-center cursor-pointer bg-[#F8FAFC] hover:bg-[#ECFDF5] transition"
+                    className="border-2 border-dashed border-[#BFC9BE] hover:border-[#00512C] rounded-xl p-8 text-center cursor-pointer bg-[#F0F3FF] hover:bg-[#F0F3FF] transition"
                   >
-                    <Upload className="h-8 w-8 text-[#064E3B] mx-auto mb-2" />
-                    <p className="text-xs font-bold text-[#0F172A]">
+                    <Upload className="h-8 w-8 text-[#00512C] mx-auto mb-2" />
+                    <p className="text-xs font-bold text-[#111C2D]">
                       {isParsingFile ? 'Parsing file...' : selectedFile ? selectedFile.name : 'Click to select .csv or .xlsx file'}
                     </p>
                     <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" onChange={handleFileChange} className="hidden" />
                   </div>
 
                   {ignoredColumns.length > 0 && (
-                    <div className="p-3.5 rounded-lg bg-[#FEF3C7] border border-amber-300 text-[#92400E] text-xs font-bold">
+                    <div className="p-3.5 rounded-lg bg-[#FFDCBD] border border-amber-300 text-[#895000] text-xs font-bold">
                       Extra columns outside template (set to null & ignored): {ignoredColumns.join(', ')}
                     </div>
                   )}
 
                   {parsedRows.length > 0 && (
-                    <div className="border border-[#CBD5E1] rounded-lg overflow-x-auto">
+                    <div className="border border-[#BFC9BE] rounded-lg overflow-x-auto">
                       <table className="w-full text-xs min-w-[920px]">
                         <thead>
-                          <tr className="bg-[#064E3B] text-white font-bold uppercase text-[11px] tracking-wider">
+                          <tr className="bg-[#00512C] text-white font-bold uppercase text-[11px] tracking-wider">
                             <th className="p-2.5 text-left">Check</th>
                             <th className="p-2.5 text-left">House ID & Type</th>
                             <th className="p-2.5 text-left">Owner Info</th>
@@ -1636,26 +1636,26 @@ export const HousesManagement = () => {
                             <th className="p-2.5 text-left">Actions</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E2E8F0]">
+                        <tbody className="divide-y divide-[#E8EEFF]">
                           {parsedRows.slice(0, 25).map((row) => (
-                            <tr key={row.rowIndex} className="hover:bg-[#ECFDF5]">
+                            <tr key={row.rowIndex} className="hover:bg-[#F0F3FF]">
                               <td className="p-2.5 whitespace-nowrap">
                                 {row.isValid ? (
-                                  <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] font-bold text-[10px]">Ready</span>
+                                  <span className="px-2 py-0.5 rounded-full bg-[#A1F5BB] text-[#00512C] font-bold text-[10px]">Ready</span>
                                 ) : (
-                                  <span className="px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B] font-bold text-[10px]">
+                                  <span className="px-2 py-0.5 rounded-full bg-[#FFDAD6] text-[#BA1A1A] font-bold text-[10px]">
                                     {row.isDuplicate ? row.duplicateReason : row.errors.join(', ')}
                                   </span>
                                 )}
                               </td>
-                              <td className="p-2.5 font-bold text-[#0F172A]">{row.houseIdType}</td>
-                              <td className="p-2.5 font-semibold text-[#0F172A]">{row.ownerInfo}</td>
-                              <td className="p-2.5 text-[#475569]">{row.location}</td>
-                              <td className="p-2.5 text-[#475569]">{row.assignedEngineer}</td>
-                              <td className="p-2.5 text-[#475569]">{row.milestoneProgress}</td>
-                              <td className="p-2.5 text-[#475569]">{row.compliancePEQ}</td>
-                              <td className="p-2.5 text-[#475569]">{row.status}</td>
-                              <td className="p-2.5 text-[#64748B]">{row.actions || '—'}</td>
+                              <td className="p-2.5 font-bold text-[#111C2D]">{row.houseIdType}</td>
+                              <td className="p-2.5 font-semibold text-[#111C2D]">{row.ownerInfo}</td>
+                              <td className="p-2.5 text-[#3F4941]">{row.location}</td>
+                              <td className="p-2.5 text-[#3F4941]">{row.assignedEngineer}</td>
+                              <td className="p-2.5 text-[#3F4941]">{row.milestoneProgress}</td>
+                              <td className="p-2.5 text-[#3F4941]">{row.compliancePEQ}</td>
+                              <td className="p-2.5 text-[#3F4941]">{row.status}</td>
+                              <td className="p-2.5 text-[#6F7A70]">{row.actions || '—'}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1666,11 +1666,11 @@ export const HousesManagement = () => {
               )}
             </div>
 
-            <div className="p-4 border-t border-[#CBD5E1] bg-[#F8FAFC] flex justify-end gap-2">
+            <div className="p-4 border-t border-[#BFC9BE] bg-[#F0F3FF] flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsUploadExcelModalOpen(false)}
-                className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F1F5F9] text-[#475569] text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-[#BFC9BE] bg-white hover:bg-[#FBF9F8] text-[#3F4941] text-xs font-bold cursor-pointer"
               >
                 Close
               </button>
@@ -1679,7 +1679,7 @@ export const HousesManagement = () => {
                   type="button"
                   onClick={handleExecuteImport}
                   disabled={isImporting}
-                  className="px-5 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 rounded-lg bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
                 >
                   {isImporting ? 'Importing...' : 'Execute Bulk Import'}
                 </button>
@@ -1692,21 +1692,21 @@ export const HousesManagement = () => {
       {/* ASSIGN ENGINEER MODAL */}
       {assignEngineerModalHouse && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#BFC9BE] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E]">
               <h3 className="text-sm font-bold text-white">Assign Field Engineer — {assignEngineerModalHouse.id}</h3>
-              <button onClick={() => setAssignEngineerModalHouse(null)} className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+              <button onClick={() => setAssignEngineerModalHouse(null)} className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleAssignEngineerSubmit} className="p-5 space-y-4 text-xs">
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase mb-1">
-                  Field Engineer <span className="text-[#B91C1C]">*</span>
+                <label className="block text-[11px] font-semibold text-[#111C2D] uppercase mb-1">
+                  Field Engineer <span className="text-[#BA1A1A]">*</span>
                 </label>
                 <select
                   value={selectedEngineerId}
                   onChange={(e) => setSelectedEngineerId(e.target.value)}
                   required
-                  className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 >
                   <option value="">Select Field Engineer</option>
                   {engineers.map((eng) => (
@@ -1714,9 +1714,9 @@ export const HousesManagement = () => {
                   ))}
                 </select>
               </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <button type="button" onClick={() => setAssignEngineerModalHouse(null)} className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] font-semibold hover:bg-[#F1F5F9] cursor-pointer">Cancel</button>
-                <button type="submit" className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white font-semibold cursor-pointer">Confirm</button>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E8EEFF]">
+                <button type="button" onClick={() => setAssignEngineerModalHouse(null)} className="px-4 py-1.5 rounded-md border border-[#BFC9BE] text-[#3F4941] font-semibold hover:bg-[#FBF9F8] cursor-pointer">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white font-semibold cursor-pointer">Confirm</button>
               </div>
             </form>
           </div>
@@ -1726,15 +1726,15 @@ export const HousesManagement = () => {
       {/* REJECT MODAL */}
       {rejectModalHouse && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#BFC9BE] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E]">
               <h3 className="text-sm font-bold text-white">Reject Application — {rejectModalHouse.id}</h3>
-              <button onClick={() => setRejectModalHouse(null)} className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+              <button onClick={() => setRejectModalHouse(null)} className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleRejectSubmit} className="p-5 space-y-4 text-xs">
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F172A] uppercase mb-1">
-                  Rejection Reason <span className="text-[#B91C1C]">*</span>
+                <label className="block text-[11px] font-semibold text-[#111C2D] uppercase mb-1">
+                  Rejection Reason <span className="text-[#BA1A1A]">*</span>
                 </label>
                 <textarea
                   value={rejectReason}
@@ -1742,12 +1742,12 @@ export const HousesManagement = () => {
                   rows={3}
                   required
                   placeholder="Reason for rejection..."
-                  className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-md text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-md text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 />
               </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <button type="button" onClick={() => setRejectModalHouse(null)} className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] font-semibold hover:bg-[#F1F5F9] cursor-pointer">Cancel</button>
-                <button type="submit" className="px-4 py-1.5 rounded-md bg-[#B91C1C] hover:bg-red-800 text-white font-semibold cursor-pointer">Reject</button>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E8EEFF]">
+                <button type="button" onClick={() => setRejectModalHouse(null)} className="px-4 py-1.5 rounded-md border border-[#BFC9BE] text-[#3F4941] font-semibold hover:bg-[#FBF9F8] cursor-pointer">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 rounded-md bg-[#BA1A1A] hover:bg-red-800 text-white font-semibold cursor-pointer">Reject</button>
               </div>
             </form>
           </div>
@@ -1757,24 +1757,24 @@ export const HousesManagement = () => {
       {/* SCHEDULE VISIT MODAL */}
       {scheduleModalHouse && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#BFC9BE] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E]">
               <h3 className="text-sm font-bold text-white">Schedule Visit — {scheduleModalHouse.id}</h3>
-              <button onClick={() => setScheduleModalHouse(null)} className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+              <button onClick={() => setScheduleModalHouse(null)} className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleScheduleSubmit} className="p-5 space-y-3 text-xs">
               <select
                 value={visitScheduleForm.engineerId}
                 onChange={(e) => setVisitScheduleForm({ ...visitScheduleForm, engineerId: e.target.value })}
                 required
-                className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
               >
                 {engineers.map((eng) => <option key={eng.id} value={eng.id}>{eng.name}</option>)}
               </select>
               <select
                 value={visitScheduleForm.visitType}
                 onChange={(e) => setVisitScheduleForm({ ...visitScheduleForm, visitType: e.target.value })}
-                className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
               >
                 <option value="Construction Inspection">Construction Inspection</option>
                 <option value="Progress Verification">Progress Verification</option>
@@ -1787,14 +1787,14 @@ export const HousesManagement = () => {
                   value={visitScheduleForm.visitDate}
                   onChange={(e) => setVisitScheduleForm({ ...visitScheduleForm, visitDate: e.target.value })}
                   required
-                  className="px-3 py-2 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="px-3 py-2 bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 />
                 <input
                   type="text"
                   value={visitScheduleForm.visitTime}
                   onChange={(e) => setVisitScheduleForm({ ...visitScheduleForm, visitTime: e.target.value })}
                   required
-                  className="px-3 py-2 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="px-3 py-2 bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 />
               </div>
               <textarea
@@ -1802,11 +1802,11 @@ export const HousesManagement = () => {
                 onChange={(e) => setVisitScheduleForm({ ...visitScheduleForm, notes: e.target.value })}
                 rows={2}
                 placeholder="Instructions for engineer..."
-                className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-md text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-md text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
               />
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <button type="button" onClick={() => setScheduleModalHouse(null)} className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] font-semibold hover:bg-[#F1F5F9] cursor-pointer">Cancel</button>
-                <button type="submit" className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white font-semibold cursor-pointer">Schedule Visit</button>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E8EEFF]">
+                <button type="button" onClick={() => setScheduleModalHouse(null)} className="px-4 py-1.5 rounded-md border border-[#BFC9BE] text-[#3F4941] font-semibold hover:bg-[#FBF9F8] cursor-pointer">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white font-semibold cursor-pointer">Schedule Visit</button>
               </div>
             </form>
           </div>
@@ -1816,17 +1816,17 @@ export const HousesManagement = () => {
       {/* RE-VISIT MODAL */}
       {reVisitModalHouse && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#BFC9BE] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E]">
               <h3 className="text-sm font-bold text-white">Schedule Re-Visit — {reVisitModalHouse.id}</h3>
-              <button onClick={() => setReVisitModalHouse(null)} className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+              <button onClick={() => setReVisitModalHouse(null)} className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleReVisitSubmit} className="p-5 space-y-3 text-xs">
               <select
                 value={reVisitForm.engineerId}
                 onChange={(e) => setReVisitForm({ ...reVisitForm, engineerId: e.target.value })}
                 required
-                className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
               >
                 {engineers.map((eng) => <option key={eng.id} value={eng.id}>{eng.name}</option>)}
               </select>
@@ -1836,14 +1836,14 @@ export const HousesManagement = () => {
                   value={reVisitForm.visitDate}
                   onChange={(e) => setReVisitForm({ ...reVisitForm, visitDate: e.target.value })}
                   required
-                  className="px-3 py-2 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="px-3 py-2 bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 />
                 <input
                   type="text"
                   value={reVisitForm.visitTime}
                   onChange={(e) => setReVisitForm({ ...reVisitForm, visitTime: e.target.value })}
                   required
-                  className="px-3 py-2 bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="px-3 py-2 bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 />
               </div>
               <textarea
@@ -1851,11 +1851,11 @@ export const HousesManagement = () => {
                 onChange={(e) => setReVisitForm({ ...reVisitForm, reason: e.target.value })}
                 rows={2}
                 required
-                className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-md text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                className="w-full px-3 py-2 bg-white border border-[#BFC9BE] rounded-md text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
               />
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
-                <button type="button" onClick={() => setReVisitModalHouse(null)} className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] font-semibold hover:bg-[#F1F5F9] cursor-pointer">Cancel</button>
-                <button type="submit" className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white font-semibold cursor-pointer">Confirm Re-Visit</button>
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E8EEFF]">
+                <button type="button" onClick={() => setReVisitModalHouse(null)} className="px-4 py-1.5 rounded-md border border-[#BFC9BE] text-[#3F4941] font-semibold hover:bg-[#FBF9F8] cursor-pointer">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white font-semibold cursor-pointer">Confirm Re-Visit</button>
               </div>
             </form>
           </div>

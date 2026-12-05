@@ -30,16 +30,16 @@ export const Modal = ({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl'
       {/* Modal dialog */}
       <div className="flex min-h-full items-center justify-center p-4 sm:p-6">
         <div
-          className={`relative transform overflow-hidden rounded-xl bg-white shadow-xl transition-all w-full ${maxWidth} border border-[#CBD5E1] max-h-[92vh] flex flex-col`}
+          className={`relative transform overflow-hidden rounded-xl bg-white shadow-xl transition-all w-full ${maxWidth} border border-[#BFC9BE] max-h-[92vh] flex flex-col`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#047857] px-5 py-3.5 bg-[#064E3B] text-white shrink-0">
+          <div className="flex items-center justify-between border-b border-[#0F6B3E] px-5 py-3.5 bg-[#00512C] text-white shrink-0">
             <h3 className="text-sm font-bold text-white">{title}</h3>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1 text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer"
+              className="rounded-lg p-1 text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white transition cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

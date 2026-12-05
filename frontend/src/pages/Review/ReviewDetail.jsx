@@ -145,7 +145,7 @@ export const ReviewDetail = () => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-[8px] p-12 border border-[#CBD5E1]">
+      <div className="bg-white rounded-[8px] p-12 border border-[#BFC9BE]">
         <Spinner
           size="md"
           message={isRTL ? 'تفصیلات لوڈ ہو رہی ہیں...' : 'Loading milestone photos and review record...'}
@@ -177,24 +177,24 @@ export const ReviewDetail = () => {
 
   return (
     <div className="space-y-4 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#064E3B] px-5 py-3.5 rounded-[8px] border border-[#047857] text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#00512C] px-5 py-3.5 rounded-[8px] border border-[#0F6B3E] text-white">
         <button
           type="button"
           onClick={() => navigate('/review-queue')}
-          className="flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#FBBF24] transition cursor-pointer"
+          className="flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#F59E0B] transition cursor-pointer"
         >
           <ArrowLeft className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
           <span>{isRTL ? 'واپس قطار پر جائیں' : 'Back to Queue'}</span>
         </button>
 
         <div className="flex items-center gap-2 text-xs font-semibold flex-wrap">
-          <span className="font-mono text-white font-bold px-2.5 py-0.5 bg-[#047857] rounded border border-white/20">
+          <span className="font-mono text-white font-bold px-2.5 py-0.5 bg-[#0F6B3E] rounded border border-white/20">
             {project.case_id}
           </span>
-          <span className="text-emerald-100">
+          <span className="text-[#95E9B0]">
             {project.owner_name} ({project.district}, {project.division})
           </span>
-          <span className="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E]">
+          <span className="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-[#FFDCBD] text-[#895000]">
             Milestone {milestone.milestone_no}: {milestone.name}
           </span>
         </div>
@@ -202,22 +202,22 @@ export const ReviewDetail = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Real Site Photos */}
-        <div className="lg:col-span-7 bg-white rounded-[8px] p-5 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
-          <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-            <Camera className="h-4 w-4 text-[#064E3B]" />
+        <div className="lg:col-span-7 bg-white rounded-[8px] p-5 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] space-y-4">
+          <h3 className="text-sm font-bold text-[#111C2D] flex items-center gap-2">
+            <Camera className="h-4 w-4 text-[#00512C]" />
             <span>{isRTL ? 'سائٹ کی اپ لوڈ کردہ تصاویر' : 'Submitted Inspection Photos'}</span>
-            <span className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[#475569] text-[10px] font-semibold border border-[#CBD5E1]">
+            <span className="px-2 py-0.5 rounded bg-[#FBF9F8] text-[#3F4941] text-[10px] font-semibold border border-[#BFC9BE]">
               {photos.length} {isRTL ? 'تصاویر' : 'photo(s)'}
             </span>
           </h3>
 
           {photos.length === 0 ? (
-            <div className="rounded-lg bg-[#F8FAFC] border border-dashed border-[#CBD5E1] h-72 flex flex-col items-center justify-center text-center p-6 space-y-2">
-              <Camera className="h-8 w-8 text-[#94A3B8]" />
-              <p className="text-xs font-semibold text-[#334155]">
+            <div className="rounded-lg bg-[#F0F3FF] border border-dashed border-[#BFC9BE] h-72 flex flex-col items-center justify-center text-center p-6 space-y-2">
+              <Camera className="h-8 w-8 text-[#6F7A70]" />
+              <p className="text-xs font-semibold text-[#3F4941]">
                 {isRTL ? 'اس مرحلے کے لیے ابھی کوئی تصویر اپ لوڈ نہیں ہوئی' : 'No site photos uploaded for this milestone yet'}
               </p>
-              <p className="text-[11px] text-[#64748B]">
+              <p className="text-[11px] text-[#6F7A70]">
                 {isRTL ? 'موبائل ایپ سے جیو ٹیگ تصویر آنے کے بعد یہاں ظاہر ہوگی' : 'Photos uploaded from the mobile app will display here with GPS telemetry.'}
               </p>
             </div>
@@ -235,7 +235,7 @@ export const ReviewDetail = () => {
                     ? Math.round(Number(ph.gps_accuracy_m))
                     : 5;
                 return (
-                  <div key={ph.id || idx} className="rounded-lg border border-[#CBD5E1] overflow-hidden bg-slate-900">
+                  <div key={ph.id || idx} className="rounded-lg border border-[#BFC9BE] overflow-hidden bg-slate-900">
                     <div className="relative h-80 flex items-center justify-center p-2">
                       <div className="relative inline-block max-h-full max-w-full">
                         <img
@@ -281,7 +281,7 @@ export const ReviewDetail = () => {
                         })}
                       </div>
                       <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded bg-black/80 text-white text-[10px] font-mono flex items-center gap-1.5">
-                        <MapPin className="h-3 w-3 text-[#4ADE80]" />
+                        <MapPin className="h-3 w-3 text-[#95E9B0]" />
                         <span>
                           {hasCoords
                             ? `GPS: ${Number(ph.latitude).toFixed(5)}, ${Number(ph.longitude).toFixed(5)} (±${accuracyText}m)`
@@ -301,11 +301,11 @@ export const ReviewDetail = () => {
           )}
 
           {milestone.remarks && (
-            <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-xs">
-              <span className="font-semibold text-[#64748B] uppercase tracking-wider text-[10px] block mb-1">
+            <div className="p-3.5 rounded-lg bg-[#F0F3FF] border border-[#E8EEFF] text-xs">
+              <span className="font-semibold text-[#6F7A70] uppercase tracking-wider text-[10px] block mb-1">
                 {isRTL ? 'فیلڈ انجینئر کے ریمارکس' : 'Field Engineer Remarks'}
               </span>
-              <p className="text-[#0F172A] font-medium">{milestone.remarks}</p>
+              <p className="text-[#111C2D] font-medium">{milestone.remarks}</p>
             </div>
           )}
         </div>
@@ -313,13 +313,13 @@ export const ReviewDetail = () => {
         {/* Right: Advisory AI Info + Human Decision Form */}
         <div className="lg:col-span-5 space-y-4">
           {/* Advisory AI Box */}
-          <div className="bg-white rounded-[8px] p-5 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3">
+          <div className="bg-white rounded-[8px] p-5 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-                <Cpu className="h-4 w-4 text-[#1D4ED8]" />
+              <h3 className="text-sm font-bold text-[#111C2D] flex items-center gap-2">
+                <Cpu className="h-4 w-4 text-[#2563EB]" />
                 <span>{isRTL ? 'اے آئی مشاورتی تجزیہ' : 'AI Quality Check (Advisory Only)'}</span>
               </h3>
-              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#DBEAFE] text-[#1E40AF] border border-[#93C5FD]">
+              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#D7E3F9] text-[#535F71] border border-[#D7E3F9]">
                 <Sparkles className="h-3 w-3 inline mr-1" />
                 Advisory
               </span>
@@ -327,27 +327,27 @@ export const ReviewDetail = () => {
 
             {aiResult ? (
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-                  <span className="text-[#475569] font-medium">Proposed Grade</span>
-                  <span className="font-bold text-[#1E40AF]">{aiResult.proposed_grade || 'N/A'}</span>
+                <div className="flex justify-between p-2.5 rounded-md bg-[#F0F3FF] border border-[#E8EEFF]">
+                  <span className="text-[#3F4941] font-medium">Proposed Grade</span>
+                  <span className="font-bold text-[#535F71]">{aiResult.proposed_grade || 'N/A'}</span>
                 </div>
-                <div className="flex justify-between p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-                  <span className="text-[#475569] font-medium">Confidence Score</span>
-                  <span className="font-mono font-bold text-[#0F172A]">
+                <div className="flex justify-between p-2.5 rounded-md bg-[#F0F3FF] border border-[#E8EEFF]">
+                  <span className="text-[#3F4941] font-medium">Confidence Score</span>
+                  <span className="font-mono font-bold text-[#111C2D]">
                     {aiResult.confidence_score !== null && aiResult.confidence_score !== undefined
                       ? `${Number(aiResult.confidence_score).toFixed(1)}%`
                       : 'N/A'}
                   </span>
                 </div>
-                <div className="flex justify-between p-2.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">
-                  <span className="text-[#475569] font-medium">Blur Check</span>
-                  <span className={`font-bold ${aiResult.is_blurred ? 'text-[#B91C1C]' : 'text-[#15803D]'}`}>
+                <div className="flex justify-between p-2.5 rounded-md bg-[#F0F3FF] border border-[#E8EEFF]">
+                  <span className="text-[#3F4941] font-medium">Blur Check</span>
+                  <span className={`font-bold ${aiResult.is_blurred ? 'text-[#BA1A1A]' : 'text-[#0F6B3E]'}`}>
                     {aiResult.is_blurred ? `Blurred (${aiResult.blur_score})` : 'Clear Photo'}
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#64748B] font-medium">
+              <div className="p-3 rounded-md bg-[#F0F3FF] border border-[#E8EEFF] text-xs text-[#6F7A70] font-medium">
                 {isRTL
                   ? 'اے آئی ماڈل کا تجزیہ ابھی دستیاب نہیں — حتمی فیصلہ انسانی جائزہ کار خود کریں۔'
                   : 'No automated AI analysis recorded for this submission yet. Reviewer holds full decision authority.'}
@@ -356,9 +356,9 @@ export const ReviewDetail = () => {
           </div>
 
           {/* Decision Form */}
-          <div className="bg-white rounded-[8px] p-5 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-            <h3 className="text-sm font-bold text-[#0F172A] mb-3 flex items-center gap-2">
-              <FileText className="h-4 w-4 text-[#064E3B]" />
+          <div className="bg-white rounded-[8px] p-5 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
+            <h3 className="text-sm font-bold text-[#111C2D] mb-3 flex items-center gap-2">
+              <FileText className="h-4 w-4 text-[#00512C]" />
               <span>{isRTL ? 'جائزہ کار کا حتمی فیصلہ' : 'Reviewer Decision'}</span>
             </h3>
 
@@ -369,11 +369,11 @@ export const ReviewDetail = () => {
                   onClick={() => setDecision('ACCEPTED')}
                   className={`p-3 rounded-md border text-center font-semibold flex flex-col items-center gap-1 transition cursor-pointer ${
                     decision === 'ACCEPTED'
-                      ? 'bg-[#DCFCE7] border-[#15803D] text-[#166534] ring-1 ring-[#15803D]'
-                      : 'bg-white border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC]'
+                      ? 'bg-[#A1F5BB] border-[#0F6B3E] text-[#00512C] ring-1 ring-[#0F6B3E]'
+                      : 'bg-white border-[#BFC9BE] text-[#3F4941] hover:bg-[#F0F3FF]'
                   }`}
                 >
-                  <CheckCircle2 className="h-5 w-5 text-[#15803D]" />
+                  <CheckCircle2 className="h-5 w-5 text-[#0F6B3E]" />
                   <span>Accept</span>
                 </button>
 
@@ -382,11 +382,11 @@ export const ReviewDetail = () => {
                   onClick={() => setDecision('OVERRIDDEN')}
                   className={`p-3 rounded-md border text-center font-semibold flex flex-col items-center gap-1 transition cursor-pointer ${
                     decision === 'OVERRIDDEN'
-                      ? 'bg-[#FEF3C7] border-[#B45309] text-[#92400E] ring-1 ring-[#B45309]'
-                      : 'bg-white border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC]'
+                      ? 'bg-[#FFDCBD] border-[#895000] text-[#895000] ring-1 ring-[#895000]'
+                      : 'bg-white border-[#BFC9BE] text-[#3F4941] hover:bg-[#F0F3FF]'
                   }`}
                 >
-                  <Edit3 className="h-5 w-5 text-[#B45309]" />
+                  <Edit3 className="h-5 w-5 text-[#895000]" />
                   <span>Override</span>
                 </button>
 
@@ -395,11 +395,11 @@ export const ReviewDetail = () => {
                   onClick={() => setDecision('REJECTED')}
                   className={`p-3 rounded-md border text-center font-semibold flex flex-col items-center gap-1 transition cursor-pointer ${
                     decision === 'REJECTED'
-                      ? 'bg-[#FEE2E2] border-[#B91C1C] text-[#991B1B] ring-1 ring-[#B91C1C]'
-                      : 'bg-white border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC]'
+                      ? 'bg-[#FFDAD6] border-[#BA1A1A] text-[#BA1A1A] ring-1 ring-[#BA1A1A]'
+                      : 'bg-white border-[#BFC9BE] text-[#3F4941] hover:bg-[#F0F3FF]'
                   }`}
                 >
-                  <XCircle className="h-5 w-5 text-[#B91C1C]" />
+                  <XCircle className="h-5 w-5 text-[#BA1A1A]" />
                   <span>Reject</span>
                 </button>
               </div>
@@ -409,7 +409,7 @@ export const ReviewDetail = () => {
                 <select
                   value={grade}
                   onChange={(e) => setGrade(e.target.value)}
-                  className="w-full px-3 py-2 border border-[#CBD5E1] rounded-md bg-white font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="w-full px-3 py-2 border border-[#BFC9BE] rounded-md bg-white font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 >
                   {GRADE_OPTIONS.map((g) => (
                     <option key={g.value} value={g.value}>{g.label}</option>
@@ -423,25 +423,25 @@ export const ReviewDetail = () => {
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
                   rows={2}
-                  className="w-full p-2.5 border border-[#CBD5E1] rounded-md bg-white text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="w-full p-2.5 border border-[#BFC9BE] rounded-md bg-white text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                   placeholder={isRTL ? 'تکنیکی مشاہدات درج کریں...' : 'Add technical observations or grade rationale...'}
                 />
               </div>
 
               {decision === 'REJECTED' && (
-                <div className="p-3 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] space-y-1.5">
+                <div className="p-3 rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/35 space-y-1.5">
                   <BilingualLabel
                     en="Rectification Instructions"
                     ur="اصلاحی ہدایات"
                     required
-                    className="!text-[#991B1B]"
+                    className="!text-[#BA1A1A]"
                   />
                   <textarea
                     value={rectificationText}
                     onChange={(e) => setRectificationText(e.target.value)}
                     rows={3}
                     required
-                    className="w-full p-2.5 border border-[#FCA5A5] rounded-md bg-white text-[#0F172A] focus:ring-2 focus:ring-[#B91C1C]"
+                    className="w-full p-2.5 border border-[#BA1A1A]/35 rounded-md bg-white text-[#111C2D] focus:ring-2 focus:ring-[#BA1A1A]"
                     placeholder={isRTL ? 'فیلڈ انجینئر کے لیے واضح اصلاحی ہدایات لکھیں...' : 'Provide clear corrective instructions for the field engineer...'}
                   />
                 </div>
@@ -450,7 +450,7 @@ export const ReviewDetail = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white font-semibold text-xs transition cursor-pointer disabled:opacity-60"
+                className="w-full py-2.5 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white font-semibold text-xs transition cursor-pointer disabled:opacity-60"
               >
                 {submitting
                   ? (isRTL ? 'فیصلہ محفوظ ہو رہا ہے...' : 'Submitting Review...')

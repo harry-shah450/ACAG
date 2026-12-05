@@ -164,12 +164,12 @@ export const EngineerVisits = () => {
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-white">
+      <div className="bg-gradient-to-br from-[#00512C] to-[#0F6B3E] rounded-[12px] px-5 py-4 border border-[#0F6B3E] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-white">
         <div>
           <h1 className="text-lg font-bold text-white tracking-tight">
             {isRTL ? 'فیلڈ معائنہ اور انجینئر دورے' : 'Engineer Visits & Field Inspections'}
           </h1>
-          <p className="text-xs text-emerald-100/90 mt-0.5">
+          <p className="text-xs text-[#95E9B0] mt-0.5">
             {isRTL
               ? 'فیلڈ انجینئرز کے دورے شیڈول کریں، مراحل کی تصدیق اور معائنے کی رپورٹس کا جائزہ لیں'
               : 'Schedule field engineer visits, verify construction milestones, and track site inspection reports'}
@@ -187,16 +187,16 @@ export const EngineerVisits = () => {
                 districtFilter: 'All Divisions',
               });
             }}
-            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#F0F3FF] text-[#00512C] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5 text-[#064E3B]" />
+            <Download className="h-3.5 w-3.5 text-[#00512C]" />
             <span>{isRTL ? 'پی ڈی ایف ایکسپورٹ' : 'Export Engineers PDF'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsScheduleModalOpen(true)}
-            className="px-3.5 py-1.5 rounded-md bg-[#15803D] hover:bg-[#166534] border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-1.5 rounded-md bg-[#0F6B3E] hover:bg-[#00512C] border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{isRTL ? 'نیا دورہ شیڈول کریں' : 'Schedule New Visit'}</span>
@@ -205,7 +205,7 @@ export const EngineerVisits = () => {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#CBD5E1]">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#BFC9BE]">
         {[
           { id: 'ALL', label: isRTL ? 'تمام دورے' : 'All Visits', count: visits.length },
           { id: 'SCHEDULED', label: isRTL ? 'شیڈول شدہ دورے' : 'Upcoming Scheduled', count: visits.filter((v) => v.status === 'Scheduled').length },
@@ -218,14 +218,14 @@ export const EngineerVisits = () => {
             onClick={() => setActiveFilter(tab.id)}
             className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-2 cursor-pointer shrink-0 ${
               activeFilter === tab.id
-                ? 'bg-[#064E3B] text-white'
-                : 'bg-white border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
+                ? 'bg-[#00512C] text-white'
+                : 'bg-white border border-[#BFC9BE] text-[#3F4941] hover:bg-[#FBF9F8]'
             }`}
           >
             <span>{tab.label}</span>
             <span
               className={`px-1.5 py-0.2 rounded text-[10px] font-bold ltr-isolate ${
-                activeFilter === tab.id ? 'bg-white/20 text-white' : 'bg-[#F1F5F9] text-[#334155]'
+                activeFilter === tab.id ? 'bg-white/20 text-white' : 'bg-[#FBF9F8] text-[#3F4941]'
               }`}
             >
               {tab.count}
@@ -235,21 +235,21 @@ export const EngineerVisits = () => {
       </div>
 
       {/* Search Toolbar */}
-      <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
+      <div className="bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
-          <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2 pointer-events-none`} />
+          <Search className={`h-4 w-4 text-[#6F7A70] absolute ${isRTL ? 'right-3' : 'left-3'} top-2 pointer-events-none`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isRTL ? 'مکان، انجینئر یا نوعیت سے تلاش کریں...' : 'Search by house, engineer, type...'}
-            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] placeholder:text-[#64748B] transition`}
+            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-1.5 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] text-[#111C2D] placeholder:text-[#6F7A70] transition`}
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className={`absolute ${isRTL ? 'left-2.5' : 'right-2.5'} top-1.5 text-[#64748B] hover:text-[#0F172A] p-0.5 rounded hover:bg-[#F1F5F9] transition cursor-pointer`}
+              className={`absolute ${isRTL ? 'left-2.5' : 'right-2.5'} top-1.5 text-[#6F7A70] hover:text-[#111C2D] p-0.5 rounded hover:bg-[#FBF9F8] transition cursor-pointer`}
               title={isRTL ? 'تلاش ختم کریں' : 'Clear search'}
             >
               <X className="h-3.5 w-3.5" />
@@ -259,11 +259,11 @@ export const EngineerVisits = () => {
       </div>
 
       {/* Visits Table */}
-      <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div className="bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
         <div className="overflow-x-auto w-full min-w-0">
           <table className="w-full table-auto border-collapse text-xs min-w-[840px]">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
+              <tr className="border-b border-[#E8EEFF] bg-[#00512C] text-white text-[11px] font-semibold uppercase tracking-wider">
                 <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان و ضلع' : 'House & Owner'}</th>
                 <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Field Engineer'}</th>
                 <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'دورے کی نوعیت' : 'Visit Type'}</th>
@@ -272,10 +272,10 @@ export const EngineerVisits = () => {
                 <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#E8EEFF]">
               {paginatedVisits.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-[#64748B]">
+                  <td colSpan={6} className="py-10 text-center text-[#6F7A70]">
                     {isRTL ? 'کوئی معائناتی دورہ ریکارڈ نہیں ہوا۔' : 'No field engineer visits recorded yet.'}
                   </td>
                 </tr>
@@ -291,16 +291,16 @@ export const EngineerVisits = () => {
                   }[v.visitType] || v.visitType;
 
                   return (
-                    <tr key={v.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                    <tr key={v.id} className="h-[44px] hover:bg-[#F0F3FF] transition align-middle">
                       <td className="py-2.5 px-4">
-                        <div className="font-mono font-bold text-[#064E3B] ltr-isolate whitespace-nowrap">{v.houseId}</div>
-                        <div className="text-[11px] text-[#64748B] truncate max-w-[170px]">{v.ownerName} • {v.district}</div>
+                        <div className="font-mono font-bold text-[#00512C] ltr-isolate whitespace-nowrap">{v.houseId}</div>
+                        <div className="text-[11px] text-[#6F7A70] truncate max-w-[170px]">{v.ownerName} • {v.district}</div>
                       </td>
 
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
-                          <HardHat className="h-3.5 w-3.5 text-[#064E3B] shrink-0" />
-                          <span className="font-semibold text-[#0F172A]">{v.engineerName}</span>
+                          <HardHat className="h-3.5 w-3.5 text-[#00512C] shrink-0" />
+                          <span className="font-semibold text-[#111C2D]">{v.engineerName}</span>
                         </div>
                       </td>
 
@@ -308,41 +308,41 @@ export const EngineerVisits = () => {
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                             v.visitType === 'Safety Inspection'
-                              ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
+                              ? 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35'
                               : v.visitType === 'Final Inspection'
-                              ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]'
-                              : 'bg-[#DBEAFE] text-[#1E40AF] border-[#93C5FD]'
+                              ? 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]'
+                              : 'bg-[#D7E3F9] text-[#535F71] border-[#D7E3F9]'
                           }`}
                         >
                           {isRTL ? visitTypeUrdu : v.visitType}
                         </span>
                       </td>
 
-                      <td className="py-2.5 px-4 whitespace-nowrap text-[#334155] font-medium">
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[#3F4941] font-medium">
                         <div className="flex flex-col gap-0.5">
-                          <div className="font-semibold text-[#0F172A] ltr-isolate">{v.visitDate}</div>
-                          <div className="text-[11px] text-[#64748B] ltr-isolate">{v.visitTime}</div>
+                          <div className="font-semibold text-[#111C2D] ltr-isolate">{v.visitDate}</div>
+                          <div className="text-[11px] text-[#6F7A70] ltr-isolate">{v.visitTime}</div>
                         </div>
                       </td>
 
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         {v.reInspectionRequired ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FFDAD6] text-[#BA1A1A] border border-[#BA1A1A]/35">
                             <RotateCcw className="h-3 w-3" /> {isRTL ? 'دوبارہ معائنہ' : 'Re-Inspect'}
                           </span>
                         ) : v.status === 'Completed' ? (
                           <div>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#DCFCE7] text-[#166534] border border-[#A7F3D0]">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#A1F5BB] text-[#00512C] border border-[#95E9B0]">
                               <Check className="h-3 w-3" /> {isRTL ? 'مکمل شدہ' : 'Completed'}
                             </span>
-                            <div className={`text-[10px] font-semibold mt-0.5 ${v.adminApproved ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
+                            <div className={`text-[10px] font-semibold mt-0.5 ${v.adminApproved ? 'text-[#0F6B3E]' : 'text-[#895000]'}`}>
                               {v.adminApproved
                                 ? (isRTL ? 'ایڈمن سے منظور شدہ' : 'Admin Approved')
                                 : (isRTL ? 'زیر جائزہ' : 'Pending Approval')}
                             </div>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FFDCBD] text-[#895000] border border-[#FCD34D]">
                             <Clock className="h-3 w-3" /> {isRTL ? 'شیڈول شدہ' : 'Scheduled'}
                           </span>
                         )}
@@ -352,7 +352,7 @@ export const EngineerVisits = () => {
                         <div className={`flex items-center ${isRTL ? 'justify-start' : 'justify-end'} gap-1.5`}>
                           <button
                             onClick={() => setSelectedVisitReport(v)}
-                            className="px-3 py-1 bg-white border border-[#CBD5E1] hover:border-[#064E3B] text-[#0F172A] hover:bg-[#ECFDF5] text-xs font-semibold rounded-md transition cursor-pointer"
+                            className="px-3 py-1 bg-white border border-[#BFC9BE] hover:border-[#00512C] text-[#111C2D] hover:bg-[#F0F3FF] text-xs font-semibold rounded-md transition cursor-pointer"
                           >
                             {isRTL ? 'رپورٹ دیکھیں' : 'View Report'}
                           </button>
@@ -377,15 +377,15 @@ export const EngineerVisits = () => {
       {/* MODAL 1: SCHEDULE VISIT */}
       {isScheduleModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#BFC9BE] shadow-xl">
+            <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E] shrink-0">
               <BilingualTitle
                 en="Schedule Field Engineer Visit"
                 ur="فیلڈ انجینئر کا دورہ شیڈول کریں"
               />
               <button
                 onClick={() => setIsScheduleModalOpen(false)}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white transition cursor-pointer shrink-0"
+                className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white transition cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -393,7 +393,7 @@ export const EngineerVisits = () => {
 
             <form onSubmit={handleScheduleSubmit} noValidate className="p-5 overflow-y-auto space-y-4">
               {Object.values(scheduleErrors).some(Boolean) && (
-                <div className="p-3 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] font-semibold text-xs">
+                <div className="p-3 rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/35 text-[#BA1A1A] font-semibold text-xs">
                   <ul className="list-disc list-inside space-y-0.5">
                     {Object.values(scheduleErrors).filter(Boolean).map((err, i) => <li key={i}>{err}</li>)}
                   </ul>
@@ -409,7 +409,7 @@ export const EngineerVisits = () => {
                       setScheduleForm({ ...scheduleForm, houseId: e.target.value });
                       if (scheduleErrors.houseId) setScheduleErrors((prev) => ({ ...prev, houseId: '' }));
                     }}
-                    className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white ${scheduleErrors.houseId ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
+                    className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] bg-white ${scheduleErrors.houseId ? 'border-[#BA1A1A]' : 'border-[#BFC9BE]'}`}
                   >
                     {houses.length === 0 ? (
                       <option value="">{isRTL ? 'کوئی مکان رجسٹرڈ نہیں' : 'No houses registered'}</option>
@@ -431,7 +431,7 @@ export const EngineerVisits = () => {
                       setScheduleForm({ ...scheduleForm, engineerId: e.target.value });
                       if (scheduleErrors.engineerId) setScheduleErrors((prev) => ({ ...prev, engineerId: '' }));
                     }}
-                    className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white ${scheduleErrors.engineerId ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
+                    className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] bg-white ${scheduleErrors.engineerId ? 'border-[#BA1A1A]' : 'border-[#BFC9BE]'}`}
                   >
                     <option value="">{isRTL ? 'فیلڈ انجینئر منتخب کریں' : '-- Select Field Engineer --'}</option>
                     {engineers.map((eng) => (
@@ -451,7 +451,7 @@ export const EngineerVisits = () => {
                       setScheduleForm({ ...scheduleForm, visitDate: e.target.value });
                       if (scheduleErrors.visitDate) setScheduleErrors((prev) => ({ ...prev, visitDate: '' }));
                     }}
-                    className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white ${scheduleErrors.visitDate ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
+                    className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] bg-white ${scheduleErrors.visitDate ? 'border-[#BA1A1A]' : 'border-[#BFC9BE]'}`}
                   />
                 </div>
 
@@ -465,7 +465,7 @@ export const EngineerVisits = () => {
                       if (scheduleErrors.visitTime) setScheduleErrors((prev) => ({ ...prev, visitTime: '' }));
                     }}
                     placeholder="10:30 AM"
-                    className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white ${scheduleErrors.visitTime ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
+                    className={`w-full px-3 py-2 text-xs border rounded-md font-semibold focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] bg-white ${scheduleErrors.visitTime ? 'border-[#BA1A1A]' : 'border-[#BFC9BE]'}`}
                   />
                 </div>
               </div>
@@ -475,7 +475,7 @@ export const EngineerVisits = () => {
                 <select
                   value={scheduleForm.visitType}
                   onChange={(e) => setScheduleForm({ ...scheduleForm, visitType: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#BFC9BE] rounded-md font-semibold focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 >
                   <option value="Construction Inspection">{isRTL ? 'تعمیراتی معائنہ' : 'Construction Inspection'}</option>
                   <option value="Progress Verification">{isRTL ? 'پیش رفت کی تصدیق' : 'Progress Verification'}</option>
@@ -491,22 +491,22 @@ export const EngineerVisits = () => {
                   onChange={(e) => setScheduleForm({ ...scheduleForm, notes: e.target.value })}
                   placeholder={isRTL ? 'دورے کا مقصد یا معائنے کی ہدایات درج کریں...' : 'Enter visit focus area or inspection instructions...'}
                   rows={2}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8EEFF]">
                 <button
                   type="button"
                   onClick={() => setIsScheduleModalOpen(false)}
-                  className="px-4 py-2 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
+                  className="px-4 py-2 rounded-md border border-[#BFC9BE] text-[#3F4941] text-xs font-semibold hover:bg-[#FBF9F8] transition cursor-pointer"
                 >
                   {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || houses.length === 0}
-                  className="px-4 py-2 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+                  className="px-4 py-2 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
                 >
                   {submitting
                     ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...')
@@ -521,10 +521,10 @@ export const EngineerVisits = () => {
       {/* MODAL 2: VISIT REPORT VIEWER */}
       {selectedVisitReport && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+          <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[#BFC9BE] shadow-xl">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E] shrink-0">
               <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-md bg-[#047857] border border-white/20 text-white flex items-center justify-center">
+                <div className="h-9 w-9 rounded-md bg-[#0F6B3E] border border-white/20 text-white flex items-center justify-center">
                   <ClipboardCheck className="h-5 w-5" />
                 </div>
                 <div>
@@ -532,11 +532,11 @@ export const EngineerVisits = () => {
                     <h2 className="text-sm font-bold text-white">
                       {isRTL ? 'معائنہ رپورٹ' : 'Visit Report'}: #{selectedVisitReport.id}
                     </h2>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#DBEAFE] text-[#1E40AF]">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#D7E3F9] text-[#535F71]">
                       {selectedVisitReport.visitType}
                     </span>
                   </div>
-                  <p className="text-[11px] text-emerald-100">
+                  <p className="text-[11px] text-[#95E9B0]">
                     {selectedVisitReport.houseId} — {selectedVisitReport.ownerName} ({selectedVisitReport.district})
                   </p>
                 </div>
@@ -544,7 +544,7 @@ export const EngineerVisits = () => {
 
               <button
                 onClick={() => setSelectedVisitReport(null)}
-                className="p-1.5 rounded-md text-emerald-100 hover:text-white hover:bg-[#047857] transition cursor-pointer"
+                className="p-1.5 rounded-md text-[#95E9B0] hover:text-white hover:bg-[#0F6B3E] transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -552,35 +552,35 @@ export const EngineerVisits = () => {
 
             <div className="p-5 overflow-y-auto space-y-5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 bg-[#F8FAFC] rounded-md border border-[#E2E8F0]">
-                <span className="text-[10px] text-[#64748B] font-semibold uppercase">{isRTL ? 'فیلڈ انجینئر' : 'Field Engineer'}</span>
-                <div className="font-bold text-[#0F172A] mt-0.5">{selectedVisitReport.engineerName}</div>
+              <div className="p-3 bg-[#F0F3FF] rounded-md border border-[#E8EEFF]">
+                <span className="text-[10px] text-[#6F7A70] font-semibold uppercase">{isRTL ? 'فیلڈ انجینئر' : 'Field Engineer'}</span>
+                <div className="font-bold text-[#111C2D] mt-0.5">{selectedVisitReport.engineerName}</div>
               </div>
-              <div className="p-3 bg-[#F8FAFC] rounded-md border border-[#E2E8F0]">
-                <span className="text-[10px] text-[#64748B] font-semibold uppercase">{isRTL ? 'تاریخ اور وقت' : 'Date & Time'}</span>
-                <div className="font-bold text-[#0F172A] mt-0.5">{selectedVisitReport.visitDate} ({selectedVisitReport.visitTime})</div>
+              <div className="p-3 bg-[#F0F3FF] rounded-md border border-[#E8EEFF]">
+                <span className="text-[10px] text-[#6F7A70] font-semibold uppercase">{isRTL ? 'تاریخ اور وقت' : 'Date & Time'}</span>
+                <div className="font-bold text-[#111C2D] mt-0.5">{selectedVisitReport.visitDate} ({selectedVisitReport.visitTime})</div>
               </div>
-              <div className="p-3 bg-[#F8FAFC] rounded-md border border-[#E2E8F0]">
-                <span className="text-[10px] text-[#64748B] font-semibold uppercase">{isRTL ? 'مرحلہ' : 'Stage'}</span>
-                <div className="font-bold text-[#0F172A] mt-0.5">{selectedVisitReport.stage}</div>
+              <div className="p-3 bg-[#F0F3FF] rounded-md border border-[#E8EEFF]">
+                <span className="text-[10px] text-[#6F7A70] font-semibold uppercase">{isRTL ? 'مرحلہ' : 'Stage'}</span>
+                <div className="font-bold text-[#111C2D] mt-0.5">{selectedVisitReport.stage}</div>
               </div>
-              <div className="p-3 bg-[#ECFDF5] rounded-md border border-[#A7F3D0]">
-                <span className="text-[10px] text-[#064E3B] font-semibold uppercase">{isRTL ? 'پیش رفت' : 'Reported Progress'}</span>
-                <div className="font-bold text-[#15803D] mt-0.5">{selectedVisitReport.progressPctReported}%</div>
+              <div className="p-3 bg-[#F0F3FF] rounded-md border border-[#95E9B0]">
+                <span className="text-[10px] text-[#00512C] font-semibold uppercase">{isRTL ? 'پیش رفت' : 'Reported Progress'}</span>
+                <div className="font-bold text-[#0F6B3E] mt-0.5">{selectedVisitReport.progressPctReported}%</div>
               </div>
             </div>
 
-            <div className="p-3.5 bg-[#F8FAFC] rounded-md border border-[#CBD5E1] text-xs text-[#0F172A]">
-              <strong className="text-[#064E3B] block mb-1">{isRTL ? 'انجینئر کے ریمارکس' : 'Engineer Remarks / Purpose'}:</strong>
+            <div className="p-3.5 bg-[#F0F3FF] rounded-md border border-[#BFC9BE] text-xs text-[#111C2D]">
+              <strong className="text-[#00512C] block mb-1">{isRTL ? 'انجینئر کے ریمارکس' : 'Engineer Remarks / Purpose'}:</strong>
               {selectedVisitReport.purpose || 'No remarks recorded.'}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E2E8F0]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E8EEFF]">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedVisitReport(null)}
-                  className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-md border border-[#BFC9BE] text-[#3F4941] text-xs font-semibold hover:bg-[#FBF9F8] transition cursor-pointer"
                 >
                   {isRTL ? 'بند کریں' : 'Close'}
                 </button>
@@ -588,9 +588,9 @@ export const EngineerVisits = () => {
                 <button
                   type="button"
                   onClick={() => generateEngineerVisitCertificatePdf(selectedVisitReport)}
-                  className="px-4 py-1.5 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-[#064E3B] hover:bg-[#DCFCE7] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 rounded-md bg-[#F0F3FF] border border-[#95E9B0] text-[#00512C] hover:bg-[#A1F5BB] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#064E3B]" />
+                  <Download className="h-3.5 w-3.5 text-[#00512C]" />
                   <span>{isRTL ? 'سرٹیفکیٹ پی ڈی ایف' : 'Download Certificate PDF'}</span>
                 </button>
               </div>
@@ -599,7 +599,7 @@ export const EngineerVisits = () => {
                 <button
                   type="button"
                   onClick={() => setReInspectionModalVisit(selectedVisitReport)}
-                  className="px-4 py-1.5 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] hover:bg-red-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/35 text-[#BA1A1A] hover:bg-red-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{isRTL ? 'دوبارہ معائنہ' : 'Request Re-Inspection'}</span>
@@ -612,7 +612,7 @@ export const EngineerVisits = () => {
                       await approveVisitReport(selectedVisitReport.id);
                       setSelectedVisitReport({ ...selectedVisitReport, status: 'Completed', adminApproved: true });
                     }}
-                    className="px-4 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-1.5 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5" />
                     <span>{isRTL ? 'رپورٹ منظور کریں' : 'Approve Visit'}</span>
@@ -628,8 +628,8 @@ export const EngineerVisits = () => {
       {/* MODAL 3: REQUEST RE-INSPECTION */}
       {reInspectionModalVisit && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#CBD5E1] shadow-xl">
-            <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden border border-[#BFC9BE] shadow-xl">
+            <div className="flex items-start justify-between gap-4 px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E]">
               <BilingualTitle
                 en={`Request Re-Inspection: #${reInspectionModalVisit.id}`}
                 ur="دوبارہ معائنے کی درخواست"
@@ -640,7 +640,7 @@ export const EngineerVisits = () => {
                   setReInspectionModalVisit(null);
                   setScheduleErrors((prev) => ({ ...prev, reInspectionReason: false }));
                 }}
-                className="p-1 rounded-md text-emerald-100 hover:text-white hover:bg-[#047857] transition cursor-pointer shrink-0"
+                className="p-1 rounded-md text-[#95E9B0] hover:text-white hover:bg-[#0F6B3E] transition cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -648,7 +648,7 @@ export const EngineerVisits = () => {
 
             <form onSubmit={handleReInspectionSubmit} noValidate className="p-5 space-y-4">
               {scheduleErrors.reInspectionReason && (
-                <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] px-3 py-2 text-xs font-semibold text-[#991B1B]">
+                <div className="rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/35 px-3 py-2 text-xs font-semibold text-[#BA1A1A]">
                   {isRTL ? 'براہ کرم دوبارہ معائنے کی وجہ درج کریں۔' : 'Please specify the reason for re-inspection before submitting.'}
                 </div>
               )}
@@ -663,24 +663,24 @@ export const EngineerVisits = () => {
                   }}
                   placeholder={isRTL ? 'سائٹ پر تصدیق کے لیے نقائص کی تفصیل لکھیں...' : 'Specify deficiencies to verify on site...'}
                   rows={3}
-                  className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] ${scheduleErrors.reInspectionReason ? 'border-[#B91C1C]' : 'border-[#CBD5E1]'}`}
+                  className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] text-[#111C2D] ${scheduleErrors.reInspectionReason ? 'border-[#BA1A1A]' : 'border-[#BFC9BE]'}`}
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8EEFF]">
                 <button
                   type="button"
                   onClick={() => {
                     setReInspectionModalVisit(null);
                     setScheduleErrors((prev) => ({ ...prev, reInspectionReason: false }));
                   }}
-                  className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] text-xs font-semibold hover:bg-[#F1F5F9] transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-md border border-[#BFC9BE] text-[#3F4941] text-xs font-semibold hover:bg-[#FBF9F8] transition cursor-pointer"
                 >
                   {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-md bg-[#B91C1C] hover:bg-red-800 text-white text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-1.5 rounded-md bg-[#BA1A1A] hover:bg-red-800 text-white text-xs font-semibold transition cursor-pointer"
                 >
                   {isRTL ? 'حکم بھیجیں' : 'Send Re-Inspection Order'}
                 </button>

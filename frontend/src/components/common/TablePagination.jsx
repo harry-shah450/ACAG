@@ -62,16 +62,16 @@ export const TablePagination = ({
 
   return (
     <div
-      className={`bg-white px-4 py-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 ${className}`}
+      className={`bg-white px-4 py-3 border-t border-[#E8EEFF] flex flex-col sm:flex-row items-center justify-between gap-3 ${className}`}
     >
-      <div className="text-xs text-[#64748B] font-medium">
+      <div className="text-xs text-[#6F7A70] font-medium">
         {isRTL ? 'ریکارڈز:' : 'Showing'}{' '}
-        <span className="font-bold text-[#0F172A]">{startIndex}</span> –{' '}
-        <span className="font-bold text-[#0F172A]">{endIndex}</span>{' '}
+        <span className="font-bold text-[#111C2D]">{startIndex}</span> –{' '}
+        <span className="font-bold text-[#111C2D]">{endIndex}</span>{' '}
         {isRTL ? 'از' : 'of'}{' '}
-        <span className="font-bold text-[#0F172A]">{totalItems}</span>{' '}
+        <span className="font-bold text-[#111C2D]">{totalItems}</span>{' '}
         {!isRTL && itemLabel}
-        <span className="ml-1.5 text-[11px] text-[#64748B]">({pageSize}/page)</span>
+        <span className="ml-1.5 text-[11px] text-[#6F7A70]">({pageSize}/page)</span>
       </div>
 
       <div className="flex items-center gap-1.5">
@@ -79,7 +79,7 @@ export const TablePagination = ({
           type="button"
           onClick={() => onPageChange(Math.max(safePage - 1, 1))}
           disabled={safePage === 1}
-          className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9] disabled:opacity-40 cursor-pointer flex items-center gap-1"
+          className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#BFC9BE] text-[#3F4941] hover:bg-[#FBF9F8] disabled:opacity-40 cursor-pointer flex items-center gap-1"
         >
           <ChevronLeft className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
           <span>{isRTL ? 'پچھلا' : 'Previous'}</span>
@@ -88,7 +88,7 @@ export const TablePagination = ({
         <div className="flex items-center gap-1">
           {pages.map((page, idx) =>
             page === '...' ? (
-              <span key={`ellipsis-${idx}`} className="px-2 py-1 text-[#64748B] text-xs font-semibold">
+              <span key={`ellipsis-${idx}`} className="px-2 py-1 text-[#6F7A70] text-xs font-semibold">
                 ...
               </span>
             ) : (
@@ -98,8 +98,8 @@ export const TablePagination = ({
                 onClick={() => onPageChange(page)}
                 className={`min-w-7 h-7 px-2 rounded-md text-xs font-semibold transition cursor-pointer ${
                   safePage === page
-                    ? 'bg-[#064E3B] text-white'
-                    : 'bg-white hover:bg-[#ECFDF5] text-[#334155] border border-[#CBD5E1]'
+                    ? 'bg-[#00512C] text-white'
+                    : 'bg-white hover:bg-[#F0F3FF] text-[#3F4941] border border-[#BFC9BE]'
                 }`}
               >
                 {page}
@@ -112,7 +112,7 @@ export const TablePagination = ({
           type="button"
           onClick={() => onPageChange(Math.min(safePage + 1, totalPages))}
           disabled={safePage === totalPages}
-          className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9] disabled:opacity-40 cursor-pointer flex items-center gap-1"
+          className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white border border-[#BFC9BE] text-[#3F4941] hover:bg-[#FBF9F8] disabled:opacity-40 cursor-pointer flex items-center gap-1"
         >
           <span>{isRTL ? 'اگلا' : 'Next'}</span>
           <ChevronRight className={`h-3.5 w-3.5 ${isRTL ? 'rotate-180' : ''}`} />
