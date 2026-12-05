@@ -21,6 +21,7 @@ export const ReviewQueue = () => {
 
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
   const [division, setDivision] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -31,12 +32,17 @@ export const ReviewQueue = () => {
 
   const fetchQueue = async () => {
     setLoading(true);
+    setErrorMsg('');
     try {
-      const res = await reviewApi.getQueue({ division: division || undefined });
+      const res = await reviewApi.getQueue({
+        division: division || undefined,
+        page_size: 500,
+      });
       const items = res?.data?.data?.results || res?.data?.results || [];
       setQueue(Array.isArray(items) ? items : []);
     } catch (e) {
       console.error('Failed to fetch review queue', e);
+      setErrorMsg(e?.response?.data?.message || 'Unable to load review queue.');
       setQueue([]);
     } finally {
       setLoading(false);
@@ -125,6 +131,11 @@ export const ReviewQueue = () => {
             message={isRTL ? 'جائزہ قطار لوڈ ہو رہی ہے...' : 'Loading review queue from database...'}
             className="py-12"
           />
+        ) : errorMsg ? (
+          <div className="p-12 text-center space-y-2">
+            <h3 className="text-sm font-bold text-[#BA1A1A]">Failed to Load Review Queue</h3>
+            <p className="text-xs text-[#6F7A70] max-w-md mx-auto">{errorMsg}</p>
+          </div>
         ) : filteredQueue.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <div className="h-10 w-10 rounded-md bg-[#A1F5BB] text-[#0F6B3E] flex items-center justify-center mx-auto">

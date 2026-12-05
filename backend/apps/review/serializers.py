@@ -30,13 +30,13 @@ class AIResultSerializer(serializers.ModelSerializer):
 class ReviewQueueSerializer(serializers.Serializer):
     project_id = serializers.IntegerField()
     case_id = serializers.CharField()
-    owner_name = serializers.CharField()
-    division = serializers.CharField()
-    district = serializers.CharField()
+    owner_name = serializers.CharField(allow_blank=True, allow_null=True)
+    division = serializers.CharField(allow_blank=True, allow_null=True)
+    district = serializers.CharField(allow_blank=True, allow_null=True)
     milestone_no = serializers.IntegerField()
     milestone_name = serializers.CharField()
-    engineer_name = serializers.CharField()
-    submitted_date = serializers.DateTimeField()
+    engineer_name = serializers.CharField(allow_blank=True, allow_null=True)
+    submitted_date = serializers.DateTimeField(allow_null=True)
     ai_proposed_grade = serializers.CharField(allow_null=True)
     ai_confidence = serializers.FloatField(allow_null=True)
 

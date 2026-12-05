@@ -59,7 +59,7 @@ class ReviewQueueView(APIView):
         queue = ReviewService.get_review_queue(filters=filters)
 
         page_num = int(request.query_params.get('page', 1))
-        page_size = int(request.query_params.get('page_size', 20))
+        page_size = int(request.query_params.get('page_size', 100))
 
         paginator = Paginator(queue, page_size)
         page_obj = paginator.get_page(page_num)

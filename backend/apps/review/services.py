@@ -25,7 +25,7 @@ class ReviewService:
 
         # Get all completed milestones
         qs = ProjectMilestone.objects.filter(status=MilestoneStatus.COMPLETED).select_related(
-            'project', 'project__assigned_engineer'
+            'project', 'project__assigned_engineer', 'project__assigned_junior_engineer'
         )
 
         # Exclude those that already have a review
@@ -43,8 +43,8 @@ class ReviewService:
         if engineer_id:
             qs = qs.filter(project__assigned_engineer_id=engineer_id)
 
-        # Order by completed_date / id (oldest submitted first)
-        qs = qs.order_by('completed_date', 'id')
+        # Order newest submitted first so newly synced mobile stages appear at the top.
+        qs = qs.order_by('-completed_date', '-id')
 
         queue = []
         for pm in qs:
@@ -67,7 +67,12 @@ class ReviewService:
                     break
 
             engineer = pm.project.assigned_engineer
-            engineer_name = (engineer.get_full_name() or engineer.username) if engineer else 'Unassigned'
+            if engineer:
+                engineer_name = engineer.get_full_name() or engineer.username
+            elif pm.project.assigned_junior_engineer:
+                engineer_name = pm.project.assigned_junior_engineer.name
+            else:
+                engineer_name = pm.project.assigned_engineer_name or 'Unassigned'
 
             queue.append({
                 'project_id': pm.project_id,
