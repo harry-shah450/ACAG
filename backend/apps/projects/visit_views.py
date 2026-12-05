@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
+from apps.accounts.account_linking import sync_supabase_visit_schedule
 from apps.common.enums import AuditAction, NotificationPriority, NotificationType, UserRole
 from apps.common.responses import error_response, success_response
 from apps.common.utils import log_audit
@@ -133,6 +134,17 @@ class GlobalVisitListCreateView(APIView):
             project=project,
             priority=NotificationPriority.HIGH if visit.reinspection_required else NotificationPriority.MEDIUM,
         )
+        visit_event = (
+            'revisit'
+            if visit.reinspection_required
+            else ('approved' if visit.status == 'Completed' else 'scheduled')
+        )
+        sync_supabase_visit_schedule(
+            visit,
+            event=visit_event,
+            reason=visit.engineer_remarks,
+            sync_next_date=(visit.status != 'Completed'),
+        )
 
         return success_response(
             data=VisitSerializer(visit).data,
@@ -174,6 +186,7 @@ class VisitApproveView(APIView):
             project=visit.project,
             priority=NotificationPriority.LOW,
         )
+        sync_supabase_visit_schedule(visit, event='approved', sync_next_date=False)
         return success_response(data=VisitSerializer(visit).data, message='Visit report approved.')
 
 
@@ -185,15 +198,29 @@ class VisitReInspectView(APIView):
             return error_response(code='PERMISSION_DENIED', message='Permission denied.', status_code=403)
         visit = get_object_or_404(Visit, pk=id)
         reason = request.data.get('reason') or 'Site re-inspection requested by admin.'
+        visit_date_raw = request.data.get('visit_date')
+        update_fields = ['status', 'admin_approved', 'reinspection_required', 'engineer_remarks']
+        if visit_date_raw:
+            if len(str(visit_date_raw)) == 10:
+                visit_date_raw = f'{visit_date_raw}T10:00:00Z'
+            visit.visit_date = visit_date_raw
+            update_fields.append('visit_date')
         visit.status = 'Scheduled'
         visit.admin_approved = False
         visit.reinspection_required = True
         visit.engineer_remarks = f'[RE-INSPECTION REQUIRED]: {reason}'
-        visit.save(update_fields=['status', 'admin_approved', 'reinspection_required', 'engineer_remarks'])
+        visit.save(update_fields=update_fields)
 
         visit.project.status = 'Re-Visit'
         visit.project.revisit_reason = reason
-        visit.project.save(update_fields=['status', 'revisit_reason', 'updated_at'])
+        proj_fields = ['status', 'revisit_reason', 'updated_at']
+        if visit_date_raw:
+            from django.utils.dateparse import parse_date, parse_datetime
+            parsed = parse_datetime(str(visit_date_raw)) or parse_date(str(visit_date_raw)[:10])
+            if parsed is not None:
+                visit.project.next_inspection_date = parsed.date() if hasattr(parsed, 'date') else parsed
+                proj_fields.append('next_inspection_date')
+        visit.project.save(update_fields=proj_fields)
 
         log_audit(
             user=request.user,
@@ -209,5 +236,15 @@ class VisitReInspectView(APIView):
             body=reason,
             project=visit.project,
             priority=NotificationPriority.HIGH,
+        )
+        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        sync_next = bool(visit_date_raw) or (
+            hasattr(visit.visit_date, 'tzinfo') and visit.visit_date >= today_start
+        )
+        sync_supabase_visit_schedule(
+            visit,
+            event='revisit',
+            reason=reason,
+            sync_next_date=sync_next,
         )
         return success_response(data=VisitSerializer(visit).data, message='Re-inspection ordered successfully.')

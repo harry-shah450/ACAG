@@ -9,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
+from apps.accounts.account_linking import sync_supabase_visit_schedule
 from apps.common.enums import AuditAction, UserRole
 from apps.common.pagination import StandardResultsSetPagination
 from apps.common.permissions import (
@@ -430,6 +431,17 @@ class ProjectViewSet(viewsets.ModelViewSet):
             entity_id=visit.id,
             after=VisitSerializer(visit).data,
             request=request,
+        )
+        visit_event = (
+            'revisit'
+            if visit.reinspection_required
+            else ('approved' if visit.status == 'Completed' else 'scheduled')
+        )
+        sync_supabase_visit_schedule(
+            visit,
+            event=visit_event,
+            reason=visit.engineer_remarks,
+            sync_next_date=(visit.status != 'Completed'),
         )
 
         return success_response(

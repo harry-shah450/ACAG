@@ -981,6 +981,39 @@ def push_supabase_mobile_notification(
         return None
 
 
+def _resolve_supabase_project_and_parties(
+    supabase_url,
+    service_key,
+    project,
+    *,
+    engineer_name='',
+    junior_engineer=None,
+):
+    """Resolve mobile Supabase project row, project UUID, engineer UUID, and owner UUID."""
+    project_row = _find_project_by_code(supabase_url, service_key, getattr(project, 'case_id', ''))
+    project_uuid = (project_row or {}).get('id')
+
+    engineer_user_id = None
+    eng_email = ''
+    if junior_engineer is not None and getattr(junior_engineer, 'email', None):
+        eng_email = normalize_email(junior_engineer.email)
+    if not eng_email:
+        eng_email = _resolve_mobile_engineer_email(project, engineer_name)
+    if eng_email:
+        profile = _find_profile_by_email(supabase_url, service_key, eng_email)
+        engineer_user_id = (profile or {}).get('id')
+
+    if not engineer_user_id and project_row:
+        engineer_user_id = project_row.get('assigned_engineer_id')
+
+    owner_user_id = (project_row or {}).get('owner_user_id')
+    if not owner_user_id and getattr(project, 'owner_email', None):
+        owner_profile = _find_profile_by_email(supabase_url, service_key, project.owner_email)
+        owner_user_id = (owner_profile or {}).get('id')
+
+    return project_row, project_uuid, engineer_user_id, owner_user_id
+
+
 def sync_supabase_safety_incident_alert(incident, *, event='created'):
     """
     Push a safety incident / warning alert to the assigned field engineer's
@@ -995,20 +1028,12 @@ def sync_supabase_safety_incident_alert(incident, *, event='created'):
 
     project = incident.project
     try:
-        project_row = _find_project_by_code(supabase_url, service_key, getattr(project, 'case_id', ''))
-        project_uuid = (project_row or {}).get('id')
-
-        engineer_user_id = None
-        eng_email = _resolve_mobile_engineer_email(
+        _, project_uuid, engineer_user_id, _ = _resolve_supabase_project_and_parties(
+            supabase_url,
+            service_key,
             project,
-            getattr(incident, 'assigned_engineer_name', '') or '',
+            engineer_name=getattr(incident, 'assigned_engineer_name', '') or '',
         )
-        if eng_email:
-            profile = _find_profile_by_email(supabase_url, service_key, eng_email)
-            engineer_user_id = (profile or {}).get('id')
-
-        if not engineer_user_id and project_row:
-            engineer_user_id = project_row.get('assigned_engineer_id')
 
         if not engineer_user_id:
             logger.warning(
@@ -1044,4 +1069,139 @@ def sync_supabase_safety_incident_alert(incident, *, event='created'):
         )
     except Exception as exc:
         logger.warning('Supabase safety incident alert sync skipped/failed cleanly: %s', exc)
+        return None
+
+
+def _parse_visit_datetime(raw_value):
+    """Return (aware_datetime_or_None, iso_string_or_None, display_label_or_None)."""
+    from datetime import date as dt_date, datetime as dt_datetime, timezone as dt_timezone
+    from django.utils import timezone
+    from django.utils.dateparse import parse_date, parse_datetime
+
+    if raw_value is None or raw_value == '':
+        return None, None, None
+
+    dt_val = None
+    if isinstance(raw_value, dt_datetime):
+        dt_val = raw_value
+    elif isinstance(raw_value, dt_date):
+        dt_val = dt_datetime(raw_value.year, raw_value.month, raw_value.day, 10, 0, tzinfo=dt_timezone.utc)
+    elif isinstance(raw_value, str):
+        clean = raw_value.strip()
+        parsed_dt = parse_datetime(clean)
+        if parsed_dt is not None:
+            dt_val = parsed_dt
+        else:
+            parsed_d = parse_date(clean)
+            if parsed_d is not None:
+                dt_val = dt_datetime(parsed_d.year, parsed_d.month, parsed_d.day, 10, 0, tzinfo=dt_timezone.utc)
+
+    if dt_val is None:
+        return None, str(raw_value), str(raw_value)
+
+    if timezone.is_naive(dt_val):
+        dt_val = timezone.make_aware(dt_val, dt_timezone.utc)
+
+    return dt_val, dt_val.isoformat(), dt_val.strftime('%d %b %Y')
+
+
+def sync_supabase_visit_schedule(visit, *, event='scheduled', reason='', sync_next_date=True):
+    """
+    Sync scheduled inspection visits, re-visits, and visit approvals to mobile Supabase:
+    - Patches `projects.next_inspection_at` / `last_inspection_at`
+    - Pushes a notification (including re-visit reason) to assigned engineer & owner
+    """
+    if visit is None or getattr(visit, 'project', None) is None:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    from django.utils import timezone
+
+    project = visit.project
+    try:
+        _, project_uuid, engineer_user_id, owner_user_id = _resolve_supabase_project_and_parties(
+            supabase_url,
+            service_key,
+            project,
+            engineer_name=getattr(visit, 'assigned_engineer_name', '') or '',
+            junior_engineer=getattr(visit, 'assigned_junior_engineer', None),
+        )
+
+        if not project_uuid:
+            logger.warning(
+                'Supabase visit sync skipped for %s: project not found in mobile Supabase',
+                getattr(project, 'case_id', ''),
+            )
+            return None
+
+        visit_dt, visit_iso, visit_date_label = _parse_visit_datetime(getattr(visit, 'visit_date', None))
+        now_iso = timezone.now().isoformat()
+
+        project_patch = {}
+        if event == 'approved' or getattr(visit, 'status', '') == 'Completed':
+            project_patch['last_inspection_at'] = visit_iso or now_iso
+        elif sync_next_date and visit_iso:
+            project_patch['next_inspection_at'] = visit_iso
+
+        if project_patch:
+            project_patch['updated_at'] = now_iso
+            _supabase_request(
+                supabase_url,
+                service_key,
+                'PATCH',
+                f'/rest/v1/projects?id=eq.{_eq_filter(project_uuid)}',
+                project_patch,
+            )
+
+        case_id = getattr(project, 'case_id', '') or 'Project'
+        visit_type = (getattr(visit, 'visit_type', '') or 'Site Inspection').strip()
+        visit_time = (getattr(visit, 'visit_time', '') or '10:00 AM').strip()
+        clean_reason = (reason or getattr(visit, 'engineer_remarks', '') or '').strip()
+        if clean_reason.startswith('[RE-INSPECTION REQUIRED]:'):
+            clean_reason = clean_reason.split(':', 1)[1].strip()
+
+        if event == 'approved':
+            notif_type = 'success'
+            category = 'visit_approved'
+            title = f'Visit Report Approved: {case_id}'
+            body = f'{visit_type} verified and approved by admin.'
+        elif event == 'revisit' or getattr(visit, 'reinspection_required', False):
+            notif_type = 'warning'
+            category = 'visit_reinspection'
+            title = f'Re-Visit Required: {case_id}'
+            when_part = f'Next visit: {visit_date_label} ({visit_time}). ' if (sync_next_date and visit_date_label) else ''
+            reason_part = clean_reason or 'Site re-inspection requested by admin.'
+            body = f'{when_part}Reason: {reason_part}'
+        else:
+            notif_type = 'info'
+            category = 'visit_scheduled'
+            title = f'Inspection Visit Scheduled: {case_id}'
+            when_part = f'{visit_date_label} at {visit_time}' if visit_date_label else visit_time
+            notes_part = f' Note: {clean_reason}' if clean_reason else ''
+            body = f'{visit_type} scheduled for {when_part}.{notes_part}'
+
+        recipients = []
+        if engineer_user_id:
+            recipients.append(engineer_user_id)
+        if owner_user_id and owner_user_id not in recipients:
+            recipients.append(owner_user_id)
+
+        pushed = []
+        for uid in recipients:
+            res = push_supabase_mobile_notification(
+                user_id=uid,
+                title=title,
+                body=body,
+                notif_type=notif_type,
+                category=category,
+                project_uuid=project_uuid,
+            )
+            if res is not None:
+                pushed.append(res)
+        return pushed or True
+    except Exception as exc:
+        logger.warning('Supabase visit sync skipped/failed cleanly: %s', exc)
         return None

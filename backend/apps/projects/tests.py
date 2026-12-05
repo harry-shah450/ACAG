@@ -312,3 +312,190 @@ class ProjectsAPITestCase(TestCase):
             self.assertEqual(res.status_code, status.HTTP_201_CREATED)
             self.assertEqual(res.data['data']['project_type'], ProjectType.COMPLETED_HOME)
             self.assertEqual(res.data['data']['division'], 'Sargodha')
+
+
+class VisitSupabaseSyncTestCase(TestCase):
+    def setUp(self):
+        from apps.accounts.models import JuniorEngineer
+
+        self.admin = User.objects.create_user(
+            username='visit_admin',
+            email='visit_admin@example.com',
+            password='password123',
+            role=UserRole.ADMIN,
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.fe_user = User.objects.create_user(
+            username='visit_fe',
+            email='bilal.visit@example.com',
+            first_name='Bilal',
+            last_name='Ahmad',
+            password='password123',
+            role=UserRole.FIELD_ENGINEER,
+        )
+        self.je = JuniorEngineer.objects.create(
+            sr_no=9950,
+            user=self.fe_user,
+            name='Bilal Ahmad',
+            cnic='35202-9950001-1',
+            email='bilal.visit@example.com',
+            division='Lahore',
+        )
+        self.project = Project.objects.create(
+            case_id='VST-2026-01',
+            owner_name='Zainab Bibi',
+            owner_phone='+923001119988',
+            owner_email='zainab.owner@example.com',
+            owner_cnic_hash='hash_vst_owner',
+            division='Lahore',
+            district='Lahore',
+            tehsil='Model Town',
+            latitude=31.5204,
+            longitude=74.3587,
+            project_type=ProjectType.UNDER_CONSTRUCTION,
+            plot_size_marla=5.0,
+            covered_area_sqft=1200.0,
+            loan_approved=2000000.0,
+            loan_disbursed=500000.0,
+            assigned_engineer=self.fe_user,
+            assigned_junior_engineer=self.je,
+            assigned_engineer_name='Bilal Ahmad',
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.admin)
+
+    def test_schedule_revisit_and_approve_sync_to_supabase(self):
+        import os
+        from unittest.mock import patch
+
+        calls = []
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            calls.append((method, path, payload))
+            if method == 'GET' and path.startswith('/rest/v1/projects?'):
+                return [{
+                    'id': 'sb-proj-vst-1',
+                    'project_code': 'VST-2026-01',
+                    'assigned_engineer_id': 'sb-eng-bilal',
+                    'owner_user_id': 'sb-owner-zainab',
+                }]
+            if method == 'GET' and 'bilal.visit%40example.com' in path:
+                return [{'id': 'sb-eng-bilal', 'email': 'bilal.visit@example.com', 'role': 'engineer'}]
+            if method == 'PATCH' and path.startswith('/rest/v1/projects?'):
+                return [{'id': 'sb-proj-vst-1', **(payload or {})}]
+            if method == 'POST' and path == '/rest/v1/notifications':
+                return [{'id': 'notif-vst', **(payload or {})}]
+            return None
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            # 1. Schedule regular inspection visit
+            res_sched = self.client.post('/visits/', {
+                'project': self.project.id,
+                'case_id': self.project.case_id,
+                'assigned_junior_engineer': self.je.id,
+                'assigned_engineer_name': 'Bilal Ahmad',
+                'visit_date': '2026-12-15',
+                'visit_time': '11:00 AM',
+                'visit_type': 'Routine Milestone Audit',
+                'purpose': 'Check lintel curing',
+                'status': 'Scheduled',
+            }, format='json')
+            self.assertEqual(res_sched.status_code, status.HTTP_201_CREATED)
+
+            patches = [c for c in calls if c[0] == 'PATCH']
+            self.assertEqual(len(patches), 1)
+            self.assertTrue(patches[0][2]['next_inspection_at'].startswith('2026-12-15'))
+
+            notifs = [c[2] for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual({n['user_id'] for n in notifs}, {'sb-eng-bilal', 'sb-owner-zainab'})
+            self.assertEqual(notifs[0]['type'], 'info')
+            self.assertEqual(notifs[0]['category'], 'visit_scheduled')
+            self.assertIn('15 Dec 2026', notifs[0]['body'])
+            self.assertIn('Check lintel curing', notifs[0]['body'])
+
+            # 2. Schedule re-visit from Houses Management flow
+            calls.clear()
+            res_revisit = self.client.post('/visits/', {
+                'project': self.project.id,
+                'case_id': self.project.case_id,
+                'assigned_junior_engineer': self.je.id,
+                'assigned_engineer_name': 'Bilal Ahmad',
+                'visit_date': '2026-12-18',
+                'visit_time': '02:00 PM',
+                'visit_type': 'Re-Visit Verification',
+                'purpose': 'Steel spacing needs re-verification',
+                'status': 'Scheduled',
+                'reinspection_required': True,
+            }, format='json')
+            self.assertEqual(res_revisit.status_code, status.HTTP_201_CREATED)
+            visit_id = res_revisit.data['data']['id']
+
+            patches = [c for c in calls if c[0] == 'PATCH']
+            self.assertEqual(len(patches), 1)
+            self.assertTrue(patches[0][2]['next_inspection_at'].startswith('2026-12-18'))
+
+            notifs = [c[2] for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual(len(notifs), 2)
+            self.assertEqual(notifs[0]['type'], 'warning')
+            self.assertEqual(notifs[0]['category'], 'visit_reinspection')
+            self.assertIn('18 Dec 2026', notifs[0]['body'])
+            self.assertIn('Steel spacing needs re-verification', notifs[0]['body'])
+
+            # 3. Order re-inspection on existing Visit with updated date
+            calls.clear()
+            res_reinspect = self.client.post(f'/visits/{visit_id}/re-inspect/', {
+                'reason': 'Photos were blurred; re-check foundation',
+                'visit_date': '2026-12-20',
+            }, format='json')
+            self.assertEqual(res_reinspect.status_code, status.HTTP_200_OK)
+
+            patches = [c for c in calls if c[0] == 'PATCH']
+            self.assertEqual(len(patches), 1)
+            self.assertTrue(patches[0][2]['next_inspection_at'].startswith('2026-12-20'))
+
+            notifs = [c[2] for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual(len(notifs), 2)
+            self.assertEqual(notifs[0]['type'], 'warning')
+            self.assertIn('Photos were blurred; re-check foundation', notifs[0]['body'])
+
+            # 4. Approve visit report
+            calls.clear()
+            res_approve = self.client.post(f'/visits/{visit_id}/approve/', {}, format='json')
+            self.assertEqual(res_approve.status_code, status.HTTP_200_OK)
+
+            patches = [c for c in calls if c[0] == 'PATCH']
+            self.assertEqual(len(patches), 1)
+            self.assertIn('last_inspection_at', patches[0][2])
+
+            notifs = [c[2] for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual(len(notifs), 2)
+            self.assertEqual(notifs[0]['type'], 'success')
+            self.assertEqual(notifs[0]['category'], 'visit_approved')
+
+    def test_visit_create_succeeds_even_when_supabase_fails(self):
+        import os
+        from unittest.mock import patch
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=RuntimeError('Supabase unavailable'),
+        ):
+            res = self.client.post('/visits/', {
+                'project': self.project.id,
+                'visit_date': '2026-12-22',
+                'purpose': 'Routine check',
+                'status': 'Scheduled',
+            }, format='json')
+            self.assertEqual(res.status_code, status.HTTP_201_CREATED)
