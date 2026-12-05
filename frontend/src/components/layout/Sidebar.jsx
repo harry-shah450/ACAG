@@ -54,18 +54,18 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
 
   const allNavItems = [
     { pageKey: 'dashboard', label: t('navDashboard'), path: '/', icon: LayoutDashboard, exact: true },
-    { pageKey: 'houses', label: t('navHouses'), path: '/houses', icon: Home, badge: houses?.length ? `${houses.length}` : null, badgeColor: 'bg-[#DCFCE7] text-[#166534]' },
+    { pageKey: 'houses', label: t('navHouses'), path: '/houses', icon: Home, badge: houses?.length ? `${houses.length}` : null, badgeColor: 'bg-[#A1F5BB] text-[#00512C]' },
     { pageKey: 'engineer-visits', label: t('navEngineerVisits'), path: '/engineer-visits', icon: ClipboardCheck },
     { pageKey: 'review-queue', label: t('navReviewQueue'), path: '/review-queue', icon: ClipboardList },
     { pageKey: 'handover', label: t('navHandover'), path: '/handover', icon: KeyRound },
     { pageKey: 'engineers', label: t('navEngineers'), path: '/engineers', icon: HardHat },
-    { pageKey: 'safety', label: t('navSafetyManagement'), path: '/safety', icon: ShieldAlert, badge: criticalSafetyCount > 0 ? `${criticalSafetyCount}` : null, badgeColor: 'bg-[#FEE2E2] text-[#991B1B]' },
+    { pageKey: 'safety', label: t('navSafetyManagement'), path: '/safety', icon: ShieldAlert, badge: criticalSafetyCount > 0 ? `${criticalSafetyCount}` : null, badgeColor: 'bg-[#FFDAD6] text-[#BA1A1A]' },
     { pageKey: 'environmental', label: t('navEnvironmentalMonitoring'), path: '/environmental', icon: CloudSun },
-    { pageKey: 'ai-hazards', label: t('navAiHazards'), path: '/ai-hazards', icon: Cpu, badge: pendingAiCount > 0 ? `${pendingAiCount}` : null, badgeColor: 'bg-[#FEF3C7] text-[#92400E]' },
+    { pageKey: 'ai-hazards', label: t('navAiHazards'), path: '/ai-hazards', icon: Cpu, badge: pendingAiCount > 0 ? `${pendingAiCount}` : null, badgeColor: 'bg-[#FFDCBD] text-[#895000]' },
     { pageKey: 'gis-map', label: t('navGisMap'), path: '/gis-map', icon: MapPin },
     { pageKey: 'reports', label: t('navReportsAnalytics'), path: '/reports', icon: BarChart3 },
     { pageKey: 'users', label: t('navUsers'), path: '/users', icon: UserCog },
-    { pageKey: 'notifications', label: t('navNotifications'), path: '/notifications', icon: Bell, badge: unreadNotifsCount > 0 ? `${unreadNotifsCount}` : null, badgeColor: 'bg-[#B91C1C] text-white' },
+    { pageKey: 'notifications', label: t('navNotifications'), path: '/notifications', icon: Bell, badge: unreadNotifsCount > 0 ? `${unreadNotifsCount}` : null, badgeColor: 'bg-[#BA1A1A] text-white' },
     { pageKey: 'settings', label: t('navSettings'), path: '/settings', icon: Settings },
   ];
 
@@ -95,15 +95,15 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                   isCollapsedDesktop ? 'justify-center px-0' : 'justify-between px-3'
                 } ${
                   isActive
-                    ? 'bg-[#064E3B] text-white font-semibold'
-                    : 'text-[#334155] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                    ? 'bg-[#00512C] text-white font-semibold'
+                    : 'text-[#3F4941] hover:bg-[#FBF9F8] hover:text-[#111C2D]'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
                   <div className={`flex items-center min-w-0 ${isCollapsedDesktop ? 'justify-center' : 'gap-2.5'}`}>
-                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-[#475569] group-hover:text-[#0F172A]'}`} />
+                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-white' : 'text-[#3F4941] group-hover:text-[#111C2D]'}`} />
                     {!isCollapsedDesktop && (
                       <span className="truncate">{item.label}</span>
                     )}
@@ -112,7 +112,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                   {!isCollapsedDesktop && item.badge && (
                     <span
                       className={`h-4.5 min-w-[18px] px-1.5 rounded text-[10px] font-bold flex items-center justify-center shrink-0 ${
-                        isActive ? 'bg-white/20 text-white' : (item.badgeColor || 'bg-[#F1F5F9] text-[#334155]')
+                        isActive ? 'bg-white/20 text-white' : (item.badgeColor || 'bg-[#FBF9F8] text-[#3F4941]')
                       }`}
                     >
                       {item.badge}
@@ -133,12 +133,12 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
         dir={isRTL ? 'rtl' : 'ltr'}
         className={`hidden md:flex ${
           collapsed ? 'w-[72px]' : 'w-[244px]'
-        } shrink-0 border-r border-[#CBD5E1] bg-white h-full flex-col justify-between p-3 transition-all duration-200 select-none z-30`}
+        } shrink-0 border-r border-[#BFC9BE] bg-white h-full flex-col justify-between p-3 transition-all duration-200 select-none z-30`}
       >
         <div className="space-y-3 overflow-y-auto overflow-x-hidden sidebar-scrollbar min-h-0 flex-1">
           <div
             dir="ltr"
-            className={`flex pb-2.5 border-b border-[#E2E8F0] shrink-0 ${
+            className={`flex pb-2.5 border-b border-[#E8EEFF] shrink-0 ${
               collapsed ? 'flex-col items-center gap-2' : 'items-center justify-between px-1'
             }`}
           >
@@ -151,10 +151,10 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
               />
               {!collapsed && (
                 <div className={`overflow-hidden ${isRTL ? 'leading-snug py-0.5 text-right' : 'leading-tight'}`}>
-                  <div className="text-xs font-bold tracking-tight text-[#0F172A] truncate">
+                  <div className="text-xs font-bold tracking-tight text-[#111C2D] truncate">
                     {t('brandTitle')}
                   </div>
-                  <div className="text-[10.5px] font-semibold text-[#047857] truncate">
+                  <div className="text-[10.5px] font-semibold text-[#0F6B3E] truncate">
                     {t('brandSubtitle')}
                   </div>
                 </div>
@@ -166,8 +166,8 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
               onClick={() => setCollapsed(!collapsed)}
               className={`${
                 collapsed
-                  ? 'w-9 h-7 flex items-center justify-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#ECFDF5] hover:border-[#A7F3D0] text-[#475569] hover:text-[#064E3B]'
-                  : 'p-1 rounded text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9]'
+                  ? 'w-9 h-7 flex items-center justify-center rounded-md border border-[#E8EEFF] bg-[#F0F3FF] hover:bg-[#F0F3FF] hover:border-[#95E9B0] text-[#3F4941] hover:text-[#00512C]'
+                  : 'p-1 rounded text-[#6F7A70] hover:text-[#111C2D] hover:bg-[#FBF9F8]'
               } transition cursor-pointer shrink-0`}
               title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
@@ -182,18 +182,18 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
           {renderNavList(false)}
         </div>
 
-        <div className="pt-2.5 border-t border-[#E2E8F0] bg-white shrink-0">
+        <div className="pt-2.5 border-t border-[#E8EEFF] bg-white shrink-0">
           {!collapsed ? (
-            <div className="flex items-center justify-between p-2 rounded-md bg-[#F8FAFC] border border-[#CBD5E1]">
+            <div className="flex items-center justify-between p-2 rounded-md bg-[#F0F3FF] border border-[#BFC9BE]">
               <div className="flex items-center gap-2 overflow-hidden">
-                <div className="h-8 w-8 rounded-full bg-[#064E3B] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <div className="h-8 w-8 rounded-full bg-[#00512C] text-white text-xs font-bold flex items-center justify-center shrink-0">
                   {initials}
                 </div>
                 <div className={`overflow-hidden leading-snug ${isRTL ? 'text-right py-0.5' : 'text-left'}`}>
-                  <div className="text-xs font-semibold text-[#0F172A] truncate">
+                  <div className="text-xs font-semibold text-[#111C2D] truncate">
                     {displayName}
                   </div>
-                  <div className="text-[10.5px] text-[#047857] font-semibold truncate">
+                  <div className="text-[10.5px] text-[#0F6B3E] font-semibold truncate">
                     {t('superAdmin')}
                   </div>
                 </div>
@@ -202,7 +202,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="p-1.5 text-[#64748B] hover:text-[#B91C1C] hover:bg-[#FEE2E2] rounded transition cursor-pointer"
+                className="p-1.5 text-[#6F7A70] hover:text-[#BA1A1A] hover:bg-[#FFDAD6] rounded transition cursor-pointer"
                 title={t('logout')}
               >
                 <LogOut className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
@@ -211,7 +211,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
           ) : (
             <div className="flex flex-col items-center gap-2">
               <div
-                className="h-8 w-8 rounded-full bg-[#064E3B] text-white text-xs font-bold flex items-center justify-center"
+                className="h-8 w-8 rounded-full bg-[#00512C] text-white text-xs font-bold flex items-center justify-center"
                 title={displayName}
               >
                 {initials}
@@ -219,7 +219,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="p-1.5 text-[#64748B] hover:text-[#B91C1C] hover:bg-[#FEE2E2] rounded transition cursor-pointer"
+                className="p-1.5 text-[#6F7A70] hover:text-[#BA1A1A] hover:bg-[#FFDAD6] rounded transition cursor-pointer"
                 title={t('logout')}
               >
                 <LogOut className="h-4 w-4" />
@@ -238,10 +238,10 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
 
           <div
             dir={isRTL ? 'rtl' : 'ltr'}
-            className="fixed top-0 bottom-0 left-0 flex flex-col justify-between w-[250px] max-w-[85vw] bg-white h-full p-3 border-r border-[#CBD5E1] shadow-xl z-50"
+            className="fixed top-0 bottom-0 left-0 flex flex-col justify-between w-[250px] max-w-[85vw] bg-white h-full p-3 border-r border-[#BFC9BE] shadow-xl z-50"
           >
             <div className="space-y-3 overflow-y-auto overflow-x-hidden sidebar-scrollbar pr-0.5 min-h-0 flex-1">
-              <div dir="ltr" className="flex items-center justify-between pb-2.5 border-b border-[#E2E8F0]">
+              <div dir="ltr" className="flex items-center justify-between pb-2.5 border-b border-[#E8EEFF]">
                 <div className="flex items-center gap-2 overflow-hidden">
                   <img
                     src="/favicon.svg?v=acag"
@@ -249,10 +249,10 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                     className="h-8 w-8 rounded-md shrink-0"
                   />
                   <div className={`overflow-hidden ${isRTL ? 'leading-snug py-0.5 text-right' : 'leading-tight'}`}>
-                    <div className="text-xs font-bold text-[#0F172A] truncate">
+                    <div className="text-xs font-bold text-[#111C2D] truncate">
                       {t('brandTitle')}
                     </div>
-                    <div className="text-[10.5px] font-semibold text-[#047857] truncate">
+                    <div className="text-[10.5px] font-semibold text-[#0F6B3E] truncate">
                       {t('brandSubtitle')}
                     </div>
                   </div>
@@ -261,7 +261,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen?.(false)}
-                  className="p-1 rounded text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition cursor-pointer"
+                  className="p-1 rounded text-[#6F7A70] hover:text-[#111C2D] hover:bg-[#FBF9F8] transition cursor-pointer"
                   title="Close Menu"
                 >
                   <X className="h-4 w-4" />
@@ -271,17 +271,17 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
               {renderNavList(true)}
             </div>
 
-            <div className="pt-2.5 border-t border-[#E2E8F0] bg-white">
-              <div className="flex items-center justify-between p-2 rounded-md bg-[#F8FAFC] border border-[#CBD5E1]">
+            <div className="pt-2.5 border-t border-[#E8EEFF] bg-white">
+              <div className="flex items-center justify-between p-2 rounded-md bg-[#F0F3FF] border border-[#BFC9BE]">
                 <div className="flex items-center gap-2 overflow-hidden">
-                  <div className="h-8 w-8 rounded-full bg-[#064E3B] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-[#00512C] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     {initials}
                   </div>
                   <div className={`overflow-hidden leading-snug ${isRTL ? 'text-right py-0.5' : 'text-left'}`}>
-                    <div className="text-xs font-semibold text-[#0F172A] truncate">
+                    <div className="text-xs font-semibold text-[#111C2D] truncate">
                       {displayName}
                     </div>
-                    <div className="text-[10.5px] text-[#047857] font-semibold truncate">
+                    <div className="text-[10.5px] text-[#0F6B3E] font-semibold truncate">
                       {t('superAdmin')}
                     </div>
                   </div>
@@ -290,7 +290,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="p-1.5 text-[#64748B] hover:text-[#B91C1C] hover:bg-[#FEE2E2] rounded transition cursor-pointer"
+                  className="p-1.5 text-[#6F7A70] hover:text-[#BA1A1A] hover:bg-[#FFDAD6] rounded transition cursor-pointer"
                   title={t('logout')}
                 >
                   <LogOut className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />

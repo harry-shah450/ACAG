@@ -144,57 +144,57 @@ export const HandoverDashboard = () => {
   return (
     <div className="space-y-4">
       {/* Executive Header Strip */}
-      <div className="rounded-[8px] bg-[#064E3B] px-5 py-3.5 text-white border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-        <div className="h-9 w-9 rounded-md bg-[#047857] flex items-center justify-center text-white border border-white/15 shrink-0">
+      <div className="rounded-[8px] bg-[#00512C] px-5 py-3.5 text-white border border-[#0F6B3E] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3.5">
+        <div className="h-9 w-9 rounded-md bg-[#0F6B3E] flex items-center justify-center text-white border border-white/15 shrink-0">
           <KeyRound className="h-4.5 w-4.5" />
         </div>
         <div>
           <h1 className="text-lg font-bold text-white">{t('handoverTitle')}</h1>
-          <p className="text-xs text-emerald-100/90 mt-0.5">{t('handoverDesc')}</p>
+          <p className="text-xs text-[#95E9B0] mt-0.5">{t('handoverDesc')}</p>
         </div>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="p-4 rounded-[8px] bg-white border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
+        <div className="p-4 rounded-[8px] bg-white border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] block">{t('totalHandedOver')}</span>
-            <span className="text-2xl font-bold text-[#15803D] mt-1 block ltr-isolate">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6F7A70] block">{t('totalHandedOver')}</span>
+            <span className="text-2xl font-bold text-[#0F6B3E] mt-1 block ltr-isolate">
               {summary?.total_handovers_completed !== undefined ? summary.total_handovers_completed : (summary?.total_handed_over || 0)}
             </span>
           </div>
-          <div className="h-9 w-9 rounded-md bg-[#DCFCE7] text-[#15803D] flex items-center justify-center">
+          <div className="h-9 w-9 rounded-md bg-[#A1F5BB] text-[#0F6B3E] flex items-center justify-center">
             <CheckCircle2 className="h-5 w-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-[8px] bg-white border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
+        <div className="p-4 rounded-[8px] bg-white border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] block">{t('pendingHandover')}</span>
-            <span className="text-2xl font-bold text-[#B45309] mt-1 block ltr-isolate">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6F7A70] block">{t('pendingHandover')}</span>
+            <span className="text-2xl font-bold text-[#895000] mt-1 block ltr-isolate">
               {summary?.pending_handover_count !== undefined ? summary.pending_handover_count : (summary?.pending_handover || 0)}
             </span>
           </div>
-          <div className="h-9 w-9 rounded-md bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
+          <div className="h-9 w-9 rounded-md bg-[#FFDCBD] text-[#895000] flex items-center justify-center">
             <Clock className="h-5 w-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-[8px] bg-white border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
+        <div className="p-4 rounded-[8px] bg-white border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] block">{t('underConstructionCount')}</span>
-            <span className="text-2xl font-bold text-[#1D4ED8] mt-1 block ltr-isolate">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6F7A70] block">{t('underConstructionCount')}</span>
+            <span className="text-2xl font-bold text-[#2563EB] mt-1 block ltr-isolate">
               {summary?.under_construction_count !== undefined ? summary.under_construction_count : (summary?.total_under_construction || 0)}
             </span>
           </div>
-          <div className="h-9 w-9 rounded-md bg-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center">
+          <div className="h-9 w-9 rounded-md bg-[#D7E3F9] text-[#2563EB] flex items-center justify-center">
             <Building className="h-5 w-5" />
           </div>
         </div>
       </div>
 
       {/* Handovers Table */}
-      <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div className="bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
         {loading ? (
           <Spinner message="Loading handover status..." className="h-64" />
         ) : (
@@ -202,7 +202,7 @@ export const HandoverDashboard = () => {
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full table-auto border-collapse text-xs min-w-[760px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
+                <tr className="border-b border-[#E8EEFF] bg-[#00512C] text-white text-[11px] font-semibold uppercase tracking-wider">
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('caseId')}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('applicantName')}</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{t('utilitiesChecklist')}</th>
@@ -212,10 +212,10 @@ export const HandoverDashboard = () => {
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E8EEFF]">
                 {handovers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-[#64748B] font-medium">
+                    <td colSpan={7} className="py-10 text-center text-[#6F7A70] font-medium">
                       {isRTL ? 'کوئی حوالگی ریکارڈ موجود نہیں ہے۔' : 'No handover records found in database.'}
                     </td>
                   </tr>
@@ -233,28 +233,28 @@ export const HandoverDashboard = () => {
                     ? Number(h.satisfaction_rating)
                     : (h.occupant_details?.satisfaction_rating !== undefined ? Number(h.occupant_details.satisfaction_rating) : null);
                   return (
-                    <tr key={getProjectId(h) || caseId || idx} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
-                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#064E3B] ltr-isolate">
+                    <tr key={getProjectId(h) || caseId || idx} className="h-[44px] hover:bg-[#F0F3FF] transition align-middle">
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#00512C] ltr-isolate">
                         {caseId}
                       </td>
-                      <td className="py-2.5 px-4 font-semibold text-[#0F172A]">
+                      <td className="py-2.5 px-4 font-semibold text-[#111C2D]">
                         <div>{ownerName}</div>
                         {h.location && (
-                          <div className="text-[11px] font-normal text-[#64748B]">{h.location}</div>
+                          <div className="text-[11px] font-normal text-[#6F7A70]">{h.location}</div>
                         )}
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         <div className="flex gap-1.5">
-                          <span title="Electricity" className={`p-1 rounded ${h.electricity_connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
+                          <span title="Electricity" className={`p-1 rounded ${h.electricity_connected ? 'bg-[#A1F5BB] text-[#0F6B3E]' : 'bg-[#FBF9F8] text-[#6F7A70]'}`}>
                             <Zap className="h-3.5 w-3.5" />
                           </span>
-                          <span title="Gas" className={`p-1 rounded ${h.gas_connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
+                          <span title="Gas" className={`p-1 rounded ${h.gas_connected ? 'bg-[#A1F5BB] text-[#0F6B3E]' : 'bg-[#FBF9F8] text-[#6F7A70]'}`}>
                             <Flame className="h-3.5 w-3.5" />
                           </span>
-                          <span title="Water" className={`p-1 rounded ${waterConnected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
+                          <span title="Water" className={`p-1 rounded ${waterConnected ? 'bg-[#A1F5BB] text-[#0F6B3E]' : 'bg-[#FBF9F8] text-[#6F7A70]'}`}>
                             <Droplet className="h-3.5 w-3.5" />
                           </span>
-                          <span title="Drainage" className={`p-1 rounded ${h.drainage_connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
+                          <span title="Drainage" className={`p-1 rounded ${h.drainage_connected ? 'bg-[#A1F5BB] text-[#0F6B3E]' : 'bg-[#FBF9F8] text-[#6F7A70]'}`}>
                             <Waves className="h-3.5 w-3.5" />
                           </span>
                         </div>
@@ -262,39 +262,39 @@ export const HandoverDashboard = () => {
                       <td className="py-2.5 px-4 whitespace-nowrap text-[11px]">
                         <div className="space-y-1">
                           {hasElevAi ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ECFDF5] text-[#064E3B] border border-[#A7F3D0] font-semibold">
-                              <ShieldCheck className="h-3 w-3 text-[#15803D]" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F0F3FF] text-[#00512C] border border-[#95E9B0] font-semibold">
+                              <ShieldCheck className="h-3 w-3 text-[#0F6B3E]" />
                               <span>
                                 {elevAi.is_single_storey || elevAi.single_storey ? '1-Storey' : 'Elevation AI'}
                                 {elevAi.estimated_area_sqft || elevAi.covered_area_sqft ? ` • ${elevAi.estimated_area_sqft || elevAi.covered_area_sqft} sq.ft` : ''}
                               </span>
                             </span>
                           ) : (
-                            <span className="text-[#94A3B8]">AI Elevation Pending</span>
+                            <span className="text-[#6F7A70]">AI Elevation Pending</span>
                           )}
                           <div className="flex items-center gap-1">
                             {satVal ? (
-                              <span className="inline-flex items-center gap-0.5 font-bold text-[#92400E]">
+                              <span className="inline-flex items-center gap-0.5 font-bold text-[#895000]">
                                 {[1, 2, 3, 4, 5].map((s) => (
                                   <Star
                                     key={s}
-                                    className={`h-3 w-3 ${s <= satVal ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#CBD5E1]'}`}
+                                    className={`h-3 w-3 ${s <= satVal ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#BFC9BE]'}`}
                                   />
                                 ))}
-                                <span className="ml-1 text-[10px] text-[#475569]">({satVal}/5)</span>
+                                <span className="ml-1 text-[10px] text-[#3F4941]">({satVal}/5)</span>
                               </span>
                             ) : (
-                              <span className="text-[10px] text-[#94A3B8]">No rating yet</span>
+                              <span className="text-[10px] text-[#6F7A70]">No rating yet</span>
                             )}
                           </div>
                         </div>
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap text-[11px] font-medium">
                         <div className="space-y-0.5">
-                          <div className={benSigned ? 'text-[#15803D] font-semibold' : 'text-[#64748B]'}>
+                          <div className={benSigned ? 'text-[#0F6B3E] font-semibold' : 'text-[#6F7A70]'}>
                             &bull; Owner: {benSigned ? 'Signed' : 'Pending'}
                           </div>
-                          <div className={engSigned ? 'text-[#15803D] font-semibold' : 'text-[#64748B]'}>
+                          <div className={engSigned ? 'text-[#0F6B3E] font-semibold' : 'text-[#6F7A70]'}>
                             &bull; Engineer: {engSigned ? 'Signed' : 'Pending'}
                           </div>
                         </div>
@@ -308,7 +308,7 @@ export const HandoverDashboard = () => {
                         <div className={`inline-flex items-center gap-2`}>
                         <button
                           onClick={() => handleOpenManage(h)}
-                          className="px-3 py-1 rounded-md border border-[#CBD5E1] font-semibold text-xs text-[#0F172A] bg-white hover:border-[#064E3B] hover:bg-[#ECFDF5] transition cursor-pointer"
+                          className="px-3 py-1 rounded-md border border-[#BFC9BE] font-semibold text-xs text-[#111C2D] bg-white hover:border-[#00512C] hover:bg-[#F0F3FF] transition cursor-pointer"
                         >
                           {t('manageHandover')}
                         </button>
@@ -316,7 +316,7 @@ export const HandoverDashboard = () => {
                           <button
                             type="button"
                             onClick={() => handleDownloadCertificate(h)}
-                            className="px-3 py-1 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white font-semibold text-xs inline-flex items-center gap-1 transition cursor-pointer"
+                            className="px-3 py-1 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white font-semibold text-xs inline-flex items-center gap-1 transition cursor-pointer"
                           >
                             <Download className="h-3.5 w-3.5" />
                             <span>PDF</span>
@@ -350,18 +350,18 @@ export const HandoverDashboard = () => {
         <div className="space-y-5 text-xs">
           {/* Summary Banner */}
           {selectedHandover && (
-            <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-3.5 rounded-lg bg-[#F0F3FF] border border-[#95E9B0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-2 py-0.5 rounded bg-[#064E3B] text-white font-mono font-bold text-[11px] ltr-isolate">
+                  <span className="px-2 py-0.5 rounded bg-[#00512C] text-white font-mono font-bold text-[11px] ltr-isolate">
                     {selectedHandover.case_id || selectedHandover.project?.case_id || '—'}
                   </span>
-                  <span className="font-bold text-[#0F172A] text-sm truncate">
+                  <span className="font-bold text-[#111C2D] text-sm truncate">
                     {selectedHandover.owner_name || selectedHandover.project?.owner_name || '—'}
                   </span>
                 </div>
                 {selectedHandover.location && (
-                  <p className="text-[11px] text-[#475569] font-medium truncate">
+                  <p className="text-[11px] text-[#3F4941] font-medium truncate">
                     {selectedHandover.location} {selectedHandover.stage ? `• ${selectedHandover.stage}` : ''}
                   </p>
                 )}
@@ -404,10 +404,10 @@ export const HandoverDashboard = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {[
-                { id: 'electricity_connected', label: t('electricity'), icon: Zap, activeColor: 'text-[#92400E] bg-[#FEF3C7]' },
-                { id: 'gas_connected', label: t('gas'), icon: Flame, activeColor: 'text-[#B45309] bg-[#FEF3C7]' },
-                { id: 'water_supply_connected', label: t('water'), icon: Droplet, activeColor: 'text-[#1E40AF] bg-[#DBEAFE]' },
-                { id: 'drainage_connected', label: t('drainage'), icon: Waves, activeColor: 'text-[#166534] bg-[#DCFCE7]' },
+                { id: 'electricity_connected', label: t('electricity'), icon: Zap, activeColor: 'text-[#895000] bg-[#FFDCBD]' },
+                { id: 'gas_connected', label: t('gas'), icon: Flame, activeColor: 'text-[#895000] bg-[#FFDCBD]' },
+                { id: 'water_supply_connected', label: t('water'), icon: Droplet, activeColor: 'text-[#535F71] bg-[#D7E3F9]' },
+                { id: 'drainage_connected', label: t('drainage'), icon: Waves, activeColor: 'text-[#00512C] bg-[#A1F5BB]' },
               ].map((u) => {
                 const Icon = u.icon;
                 const checked = !!checklist[u.id];
@@ -447,7 +447,7 @@ export const HandoverDashboard = () => {
               type="button"
               onClick={handleSaveChecklist}
               disabled={saving}
-              className="w-full py-2.5 px-4 bg-[#064E3B] hover:bg-[#047857] text-white font-bold rounded-lg shadow-sm transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 bg-[#00512C] hover:bg-[#0F6B3E] text-white font-bold rounded-lg shadow-sm transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>{saving ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...') : (isRTL ? 'سہولیات اور درجہ بندی محفوظ کریں' : 'Save Utilities & Rating')}</span>
@@ -466,45 +466,45 @@ export const HandoverDashboard = () => {
             const ratingVal = checklist.satisfaction_rating ? Number(checklist.satisfaction_rating) : 0;
 
             return (
-              <div className="pt-4 border-t border-[#E2E8F0] space-y-3">
-                <h4 className="font-bold text-[#0F172A] text-xs uppercase tracking-wider flex items-center gap-2">
-                  <Home className="h-4 w-4 text-[#064E3B]" />
+              <div className="pt-4 border-t border-[#E8EEFF] space-y-3">
+                <h4 className="font-bold text-[#111C2D] text-xs uppercase tracking-wider flex items-center gap-2">
+                  <Home className="h-4 w-4 text-[#00512C]" />
                   <span>{isRTL ? 'فرنٹ ایلیویشن اے آئی تصدیق اور اطمینان کی درجہ بندی' : 'Front Elevation AI Verification & Beneficiary Rating'}</span>
                 </h4>
 
-                <div className="p-3.5 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1] space-y-2.5">
+                <div className="p-3.5 rounded-lg bg-[#F0F3FF] border border-[#BFC9BE] space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-[#334155]">
+                    <span className="text-[11px] font-bold text-[#3F4941]">
                       {isRTL ? 'موبائل ایپ ماڈیول 05 — فرنٹ ایلیویشن' : 'Mobile Module 05 — Front Elevation AI Check'}
                     </span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${hasModalElev ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}`}>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${hasModalElev ? 'bg-[#A1F5BB] text-[#0F6B3E]' : 'bg-[#FBF9F8] text-[#6F7A70]'}`}>
                       {hasModalElev ? 'Verified on Mobile' : 'Awaiting Mobile Upload'}
                     </span>
                   </div>
 
                   {hasModalElev ? (
                     <div className="grid grid-cols-3 gap-2 text-[11px]">
-                      <div className="p-2 rounded bg-white border border-[#E2E8F0]">
-                        <span className="text-[#64748B] block text-[10px]">Storey Check</span>
-                        <span className={`font-bold ${storeyOk ? 'text-[#15803D]' : 'text-[#92400E]'}`}>
+                      <div className="p-2 rounded bg-white border border-[#E8EEFF]">
+                        <span className="text-[#6F7A70] block text-[10px]">Storey Check</span>
+                        <span className={`font-bold ${storeyOk ? 'text-[#0F6B3E]' : 'text-[#895000]'}`}>
                           {storeyOk ? '1-Storey ✓' : (modalElevAi.stories ? `${modalElevAi.stories}-Storey` : 'Check Pending')}
                         </span>
                       </div>
-                      <div className="p-2 rounded bg-white border border-[#E2E8F0]">
-                        <span className="text-[#64748B] block text-[10px]">Covered Area</span>
-                        <span className="font-bold text-[#0F172A]">
+                      <div className="p-2 rounded bg-white border border-[#E8EEFF]">
+                        <span className="text-[#6F7A70] block text-[10px]">Covered Area</span>
+                        <span className="font-bold text-[#111C2D]">
                           {estArea ? `${estArea} sq.ft` : '≤ 800 sq.ft'}
                         </span>
                       </div>
-                      <div className="p-2 rounded bg-white border border-[#E2E8F0]">
-                        <span className="text-[#64748B] block text-[10px]">Roof Status</span>
-                        <span className={`font-bold ${roofOk ? 'text-[#15803D]' : 'text-[#475569]'}`}>
+                      <div className="p-2 rounded bg-white border border-[#E8EEFF]">
+                        <span className="text-[#6F7A70] block text-[10px]">Roof Status</span>
+                        <span className={`font-bold ${roofOk ? 'text-[#0F6B3E]' : 'text-[#3F4941]'}`}>
                           {roofOk ? 'Completed ✓' : (modalElevAi.roof_type || 'Recorded')}
                         </span>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-[#64748B]">
+                    <p className="text-[11px] text-[#6F7A70]">
                       {isRTL
                         ? 'موبائل ایپ سے فرنٹ ایلیویشن کی تصویر اور رقبہ کی تصدیق موصول ہونے کے بعد یہاں ظاہر ہوگی۔'
                         : 'Single-storey, covered area (≤ 800 sq.ft), and roof completion AI checks from the mobile app appear here.'}
@@ -513,12 +513,12 @@ export const HandoverDashboard = () => {
                 </div>
 
                 {/* Satisfaction Rating (1-5) */}
-                <div className="p-3.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] flex flex-wrap items-center justify-between gap-2">
+                <div className="p-3.5 rounded-lg bg-[#F0F3FF] border border-[#95E9B0] flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="text-[11px] font-bold text-[#064E3B] block">
+                    <span className="text-[11px] font-bold text-[#00512C] block">
                       {isRTL ? 'مالک مکان کا اطمینان (1 تا 5 ستارے)' : 'Beneficiary Satisfaction Rating (1–5)'}
                     </span>
-                    <span className="text-[10px] text-[#475569]">
+                    <span className="text-[10px] text-[#3F4941]">
                       {ratingVal ? `Selected Rating: ${ratingVal} / 5` : 'Click stars to set or verify rating'}
                     </span>
                   </div>
@@ -535,7 +535,7 @@ export const HandoverDashboard = () => {
                           className={`h-5 w-5 ${
                             starVal <= ratingVal
                               ? 'fill-[#F59E0B] text-[#F59E0B]'
-                              : 'text-[#CBD5E1] hover:text-[#F59E0B]'
+                              : 'text-[#BFC9BE] hover:text-[#F59E0B]'
                           }`}
                         />
                       </button>

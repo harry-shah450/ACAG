@@ -293,26 +293,26 @@ export const EnvironmentalMonitoring = () => {
   return (
     <div className="space-y-4">
       {toastMsg && (
-        <div className="p-3 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-[#064E3B] text-xs font-semibold flex items-center justify-between">
+        <div className="p-3 rounded-md bg-[#F0F3FF] border border-[#95E9B0] text-[#00512C] text-xs font-semibold flex items-center justify-between">
           <span>{toastMsg}</span>
           <button type="button" onClick={() => setToastMsg('')}><X className="h-4 w-4" /></button>
         </div>
       )}
 
       {/* Executive Header Strip */}
-      <div className="bg-[#064E3B] rounded-[8px] px-5 py-4 text-white border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      <div className="bg-[#00512C] rounded-[8px] px-5 py-4 text-white border border-[#0F6B3E] shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 flex items-center gap-1.5 uppercase tracking-wider">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#4ADE80]" />
+              <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#0F6B3E] text-[#F0F3FF] border border-white/20 flex items-center gap-1.5 uppercase tracking-wider">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#95E9B0]" />
                 APNI CHHAT APNA GHAR (ACAG)
               </span>
             </div>
             <h1 className="text-lg font-bold tracking-tight text-white">
               {isRTL ? 'ماحولیاتی و سماجی تحفظ (ESS / HSE) 10 نکاتی چیک لسٹ' : 'Environmental & Social Safeguards (ESS) Checklist'}
             </h1>
-            <p className="text-xs text-emerald-100/90 mt-0.5 max-w-2xl">
+            <p className="text-xs text-[#95E9B0] mt-0.5 max-w-2xl">
               {isRTL
                 ? 'سرکاری 10 نکاتی حفاظتی و ماحولیاتی معائنہ فارم (6 HSE + 4 ESS) — تمام جوابات ڈیٹا بیس میں محفوظ ہوتے ہیں'
                 : 'Official 10-point field compliance checklist (6 HSE + 4 ESS) persisted directly to Django database with defect tracking'}
@@ -324,16 +324,16 @@ export const EnvironmentalMonitoring = () => {
               type="button"
               onClick={() => handleExportPDF(null)}
               disabled={!selectedHouse}
-              className="px-3.5 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded-md bg-white hover:bg-[#F0F3FF] text-[#00512C] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
             >
-              <Download className="h-3.5 w-3.5 text-[#064E3B]" />
+              <Download className="h-3.5 w-3.5 text-[#00512C]" />
               <span>{isRTL ? 'پی ڈی ایف ڈاؤن لوڈ' : 'Export Checklist PDF'}</span>
             </button>
             <button
               type="button"
               onClick={handleSubmitAndSendToOwner}
               disabled={submitting || !selectedHouse}
-              className="px-4 py-1.5 rounded-md bg-[#15803D] hover:bg-[#166534] border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+              className="px-4 py-1.5 rounded-md bg-[#0F6B3E] hover:bg-[#00512C] border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60"
             >
               <Send className="h-3.5 w-3.5" />
               <span>{submitting ? 'Saving...' : (isRTL ? 'چیک لسٹ محفوظ کریں' : 'Submit Inspection')}</span>
@@ -346,7 +346,7 @@ export const EnvironmentalMonitoring = () => {
             type="button"
             onClick={() => setActiveTab('INSPECT')}
             className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-2 cursor-pointer ${
-              activeTab === 'INSPECT' ? 'bg-white text-[#064E3B]' : 'text-emerald-100 hover:text-white hover:bg-[#047857]'
+              activeTab === 'INSPECT' ? 'bg-white text-[#00512C]' : 'text-[#95E9B0] hover:text-white hover:bg-[#0F6B3E]'
             }`}
           >
             <ClipboardCheck className="h-3.5 w-3.5" />
@@ -356,7 +356,7 @@ export const EnvironmentalMonitoring = () => {
             type="button"
             onClick={() => setActiveTab('HISTORY')}
             className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-2 cursor-pointer ${
-              activeTab === 'HISTORY' ? 'bg-white text-[#064E3B]' : 'text-emerald-100 hover:text-white hover:bg-[#047857]'
+              activeTab === 'HISTORY' ? 'bg-white text-[#00512C]' : 'text-[#95E9B0] hover:text-white hover:bg-[#0F6B3E]'
             }`}
           >
             <FileText className="h-3.5 w-3.5" />
@@ -367,11 +367,11 @@ export const EnvironmentalMonitoring = () => {
 
       {activeTab === 'INSPECT' ? (
         <>
-          <div className="bg-white rounded-[8px] p-5 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-3 border-b border-[#E2E8F0]">
+          <div className="bg-white rounded-[8px] p-5 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] space-y-5">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-3 border-b border-[#E8EEFF]">
               <div>
-                <h2 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-                  <Building2 className="h-4.5 w-4.5 text-[#064E3B]" />
+                <h2 className="text-sm font-bold text-[#111C2D] flex items-center gap-2">
+                  <Building2 className="h-4.5 w-4.5 text-[#00512C]" />
                   <span>{isRTL ? 'سائٹ اور مکان کا انتخاب' : 'Target House & Site Metadata'}</span>
                 </h2>
               </div>
@@ -380,7 +380,7 @@ export const EnvironmentalMonitoring = () => {
                 <select
                   value={selectedHouseId}
                   onChange={(e) => setSelectedHouseId(e.target.value)}
-                  className="px-3 py-1.5 rounded-md border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none w-full sm:w-auto"
+                  className="px-3 py-1.5 rounded-md border border-[#BFC9BE] bg-white text-xs font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none w-full sm:w-auto"
                 >
                   {houses.length === 0 ? (
                     <option value="">No houses registered</option>
@@ -399,46 +399,46 @@ export const EnvironmentalMonitoring = () => {
             </div>
 
             {existingInspectionForSelected ? (
-              <div className="p-5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] space-y-4">
+              <div className="p-5 rounded-lg bg-[#F0F3FF] border border-[#95E9B0] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <div className="h-9 w-9 rounded-md bg-[#064E3B] text-white flex items-center justify-center shrink-0">
+                    <div className="h-9 w-9 rounded-md bg-[#00512C] text-white flex items-center justify-center shrink-0">
                       <CheckCircle2 className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-[#064E3B]">
+                      <h3 className="text-sm font-bold text-[#00512C]">
                         {isRTL
                           ? `${selectedHouse.id} کی ای ایس ایس چیک لسٹ پہلے ہی بھری جا چکی ہے`
                           : `ESS Checklist Already Filled for ${selectedHouse.id}`}
                       </h3>
-                      <p className="text-xs text-[#047857] mt-0.5">
+                      <p className="text-xs text-[#0F6B3E] mt-0.5">
                         {isRTL
                           ? 'ایک مکان کی ماحولیاتی و حفاظتی چیک لسٹ صرف ایک بار جمع کروائی جا سکتی ہے۔ دوبارہ اندراج کی اجازت نہیں ہے۔'
                           : 'This house already has a submitted 10-point Environmental & Social Safeguards record. Duplicate submission is locked.'}
                       </p>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded text-xs font-bold bg-white border border-[#A7F3D0] text-[#064E3B] shrink-0 self-start">
+                  <span className="px-2.5 py-1 rounded text-xs font-bold bg-white border border-[#95E9B0] text-[#00512C] shrink-0 self-start">
                     {existingInspectionForSelected.id} • {existingInspectionForSelected.score}%
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-white rounded-md p-3.5 border border-[#CBD5E1]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-white rounded-md p-3.5 border border-[#BFC9BE]">
                   <div>
-                    <span className="text-[10px] font-semibold text-[#64748B] uppercase block">{isRTL ? 'انجینئر' : 'Engineer'}</span>
-                    <span className="font-semibold text-[#0F172A]">{existingInspectionForSelected.engineerName || '—'}</span>
+                    <span className="text-[10px] font-semibold text-[#6F7A70] uppercase block">{isRTL ? 'انجینئر' : 'Engineer'}</span>
+                    <span className="font-semibold text-[#111C2D]">{existingInspectionForSelected.engineerName || '—'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold text-[#64748B] uppercase block">{isRTL ? 'تاریخ معائنہ' : 'Inspection Date'}</span>
-                    <span className="font-semibold text-[#0F172A] ltr-isolate">{existingInspectionForSelected.inspectionDate || '—'}</span>
+                    <span className="text-[10px] font-semibold text-[#6F7A70] uppercase block">{isRTL ? 'تاریخ معائنہ' : 'Inspection Date'}</span>
+                    <span className="font-semibold text-[#111C2D] ltr-isolate">{existingInspectionForSelected.inspectionDate || '—'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold text-[#64748B] uppercase block">{isRTL ? 'مرحلہ' : 'Stage'}</span>
-                    <span className="font-semibold text-[#0F172A]">{existingInspectionForSelected.stage || '—'}</span>
+                    <span className="text-[10px] font-semibold text-[#6F7A70] uppercase block">{isRTL ? 'مرحلہ' : 'Stage'}</span>
+                    <span className="font-semibold text-[#111C2D]">{existingInspectionForSelected.stage || '—'}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] font-semibold text-[#64748B] uppercase block">{isRTL ? 'نتیجہ' : 'Summary'}</span>
-                    <span className="font-semibold text-[#0F172A]">
+                    <span className="text-[10px] font-semibold text-[#6F7A70] uppercase block">{isRTL ? 'نتیجہ' : 'Summary'}</span>
+                    <span className="font-semibold text-[#111C2D]">
                       {existingInspectionForSelected.yesCount} Yes • {existingInspectionForSelected.noCount} No
                     </span>
                   </div>
@@ -448,7 +448,7 @@ export const EnvironmentalMonitoring = () => {
                   <button
                     type="button"
                     onClick={() => handleExportPDF(existingInspectionForSelected)}
-                    className="px-3.5 py-1.5 rounded-md bg-white hover:bg-[#DCFCE7] text-[#064E3B] border border-[#064E3B] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-md bg-white hover:bg-[#A1F5BB] text-[#00512C] border border-[#00512C] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>{isRTL ? 'محفوظ پی ڈی ایف ڈاؤن لوڈ کریں' : 'Download Saved PDF'}</span>
@@ -456,7 +456,7 @@ export const EnvironmentalMonitoring = () => {
                   <button
                     type="button"
                     onClick={() => setActiveTab('HISTORY')}
-                    className="px-3.5 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <FileText className="h-3.5 w-3.5" />
                     <span>{isRTL ? 'محفوظ ریکارڈز دیکھیں' : 'View Saved Records'}</span>
@@ -471,7 +471,7 @@ export const EnvironmentalMonitoring = () => {
                   type="text"
                   readOnly
                   value={selectedHouse ? `${selectedHouse.district}, ${selectedHouse.tehsil}` : '—'}
-                  className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#475569]"
+                  className="w-full px-3 py-2 rounded-md border border-[#BFC9BE] bg-[#F0F3FF] text-xs font-semibold text-[#3F4941]"
                 />
               </div>
 
@@ -481,7 +481,7 @@ export const EnvironmentalMonitoring = () => {
                   type="text"
                   readOnly
                   value={selectedHouse ? `${selectedHouse.ownerName} (${selectedHouse.ownerPhone})` : '—'}
-                  className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold text-[#475569]"
+                  className="w-full px-3 py-2 rounded-md border border-[#BFC9BE] bg-[#F0F3FF] text-xs font-semibold text-[#3F4941]"
                 />
               </div>
 
@@ -492,7 +492,7 @@ export const EnvironmentalMonitoring = () => {
                   placeholder="Enter contractor or mason name..."
                   value={contractorMason}
                   onChange={(e) => setContractorMason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                  className="w-full px-3 py-2 rounded-md border border-[#BFC9BE] bg-white text-xs font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
                 />
               </div>
 
@@ -502,7 +502,7 @@ export const EnvironmentalMonitoring = () => {
                   type="date"
                   value={inspectionDate}
                   onChange={(e) => setInspectionDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                  className="w-full px-3 py-2 rounded-md border border-[#BFC9BE] bg-white text-xs font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
                 />
               </div>
 
@@ -511,7 +511,7 @@ export const EnvironmentalMonitoring = () => {
                 <select
                   value={selectedEngineer}
                   onChange={(e) => setSelectedEngineer(e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                  className="w-full px-3 py-2 rounded-md border border-[#BFC9BE] bg-white text-xs font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
                 >
                   {engineers.map((eng) => (
                     <option key={eng.id} value={eng.name}>{eng.name}</option>
@@ -529,8 +529,8 @@ export const EnvironmentalMonitoring = () => {
                       onClick={() => setSelectedStage(stage)}
                       className={`px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition text-center cursor-pointer ${
                         selectedStage === stage
-                          ? 'bg-[#064E3B] text-white border-[#064E3B]'
-                          : 'bg-[#F8FAFC] text-[#334155] border-[#CBD5E1] hover:bg-[#F1F5F9]'
+                          ? 'bg-[#00512C] text-white border-[#00512C]'
+                          : 'bg-[#F0F3FF] text-[#3F4941] border-[#BFC9BE] hover:bg-[#FBF9F8]'
                       }`}
                     >
                       {stage}
@@ -546,61 +546,61 @@ export const EnvironmentalMonitoring = () => {
           <>
           {/* Live Checklist Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
+            <div className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">{isRTL ? 'تعمیل سکور' : 'Checklist Score'}</p>
-                <h3 className={`text-2xl font-bold mt-0.5 ${metrics.applicable === 0 ? 'text-[#64748B]' : metrics.score >= 90 ? 'text-[#15803D]' : metrics.score >= 75 ? 'text-[#B45309]' : 'text-[#B91C1C]'}`}>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6F7A70]">{isRTL ? 'تعمیل سکور' : 'Checklist Score'}</p>
+                <h3 className={`text-2xl font-bold mt-0.5 ${metrics.applicable === 0 ? 'text-[#6F7A70]' : metrics.score >= 90 ? 'text-[#0F6B3E]' : metrics.score >= 75 ? 'text-[#895000]' : 'text-[#BA1A1A]'}`}>
                   {metrics.applicable > 0 ? `${metrics.score}%` : '0%'}
                 </h3>
-                <span className="text-[10.5px] text-[#64748B] font-medium">{metrics.answered} / {ESS_CHECKLIST_ITEMS.length} answered</span>
+                <span className="text-[10.5px] text-[#6F7A70] font-medium">{metrics.answered} / {ESS_CHECKLIST_ITEMS.length} answered</span>
               </div>
-              <div className="p-2.5 rounded-md bg-[#ECFDF5] text-[#064E3B] border border-[#A7F3D0]">
+              <div className="p-2.5 rounded-md bg-[#F0F3FF] text-[#00512C] border border-[#95E9B0]">
                 <ShieldCheck className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
+            <div className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">{isRTL ? 'مکمل نکات (Yes)' : 'Passed (Yes)'}</p>
-                <h3 className="text-2xl font-bold text-[#15803D] mt-0.5">{metrics.yes} / {ESS_CHECKLIST_ITEMS.length}</h3>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6F7A70]">{isRTL ? 'مکمل نکات (Yes)' : 'Passed (Yes)'}</p>
+                <h3 className="text-2xl font-bold text-[#0F6B3E] mt-0.5">{metrics.yes} / {ESS_CHECKLIST_ITEMS.length}</h3>
               </div>
-              <div className="p-2.5 rounded-md bg-[#DCFCE7] text-[#15803D] border border-[#A7F3D0]">
+              <div className="p-2.5 rounded-md bg-[#A1F5BB] text-[#0F6B3E] border border-[#95E9B0]">
                 <CheckCircle2 className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
+            <div className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">{isRTL ? 'مسترد نکات (No)' : 'Rejected (No)'}</p>
-                <h3 className={`text-2xl font-bold mt-0.5 ${metrics.no > 0 ? 'text-[#B91C1C]' : 'text-[#64748B]'}`}>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6F7A70]">{isRTL ? 'مسترد نکات (No)' : 'Rejected (No)'}</p>
+                <h3 className={`text-2xl font-bold mt-0.5 ${metrics.no > 0 ? 'text-[#BA1A1A]' : 'text-[#6F7A70]'}`}>
                   {metrics.no}
                 </h3>
               </div>
-              <div className={`p-2.5 rounded-md ${metrics.no > 0 ? 'bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5]' : 'bg-[#F8FAFC] text-[#64748B] border border-[#CBD5E1]'}`}>
+              <div className={`p-2.5 rounded-md ${metrics.no > 0 ? 'bg-[#FFDAD6] text-[#BA1A1A] border border-[#BA1A1A]/35' : 'bg-[#F0F3FF] text-[#6F7A70] border border-[#BFC9BE]'}`}>
                 <XCircle className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between">
+            <div className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">{isRTL ? 'ناقابل اطلاق' : 'Not Applicable (N/A)'}</p>
-                <h3 className="text-2xl font-bold text-[#475569] mt-0.5">{metrics.na}</h3>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6F7A70]">{isRTL ? 'ناقابل اطلاق' : 'Not Applicable (N/A)'}</p>
+                <h3 className="text-2xl font-bold text-[#3F4941] mt-0.5">{metrics.na}</h3>
               </div>
-              <div className="p-2.5 rounded-md bg-[#F8FAFC] text-[#475569] border border-[#CBD5E1]">
+              <div className="p-2.5 rounded-md bg-[#F0F3FF] text-[#3F4941] border border-[#BFC9BE]">
                 <Info className="h-5 w-5" />
               </div>
             </div>
           </div>
 
           {/* 10 Checkpoints Table (6 HSE + 4 ESS) */}
-          <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-            <div className="p-4 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+            <div className="p-4 bg-[#F0F3FF] border-b border-[#E8EEFF] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
-                <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-                  <CheckSquare className="h-4.5 w-4.5 text-[#064E3B]" />
+                <h3 className="text-sm font-bold text-[#111C2D] flex items-center gap-2">
+                  <CheckSquare className="h-4.5 w-4.5 text-[#00512C]" />
                   <span>{isRTL ? '10 نکاتی ماحولیاتی و حفاظتی معائنہ (6 HSE + 4 ESS)' : 'Environmental & Social Safeguards (ESS / HSE) — 10 Checkpoints'}</span>
                 </h3>
-                <p className="text-xs text-[#64748B] mt-0.5">
+                <p className="text-xs text-[#6F7A70] mt-0.5">
                   {isRTL ? 'ہر نکتہ کا جواب منتخب کریں (پہلے سے کچھ منتخب نہیں ہے)۔' : 'Select Yes, No, or N/A for each item. Unselected items start blank.'}
                 </p>
               </div>
@@ -609,7 +609,7 @@ export const EnvironmentalMonitoring = () => {
                 <button
                   type="button"
                   onClick={() => handleMarkAll('YES')}
-                  className="px-3 py-1.5 rounded-md bg-[#DCFCE7] hover:bg-emerald-200 text-[#166534] border border-[#A7F3D0] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-md bg-[#A1F5BB] hover:bg-emerald-200 text-[#00512C] border border-[#95E9B0] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <Check className="h-3.5 w-3.5" />
                   <span>Mark All Yes</span>
@@ -617,7 +617,7 @@ export const EnvironmentalMonitoring = () => {
                 <button
                   type="button"
                   onClick={() => handleMarkAll('NO')}
-                  className="px-3 py-1.5 rounded-md bg-[#FEE2E2] hover:bg-red-200 text-[#991B1B] border border-[#FCA5A5] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-md bg-[#FFDAD6] hover:bg-red-200 text-[#BA1A1A] border border-[#BA1A1A]/35 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                 >
                   <XCircle className="h-3.5 w-3.5" />
                   <span>Mark All No</span>
@@ -625,7 +625,7 @@ export const EnvironmentalMonitoring = () => {
                 <button
                   type="button"
                   onClick={handleClearAnswers}
-                  className="px-3 py-1.5 rounded-md bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] text-[#334155] text-xs font-semibold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-md bg-white border border-[#BFC9BE] hover:bg-[#FBF9F8] text-[#3F4941] text-xs font-semibold transition cursor-pointer"
                 >
                   Clear All
                 </button>
@@ -635,7 +635,7 @@ export const EnvironmentalMonitoring = () => {
             <div className="overflow-x-auto w-full min-w-0">
               <table className="w-full border-collapse text-xs min-w-[650px]">
                 <thead>
-                  <tr className="bg-[#064E3B] border-b border-[#E2E8F0] text-[11px] font-semibold text-white uppercase tracking-wider">
+                  <tr className="bg-[#00512C] border-b border-[#E8EEFF] text-[11px] font-semibold text-white uppercase tracking-wider">
                     <th className="py-2.5 px-4 w-12 text-center">Sr.</th>
                     <th className={`py-2.5 px-4 ${isRTL ? 'text-right' : 'text-left'}`}>Inspection Item</th>
                     <th className="py-2.5 px-4 w-24 text-center">Yes (Pass)</th>
@@ -643,21 +643,21 @@ export const EnvironmentalMonitoring = () => {
                     <th className="py-2.5 px-4 w-24 text-center">N/A</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0] text-xs">
+                <tbody className="divide-y divide-[#E8EEFF] text-xs">
                   {ESS_CHECKLIST_ITEMS.map((item) => {
                     const currentAns = answers[item.id] || '';
                     return (
-                      <tr key={item.id} className={`h-[40px] transition-colors hover:bg-[#ECFDF5] ${currentAns === 'NO' ? 'bg-[#FEE2E2]/40' : ''}`}>
-                        <td className="py-2.5 px-4 text-center font-semibold text-[#64748B]">{item.id}</td>
+                      <tr key={item.id} className={`h-[40px] transition-colors hover:bg-[#F0F3FF] ${currentAns === 'NO' ? 'bg-[#FFDAD6]/40' : ''}`}>
+                        <td className="py-2.5 px-4 text-center font-semibold text-[#6F7A70]">{item.id}</td>
                         <td className="py-2.5 px-4">
                           <div className="flex flex-col">
-                            <span className={`font-semibold leading-snug ${currentAns === 'NO' ? 'text-[#991B1B]' : 'text-[#0F172A]'}`}>
+                            <span className={`font-semibold leading-snug ${currentAns === 'NO' ? 'text-[#BA1A1A]' : 'text-[#111C2D]'}`}>
                               {item.text}
                             </span>
                             <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-[10px] font-semibold text-[#64748B] uppercase tracking-wider">{item.category}</span>
+                              <span className="text-[10px] font-semibold text-[#6F7A70] uppercase tracking-wider">{item.category}</span>
                               {currentAns === 'NO' && (
-                                <span className="text-[10px] font-semibold text-[#991B1B] bg-[#FEE2E2] px-2 py-0.5 rounded border border-[#FCA5A5]">
+                                <span className="text-[10px] font-semibold text-[#BA1A1A] bg-[#FFDAD6] px-2 py-0.5 rounded border border-[#BA1A1A]/35">
                                   Defect will be flagged on house
                                 </span>
                               )}
@@ -670,7 +670,7 @@ export const EnvironmentalMonitoring = () => {
                             name={`check_${item.id}`}
                             checked={currentAns === 'YES'}
                             onChange={() => handleAnswerChange(item.id, 'YES')}
-                            className="h-4 w-4 accent-[#15803D] cursor-pointer"
+                            className="h-4 w-4 accent-[#0F6B3E] cursor-pointer"
                           />
                         </td>
                         <td className="py-2.5 px-4 text-center">
@@ -679,7 +679,7 @@ export const EnvironmentalMonitoring = () => {
                             name={`check_${item.id}`}
                             checked={currentAns === 'NO'}
                             onChange={() => handleAnswerChange(item.id, 'NO')}
-                            className="h-4 w-4 accent-[#B91C1C] cursor-pointer"
+                            className="h-4 w-4 accent-[#BA1A1A] cursor-pointer"
                           />
                         </td>
                         <td className="py-2.5 px-4 text-center">
@@ -688,7 +688,7 @@ export const EnvironmentalMonitoring = () => {
                             name={`check_${item.id}`}
                             checked={currentAns === 'NA'}
                             onChange={() => handleAnswerChange(item.id, 'NA')}
-                            className="h-4 w-4 accent-[#475569] cursor-pointer"
+                            className="h-4 w-4 accent-[#3F4941] cursor-pointer"
                           />
                         </td>
                       </tr>
@@ -698,21 +698,21 @@ export const EnvironmentalMonitoring = () => {
               </table>
             </div>
 
-            <div className="p-4 bg-[#F8FAFC] border-t border-[#E2E8F0] space-y-2">
-              <label className="text-xs font-semibold text-[#0F172A]">{isRTL ? 'عمومی مشاہدات / ہدایات' : 'General Inspection Remarks:'}</label>
+            <div className="p-4 bg-[#F0F3FF] border-t border-[#E8EEFF] space-y-2">
+              <label className="text-xs font-semibold text-[#111C2D]">{isRTL ? 'عمومی مشاہدات / ہدایات' : 'General Inspection Remarks:'}</label>
               <textarea
                 rows={2}
                 placeholder="Enter field observations or rectification notes..."
                 value={generalRemarks}
                 onChange={(e) => setGeneralRemarks(e.target.value)}
-                className="w-full p-2.5 rounded-md border border-[#CBD5E1] bg-white text-xs text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                className="w-full p-2.5 rounded-md border border-[#BFC9BE] bg-white text-xs text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
               />
             </div>
 
-            <div className="p-4 bg-[#064E3B] text-white flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="p-4 bg-[#00512C] text-white flex flex-col sm:flex-row items-center justify-between gap-3">
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider">Save Inspection Record to Database</h4>
-                <p className="text-xs text-emerald-100">
+                <p className="text-xs text-[#95E9B0]">
                   {selectedHouse ? `${selectedHouse.ownerName} (${selectedHouse.id})` : 'Select a house'} • {metrics.answered}/{ESS_CHECKLIST_ITEMS.length} answered • Score: {metrics.score}%
                 </p>
               </div>
@@ -721,7 +721,7 @@ export const EnvironmentalMonitoring = () => {
                 type="button"
                 onClick={handleSubmitAndSendToOwner}
                 disabled={submitting || !selectedHouse}
-                className="w-full sm:w-auto px-5 py-2 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+                className="w-full sm:w-auto px-5 py-2 rounded-md bg-white hover:bg-[#F0F3FF] text-[#00512C] text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{submitting ? 'Saving...' : (isRTL ? 'چیک لسٹ محفوظ کریں' : 'Submit & Save ESS Inspection')}</span>
@@ -732,15 +732,15 @@ export const EnvironmentalMonitoring = () => {
           )}
         </>
       ) : (
-        <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
-          <div className="p-4 border-b border-[#E2E8F0] flex justify-between items-center">
+        <div className="bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+          <div className="p-4 border-b border-[#E8EEFF] flex justify-between items-center">
             <div>
-              <h3 className="text-sm font-bold text-[#0F172A]">{isRTL ? 'محفوظ شدہ معائنہ ریکارڈز' : 'Saved ESS Inspection Records'}</h3>
-              <p className="text-xs text-[#64748B]">{isRTL ? 'ڈیٹا بیس میں محفوظ ماحولیاتی معائنے' : 'Persisted 10-point ESS / HSE checklists from Django database'}</p>
+              <h3 className="text-sm font-bold text-[#111C2D]">{isRTL ? 'محفوظ شدہ معائنہ ریکارڈز' : 'Saved ESS Inspection Records'}</h3>
+              <p className="text-xs text-[#6F7A70]">{isRTL ? 'ڈیٹا بیس میں محفوظ ماحولیاتی معائنے' : 'Persisted 10-point ESS / HSE checklists from Django database'}</p>
             </div>
             <button
               onClick={() => setActiveTab('INSPECT')}
-              className="px-3.5 py-1.5 rounded-md bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <ClipboardCheck className="h-3.5 w-3.5" />
               <span>{isRTL ? 'نیا معائنہ' : 'New Inspection'}</span>
@@ -750,7 +750,7 @@ export const EnvironmentalMonitoring = () => {
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full table-auto border-collapse text-xs min-w-[900px]">
               <thead>
-                <tr className="bg-[#064E3B] border-b border-[#E2E8F0] text-[11px] font-semibold text-white uppercase tracking-wider">
+                <tr className="bg-[#00512C] border-b border-[#E8EEFF] text-[11px] font-semibold text-white uppercase tracking-wider">
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Inspection ID</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>House ID</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Owner</th>
@@ -763,35 +763,35 @@ export const EnvironmentalMonitoring = () => {
                   <th className="py-2.5 px-4 whitespace-nowrap text-center">PDF</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0] text-xs">
+              <tbody className="divide-y divide-[#E8EEFF] text-xs">
                 {essInspections.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="py-10 text-center text-[#64748B] font-medium">
+                    <td colSpan={10} className="py-10 text-center text-[#6F7A70] font-medium">
                       {isRTL ? 'ابھی تک کوئی معائنہ ریکارڈ نہیں ہے۔' : 'No ESS inspections saved yet.'}
                     </td>
                   </tr>
                 ) : (
                   paginateItems(essInspections, historyPage, DEFAULT_PAGE_SIZE).paginatedItems.map((rec) => (
-                    <tr key={rec.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
-                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#1D4ED8]">{rec.id}</td>
-                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#064E3B]">{rec.houseId}</td>
-                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#0F172A]">{rec.ownerName}</td>
-                      <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">{rec.district}</td>
-                      <td className="py-2.5 px-4 whitespace-nowrap font-medium text-[#0F172A]">{rec.stage}</td>
-                      <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">{rec.engineerName}</td>
-                      <td className="py-2.5 px-4 whitespace-nowrap font-mono text-[#64748B]">{rec.inspectionDate}</td>
+                    <tr key={rec.id} className="h-[44px] hover:bg-[#F0F3FF] transition align-middle">
+                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#2563EB]">{rec.id}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono font-bold text-[#00512C]">{rec.houseId}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-semibold text-[#111C2D]">{rec.ownerName}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[#3F4941]">{rec.district}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-medium text-[#111C2D]">{rec.stage}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap text-[#3F4941]">{rec.engineerName}</td>
+                      <td className="py-2.5 px-4 whitespace-nowrap font-mono text-[#6F7A70]">{rec.inspectionDate}</td>
                       <td className="py-2.5 px-4 whitespace-nowrap text-center">
                         <span className={`px-2 py-0.5 rounded text-xs font-semibold border ${
-                          rec.score >= 90 ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]' : 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
+                          rec.score >= 90 ? 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]' : 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35'
                         }`}>
                           {rec.score}%
                         </span>
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                          rec.noCount === 0 ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]' : 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
+                          rec.noCount === 0 ? 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]' : 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35'
                         }`}>
-                          {rec.noCount === 0 ? <CheckCircle2 className="h-3 w-3 text-[#15803D]" /> : <XCircle className="h-3 w-3 text-[#B91C1C]" />}
+                          {rec.noCount === 0 ? <CheckCircle2 className="h-3 w-3 text-[#0F6B3E]" /> : <XCircle className="h-3 w-3 text-[#BA1A1A]" />}
                           <span>{rec.noCount === 0 ? 'Cleared' : `${rec.noCount} Rejected`}</span>
                         </span>
                       </td>
@@ -799,7 +799,7 @@ export const EnvironmentalMonitoring = () => {
                         <button
                           onClick={() => handleExportPDF(rec)}
                           title="Download PDF"
-                          className="p-1.5 rounded-md bg-white border border-[#CBD5E1] hover:border-[#064E3B] text-[#334155] hover:text-[#064E3B] transition cursor-pointer"
+                          className="p-1.5 rounded-md bg-white border border-[#BFC9BE] hover:border-[#00512C] text-[#3F4941] hover:text-[#00512C] transition cursor-pointer"
                         >
                           <Download className="h-3.5 w-3.5" />
                         </button>
@@ -822,8 +822,8 @@ export const EnvironmentalMonitoring = () => {
 
       {dispatchedNoticeModal && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full border border-[#CBD5E1] shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+          <div className="bg-white rounded-xl max-w-2xl w-full border border-[#BFC9BE] shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E] shrink-0">
               <div>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200">
                   Inspection Saved ({dispatchedNoticeModal.id})
@@ -832,7 +832,7 @@ export const EnvironmentalMonitoring = () => {
                   {dispatchedNoticeModal.isPassed ? 'Site Cleared & Compliant' : 'Safety & ESS Defects Recorded'}
                 </h3>
               </div>
-              <button onClick={() => setDispatchedNoticeModal(null)} className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer">
+              <button onClick={() => setDispatchedNoticeModal(null)} className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -841,26 +841,26 @@ export const EnvironmentalMonitoring = () => {
             {dispatchedNoticeModal.rejectedItems && dispatchedNoticeModal.rejectedItems.length > 0 ? (
               <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
                 {dispatchedNoticeModal.rejectedItems.map((item) => (
-                  <div key={item.id} className="p-3 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] space-y-1 text-xs">
-                    <span className="font-bold text-[#991B1B] block">#{item.id}. {item.text}</span>
-                    <p className="text-[11px] text-[#B91C1C] font-medium">Action: {item.correctiveAction}</p>
+                  <div key={item.id} className="p-3 rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/35 space-y-1 text-xs">
+                    <span className="font-bold text-[#BA1A1A] block">#{item.id}. {item.text}</span>
+                    <p className="text-[11px] text-[#BA1A1A] font-medium">Action: {item.correctiveAction}</p>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="p-4 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-xs text-[#064E3B]">
-                <p className="font-bold text-sm text-[#15803D] flex items-center gap-1.5">
+              <div className="p-4 rounded-md bg-[#F0F3FF] border border-[#95E9B0] text-xs text-[#00512C]">
+                <p className="font-bold text-sm text-[#0F6B3E] flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4" />
                   All checked ESS items passed ({dispatchedNoticeModal.score}%).
                 </p>
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#E2E8F0]">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#E8EEFF]">
               <button
                 type="button"
                 onClick={() => setDispatchedNoticeModal(null)}
-                className="px-5 py-1.5 rounded-md bg-[#064E3B] text-white text-xs font-semibold hover:bg-[#047857] transition cursor-pointer"
+                className="px-5 py-1.5 rounded-md bg-[#00512C] text-white text-xs font-semibold hover:bg-[#0F6B3E] transition cursor-pointer"
               >
                 {isRTL ? 'بند کریں' : 'Close'}
               </button>
