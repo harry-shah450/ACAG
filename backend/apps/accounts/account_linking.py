@@ -1205,3 +1205,150 @@ def sync_supabase_visit_schedule(visit, *, event='scheduled', reason='', sync_ne
     except Exception as exc:
         logger.warning('Supabase visit sync skipped/failed cleanly: %s', exc)
         return None
+
+
+def _sanitize_bracket_tag_value(text):
+    clean = re.sub(r'\s+', ' ', (text or '').strip())
+    return clean.replace('[', '(').replace(']', ')')
+
+
+def _update_stage_review_description(raw_desc, review_status_value, rectification_text='', remarks=''):
+    """Update `[Review Status: ...]` and `[Rectification: ...]` tags while keeping `[AI Payload: ...]` intact."""
+    lines = [line.strip() for line in (raw_desc or '').splitlines() if line.strip()]
+    kept = []
+    ai_payload_lines = []
+
+    for line in lines:
+        if line.startswith('[Review Status:') and line.endswith(']'):
+            continue
+        if line.startswith('[Rectification:') and line.endswith(']'):
+            continue
+        if line.startswith('[Reviewer Remarks:') and line.endswith(']'):
+            continue
+        if line.startswith('[AI Payload:') and line.endswith(']'):
+            ai_payload_lines.append(line)
+            continue
+        kept.append(line)
+
+    kept.append(f'[Review Status: {_sanitize_bracket_tag_value(review_status_value)}]')
+    if remarks:
+        kept.append(f'[Reviewer Remarks: {_sanitize_bracket_tag_value(remarks)}]')
+    if rectification_text:
+        kept.append(f'[Rectification: {_sanitize_bracket_tag_value(rectification_text)}]')
+    kept.extend(ai_payload_lines)
+    return '\n'.join(kept)
+
+
+def sync_supabase_milestone_review(review):
+    """
+    Push HITL milestone review results (Accepted / Overridden / Rejected) to mobile Supabase:
+    1. Updates `[Review Status: ...]` / `[Rectification: ...]` tags on `module04_construction_stages`
+       so the app's `Awaiting Review` pill flips to Approved / Rejected.
+    2. Inserts a `notifications` row (final grade, remarks, and fix instructions if rejected)
+       for the assigned field engineer and homeowner.
+    """
+    if review is None or getattr(review, 'project', None) is None:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    project = review.project
+    try:
+        _, project_uuid, engineer_user_id, owner_user_id = _resolve_supabase_project_and_parties(
+            supabase_url,
+            service_key,
+            project,
+        )
+        if not project_uuid:
+            logger.warning(
+                'Supabase review sync skipped for %s M%s: project not found in mobile Supabase',
+                getattr(project, 'case_id', ''),
+                getattr(review, 'milestone_no', ''),
+            )
+            return None
+
+        milestone_no = int(getattr(review, 'milestone_no', 0) or 0)
+        decision = (getattr(review, 'decision', '') or '').strip().upper()
+        grade_label = (
+            review.get_final_grade_display()
+            if hasattr(review, 'get_final_grade_display')
+            else str(getattr(review, 'final_grade', '') or '').replace('_', ' ').title()
+        )
+        remarks = (getattr(review, 'remarks', '') or '').strip()
+        rect_text = (getattr(review, 'rectification_text', '') or '').strip()
+        case_id = getattr(project, 'case_id', '') or 'Project'
+
+        if decision == 'REJECTED':
+            stage_status_tag = f'Rejected (Grade: {grade_label})'
+            notif_type = 'warning'
+            title = f'Stage {milestone_no} Rejected — Fix Required: {case_id}'
+            parts = [f'Final Grade: {grade_label}.']
+            if remarks:
+                parts.append(f'Remarks: {remarks}.')
+            parts.append(f'Fix Instructions: {rect_text or "Rectification required before re-inspection."}')
+            body = ' '.join(parts)
+        elif decision == 'OVERRIDDEN':
+            stage_status_tag = f'Approved (Overridden · Grade: {grade_label})'
+            notif_type = 'success'
+            title = f'Stage {milestone_no} Approved (Overridden): {case_id}'
+            parts = [f'Final Grade: {grade_label}.']
+            parts.append(f'Remarks: {remarks}' if remarks else 'AI assessment overridden and stage approved by reviewer.')
+            body = ' '.join(parts)
+        else:
+            stage_status_tag = f'Approved (Grade: {grade_label})'
+            notif_type = 'success'
+            title = f'Stage {milestone_no} Approved: {case_id}'
+            parts = [f'Final Grade: {grade_label}.']
+            parts.append(f'Remarks: {remarks}' if remarks else 'Construction stage verified and approved by review engineer.')
+            body = ' '.join(parts)
+
+        # 1. Update module04_construction_stages description tags if row exists in Supabase
+        if milestone_no > 0:
+            stage_rows = _supabase_request(
+                supabase_url,
+                service_key,
+                'GET',
+                f'/rest/v1/module04_construction_stages?project_id=eq.{_eq_filter(project_uuid)}'
+                f'&stage_no=eq.{milestone_no}&select=id,description&limit=1',
+            )
+            stage_row = _first_row(stage_rows)
+            if stage_row and stage_row.get('id'):
+                new_desc = _update_stage_review_description(
+                    stage_row.get('description') or '',
+                    stage_status_tag,
+                    rectification_text=rect_text if decision == 'REJECTED' else '',
+                    remarks=remarks,
+                )
+                _supabase_request(
+                    supabase_url,
+                    service_key,
+                    'PATCH',
+                    f'/rest/v1/module04_construction_stages?id=eq.{_eq_filter(stage_row["id"])}',
+                    {'description': new_desc},
+                )
+
+        # 2. Push notifications to engineer and owner
+        recipients = []
+        if engineer_user_id:
+            recipients.append(engineer_user_id)
+        if owner_user_id and owner_user_id not in recipients:
+            recipients.append(owner_user_id)
+
+        pushed = []
+        for uid in recipients:
+            res = push_supabase_mobile_notification(
+                user_id=uid,
+                title=title,
+                body=body,
+                notif_type=notif_type,
+                category='milestone_review',
+                project_uuid=project_uuid,
+            )
+            if res is not None:
+                pushed.append(res)
+        return pushed or True
+    except Exception as exc:
+        logger.warning('Supabase milestone review sync skipped/failed cleanly: %s', exc)
+        return None

@@ -210,3 +210,165 @@ class ReviewAPITestCase(TestCase):
         self.client.force_authenticate(user=self.field_engineer)
         res = self.client.get('/review/queue/')
         self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class ReviewSupabaseSyncTestCase(TestCase):
+    def setUp(self):
+        self.reviewer = User.objects.create_user(
+            username='rev_sync_eng',
+            email='rev_sync@example.com',
+            password='password123',
+            role=UserRole.BACKEND_REVIEW_ENGINEER,
+        )
+        self.fe_user = User.objects.create_user(
+            username='fe_sync_eng',
+            email='fe.sync@example.com',
+            first_name='Usman',
+            last_name='Tariq',
+            password='password123',
+            role=UserRole.FIELD_ENGINEER,
+        )
+        self.project = Project.objects.create(
+            case_id='REV-SYNC-01',
+            owner_name='Amna Bibi',
+            owner_phone='+923001112244',
+            owner_email='amna.owner@example.com',
+            owner_cnic_hash='hash_rev_sync_owner',
+            division='Lahore',
+            district='Lahore',
+            tehsil='Model Town',
+            latitude=31.5,
+            longitude=74.3,
+            project_type=ProjectType.UNDER_CONSTRUCTION,
+            plot_size_marla=5.0,
+            covered_area_sqft=1200.0,
+            loan_approved=2000000.0,
+            loan_disbursed=500000.0,
+            assigned_engineer=self.fe_user,
+            assigned_engineer_name='Usman Tariq',
+        )
+        for m_no in (1, 2, 3):
+            ProjectMilestone.objects.create(
+                project=self.project,
+                milestone_no=m_no,
+                status=MilestoneStatus.COMPLETED,
+                completed_date=timezone.now(),
+                completed_by=self.fe_user,
+            )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.reviewer)
+
+    def test_accept_override_and_reject_sync_notifications_and_stage_status(self):
+        import os
+        from unittest.mock import patch
+
+        calls = []
+        sample_desc = '\n'.join([
+            'Layout pegs checked',
+            '[Review Status: Awaiting Review]',
+            '[AI Payload: {"schema_version":"acag_ai_v1"}]',
+        ])
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            calls.append((method, path, payload))
+            if method == 'GET' and path.startswith('/rest/v1/projects?'):
+                return [{
+                    'id': 'sb-proj-rev-1',
+                    'project_code': 'REV-SYNC-01',
+                    'assigned_engineer_id': 'sb-eng-usman',
+                    'owner_user_id': 'sb-owner-amna',
+                }]
+            if method == 'GET' and 'fe.sync%40example.com' in path:
+                return [{'id': 'sb-eng-usman', 'email': 'fe.sync@example.com', 'role': 'engineer'}]
+            if method == 'GET' and path.startswith('/rest/v1/module04_construction_stages?'):
+                return [{'id': 'sb-stage-1', 'description': sample_desc}]
+            if method == 'PATCH' and path.startswith('/rest/v1/module04_construction_stages?'):
+                return [{'id': 'sb-stage-1', **(payload or {})}]
+            if method == 'POST' and path == '/rest/v1/notifications':
+                return [{'id': 'notif-rev', **(payload or {})}]
+            return None
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            # 1. Accept milestone 1
+            res_acc = self.client.post(f'/review/{self.project.id}/1/', {
+                'decision': ReviewDecision.ACCEPTED,
+                'final_grade': QualityGrade.VERY_GOOD,
+                'remarks': 'Foundation layout matches drawing.',
+            }, format='json')
+            self.assertEqual(res_acc.status_code, status.HTTP_201_CREATED)
+
+            patches = [c[2] for c in calls if c[0] == 'PATCH']
+            self.assertEqual(len(patches), 1)
+            self.assertIn('[Review Status: Approved (Grade: Very Good)]', patches[0]['description'])
+            self.assertIn('[Reviewer Remarks: Foundation layout matches drawing.]', patches[0]['description'])
+            self.assertIn('[AI Payload: {"schema_version":"acag_ai_v1"}]', patches[0]['description'])
+            self.assertNotIn('[Review Status: Awaiting Review]', patches[0]['description'])
+
+            notifs = [c[2] for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual({n['user_id'] for n in notifs}, {'sb-eng-usman', 'sb-owner-amna'})
+            self.assertEqual(notifs[0]['type'], 'success')
+            self.assertEqual(notifs[0]['category'], 'milestone_review')
+            self.assertIn('Very Good', notifs[0]['body'])
+            self.assertIn('Foundation layout matches drawing.', notifs[0]['body'])
+
+            # 2. Override milestone 2
+            calls.clear()
+            res_ovr = self.client.post(f'/review/{self.project.id}/2/submit/', {
+                'decision': ReviewDecision.OVERRIDDEN,
+                'final_grade': QualityGrade.SATISFACTORY,
+                'remarks': 'Site photos verified manually.',
+            }, format='json')
+            self.assertEqual(res_ovr.status_code, status.HTTP_201_CREATED)
+            notifs = [c[2] for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual(len(notifs), 2)
+            self.assertEqual(notifs[0]['type'], 'success')
+            self.assertIn('Overridden', notifs[0]['title'])
+            self.assertIn('Satisfactory', notifs[0]['body'])
+
+            # 3. Reject milestone 3
+            calls.clear()
+            res_rej = self.client.post(f'/review/{self.project.id}/3/', {
+                'decision': ReviewDecision.REJECTED,
+                'final_grade': QualityGrade.NOT_SATISFACTORY,
+                'remarks': 'Concrete honeycombing observed.',
+                'rectification_text': 'Chip loose mortar and re-grout footing corner.',
+            }, format='json')
+            self.assertEqual(res_rej.status_code, status.HTTP_201_CREATED)
+
+            patches = [c[2] for c in calls if c[0] == 'PATCH']
+            self.assertEqual(len(patches), 1)
+            self.assertIn('[Review Status: Rejected (Grade: Not Satisfactory)]', patches[0]['description'])
+            self.assertIn('[Rectification: Chip loose mortar and re-grout footing corner.]', patches[0]['description'])
+
+            notifs = [c[2] for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual(len(notifs), 2)
+            self.assertEqual(notifs[0]['type'], 'warning')
+            self.assertIn('Not Satisfactory', notifs[0]['body'])
+            self.assertIn('Concrete honeycombing observed.', notifs[0]['body'])
+            self.assertIn('Chip loose mortar and re-grout footing corner.', notifs[0]['body'])
+
+    def test_review_submit_succeeds_even_when_supabase_fails(self):
+        import os
+        from unittest.mock import patch
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=RuntimeError('Supabase unavailable'),
+        ):
+            res = self.client.post(f'/review/{self.project.id}/1/', {
+                'decision': ReviewDecision.ACCEPTED,
+                'final_grade': QualityGrade.GOOD,
+                'remarks': 'Approved locally.',
+            }, format='json')
+            self.assertEqual(res.status_code, status.HTTP_201_CREATED)

@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 
+from apps.accounts.account_linking import sync_supabase_milestone_review
 from apps.common.enums import (
     AuditAction,
     ComplianceStatus,
@@ -255,6 +256,7 @@ class ReviewService:
             },
             request=request,
         )
+        sync_supabase_milestone_review(review)
 
         return review
 
