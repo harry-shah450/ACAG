@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth, SESSION_EXPIRED_MSG_KEY } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { LanguageToggle } from '../components/common/LanguageToggle';
 import { BilingualLabel, BilingualTitle } from '../components/common/BilingualLabel';
-import { Home, Lock, Mail, Globe, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff } from 'lucide-react';
 import { Spinner } from '../components/common/Spinner';
 
 const EMAIL_REGEX = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
@@ -60,13 +59,7 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-[#0F172A] flex flex-col justify-center pt-16 pb-10 sm:py-10 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Top Language Bar */}
-      <div className="absolute top-5 right-5 z-20 flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-[#CBD5E1] shadow-sm">
-        <Globe className="h-4 w-4 text-[#064E3B]" />
-        <LanguageToggle />
-      </div>
-
+    <div className="min-h-screen min-h-[100dvh] bg-[#0F172A] flex flex-col justify-center py-10 sm:px-6 lg:px-8 relative overflow-hidden">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
         <img
           src="/favicon.svg?v=acag"
