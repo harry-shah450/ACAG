@@ -190,3 +190,33 @@ export function computeMilestoneProgress(milestones, fallbackPct = 0) {
   }, 0);
   return Math.min(100, Math.round(total));
 }
+
+export function isWithinPakistanBounds(lat, lng) {
+  return !isNaN(lat) && !isNaN(lng) && lat >= 23.5 && lat <= 37.5 && lng >= 60.5 && lng <= 77.8;
+}
+
+export function resolveHouseCoords(house) {
+  const rawLat = parseFloat(house?.lat !== undefined ? house.lat : house?.latitude);
+  const rawLng = parseFloat(house?.lng !== undefined ? house.lng : house?.longitude);
+
+  if (isWithinPakistanBounds(rawLat, rawLng)) {
+    return { lat: rawLat, lng: rawLng, isApproximate: false };
+  }
+  if (isWithinPakistanBounds(rawLng, rawLat)) {
+    return { lat: rawLng, lng: rawLat, isApproximate: false };
+  }
+
+  const base = PUNJAB_DISTRICT_COORDS[house?.district] || { lat: 31.5204, lng: 74.3587 };
+  const seedStr = String(house?.dbId || house?.id || '1');
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i += 1) {
+    hash = ((hash << 5) - hash + seedStr.charCodeAt(i)) | 0;
+  }
+  const latJitter = ((Math.abs(hash) % 15) - 7) * 0.0012;
+  const lngJitter = ((Math.abs(hash >> 4) % 15) - 7) * 0.0012;
+  return {
+    lat: Number((base.lat + latJitter).toFixed(4)),
+    lng: Number((base.lng + lngJitter).toFixed(4)),
+    isApproximate: true,
+  };
+}

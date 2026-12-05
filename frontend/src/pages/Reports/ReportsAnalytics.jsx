@@ -23,7 +23,7 @@ export const ReportsAnalytics = () => {
   const { houses, safetyIssues, engineers, visits, showToast } = useDashboardData();
 
   const [reportDomain, setReportDomain] = useState('CONSTRUCTION'); // CONSTRUCTION | SAFETY | ENGINEERS
-  const [dateRange, setDateRange] = useState('YTD');
+  const [dateRange, setDateRange] = useState('ALL');
   const [districtFilter, setDistrictFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [isDprModalOpen, setIsDprModalOpen] = useState(false);
@@ -110,10 +110,10 @@ export const ReportsAnalytics = () => {
     } catch (err) {
       console.warn('Server DPR fallback to client PDF:', err);
       generateDprPdf({
-        houses,
-        engineers,
-        visits,
-        safetyIssues,
+        houses: filteredHouses,
+        engineers: filteredEngineers,
+        visits: filteredVisits,
+        safetyIssues: filteredSafety,
         date: new Date().toISOString().split('T')[0],
         scope: districtFilter === 'ALL' ? 'Punjab Province (All Divisions)' : `${districtFilter} District`,
       });
@@ -135,8 +135,47 @@ export const ReportsAnalytics = () => {
     showToast(`${reportDomain} summary PDF exported.`);
   };
 
+  const matchesDateRange = (dateCandidates) => {
+    if (dateRange === 'ALL') return true;
+    const now = new Date();
+    let cutoff = null;
+    if (dateRange === '7DAYS') {
+      cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+    } else if (dateRange === '30DAYS') {
+      cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+    } else if (dateRange === 'YTD') {
+      cutoff = new Date(now.getFullYear(), 0, 1);
+    }
+    if (!cutoff) return true;
+
+    const validDates = (Array.isArray(dateCandidates) ? dateCandidates : [dateCandidates])
+      .filter(Boolean)
+      .map((val) => {
+        const s = String(val).trim();
+        // Parse YYYY-MM-DD as local midnight to avoid UTC offset edge shifts
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+        if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        const parsed = new Date(s);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+      })
+      .filter(Boolean);
+
+    if (validDates.length === 0) return false;
+    return validDates.some((d) => d >= cutoff);
+  };
+
+  const houseDistrictById = new Map(houses.map((h) => [String(h.id), h.district]));
+
   const filteredHouses = houses.filter((h) => {
     const matchDist = districtFilter === 'ALL' || h.district === districtFilter;
+    const matchDate = matchesDateRange([
+      h.lastInspectionDate,
+      h.lastSafetyInspection,
+      h.stageStartDate,
+      h.startDate,
+      h.updatedAt,
+      h.createdAt,
+    ]);
     const q = searchQuery.toLowerCase();
     const matchSearch = !searchQuery.trim() ||
       String(h.id || '').toLowerCase().includes(q) ||
@@ -144,30 +183,49 @@ export const ReportsAnalytics = () => {
       String(h.ownerCnic || '').toLowerCase().includes(q) ||
       String(h.district || '').toLowerCase().includes(q) ||
       String(h.stage || '').toLowerCase().includes(q);
-    return matchDist && matchSearch;
+    return matchDist && matchDate && matchSearch;
   });
 
   const filteredSafety = safetyIssues.filter((s) => {
+    const issueDist = s.district || houseDistrictById.get(String(s.houseId)) || '';
+    const matchDist = districtFilter === 'ALL' || issueDist === districtFilter;
+    const matchDate = matchesDateRange([s.reportedDate, s.createdAt, s.resolvedAt]);
     const q = searchQuery.toLowerCase();
-    return !searchQuery.trim() ||
+    const matchSearch = !searchQuery.trim() ||
       String(s.id || '').toLowerCase().includes(q) ||
       String(s.houseId || '').toLowerCase().includes(q) ||
       String(s.issueType || '').toLowerCase().includes(q) ||
       String(s.assignedEngineer || '').toLowerCase().includes(q) ||
       String(s.severity || '').toLowerCase().includes(q);
+    return matchDist && matchDate && matchSearch;
   });
 
   const filteredEngineers = engineers.filter((e) => {
+    const matchDist =
+      districtFilter === 'ALL' ||
+      e.assignedDistrict === districtFilter ||
+      e.assignedDivision === districtFilter;
+    const engVisitDates = (visits || [])
+      .filter((v) => String(v.engineerId || '') === String(e.id))
+      .map((v) => v.visitDate);
+    const matchDate = matchesDateRange([e.createdAt, ...engVisitDates]);
     const q = searchQuery.toLowerCase();
-    return !searchQuery.trim() ||
+    const matchSearch = !searchQuery.trim() ||
       String(e.name || '').toLowerCase().includes(q) ||
       String(e.pecNo || '').toLowerCase().includes(q) ||
       String(e.assignedDivision || '').toLowerCase().includes(q) ||
       String(e.phone || '').toLowerCase().includes(q);
+    return matchDist && matchDate && matchSearch;
   });
 
-  const completedRate = houses.length > 0
-    ? Math.round((houses.filter((h) => h.status === 'Completed').length / houses.length) * 100)
+  const filteredVisits = (visits || []).filter((v) => {
+    const matchDist = districtFilter === 'ALL' || v.district === districtFilter;
+    const matchDate = matchesDateRange([v.visitDate]);
+    return matchDist && matchDate;
+  });
+
+  const completedRate = filteredHouses.length > 0
+    ? Math.round((filteredHouses.filter((h) => h.status === 'Completed').length / filteredHouses.length) * 100)
     : 0;
 
   return (
@@ -320,7 +378,7 @@ export const ReportsAnalytics = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="p-4 bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
               <span className="text-[11px] text-[#6F7A70] font-semibold uppercase">{isRTL ? 'کل مکانات' : 'Total Houses Mapped'}</span>
-              <div className="text-2xl font-bold text-[#111C2D] mt-0.5">{houses.length}</div>
+              <div className="text-2xl font-bold text-[#111C2D] mt-0.5">{filteredHouses.length}</div>
             </div>
             <div className="p-4 bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
               <span className="text-[11px] text-[#6F7A70] font-semibold uppercase">{isRTL ? 'تکمیل کی شرح' : 'Completion Rate'}</span>
@@ -329,13 +387,13 @@ export const ReportsAnalytics = () => {
             <div className="p-4 bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
               <span className="text-[11px] text-[#6F7A70] font-semibold uppercase">{isRTL ? 'زیر تعمیر' : 'Under Construction'}</span>
               <div className="text-2xl font-bold text-[#2563EB] mt-0.5">
-                {houses.filter((h) => h.status === 'Under Construction').length}
+                {filteredHouses.filter((h) => h.status === 'Under Construction').length}
               </div>
             </div>
             <div className="p-4 bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
               <span className="text-[11px] text-[#6F7A70] font-semibold uppercase">{isRTL ? 'کھلے سیفٹی مسائل والے مکانات' : 'Sites with Safety Flags'}</span>
               <div className="text-2xl font-bold text-[#BA1A1A] mt-0.5">
-                {houses.filter((h) => h.safetyIssuesCount > 0).length}
+                {filteredHouses.filter((h) => h.safetyIssuesCount > 0).length}
               </div>
             </div>
           </div>
@@ -496,7 +554,7 @@ export const ReportsAnalytics = () => {
                   {isRTL ? 'یومیہ پیشرفت رپورٹ (DPR)' : 'Daily Progress Report (DPR) — Live Database Summary'}
                 </h2>
                 <p className="text-[11px] text-[#95E9B0]">
-                  {new Date().toISOString().split('T')[0]} • {districtFilter === 'ALL' ? 'All Punjab' : districtFilter}
+                  {new Date().toISOString().split('T')[0]} • {districtFilter === 'ALL' ? 'All Punjab' : districtFilter} • {dateRange === '7DAYS' ? 'Last 7 Days' : dateRange === '30DAYS' ? 'Last 30 Days' : dateRange === 'YTD' ? 'Year-to-Date' : 'All Time'}
                 </p>
               </div>
               <button
@@ -513,26 +571,26 @@ export const ReportsAnalytics = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="p-3 rounded-md bg-[#F0F3FF] border border-[#BFC9BE]">
                   <span className="text-[#6F7A70] font-semibold uppercase text-[10px] block">{isRTL ? 'کل مکانات' : 'Total Houses'}</span>
-                  <span className="text-xl font-bold text-[#111C2D]">{houses.length}</span>
+                  <span className="text-xl font-bold text-[#111C2D]">{filteredHouses.length}</span>
                 </div>
                 <div className="p-3 rounded-md bg-[#F0F3FF] border border-[#95E9B0]">
                   <span className="text-[#00512C] font-semibold uppercase text-[10px] block">{isRTL ? 'مکمل مکانات' : 'Completed'}</span>
-                  <span className="text-xl font-bold text-[#0F6B3E]">{houses.filter((h) => h.status === 'Completed').length}</span>
+                  <span className="text-xl font-bold text-[#0F6B3E]">{filteredHouses.filter((h) => h.status === 'Completed').length}</span>
                 </div>
                 <div className="p-3 rounded-md bg-[#D7E3F9]/50 border border-[#D7E3F9]">
                   <span className="text-[#535F71] font-semibold uppercase text-[10px] block">{isRTL ? 'فیلڈ دورے' : 'Total Visits'}</span>
-                  <span className="text-xl font-bold text-[#2563EB]">{visits.length}</span>
+                  <span className="text-xl font-bold text-[#2563EB]">{filteredVisits.length}</span>
                 </div>
                 <div className="p-3 rounded-md bg-[#FFDAD6]/50 border border-[#BA1A1A]/35">
                   <span className="text-[#BA1A1A] font-semibold uppercase text-[10px] block">{isRTL ? 'کھلے سیفٹی مسائل' : 'Open Safety'}</span>
-                  <span className="text-xl font-bold text-[#BA1A1A]">{safetyIssues.filter((s) => s.status === 'Open').length}</span>
+                  <span className="text-xl font-bold text-[#BA1A1A]">{filteredSafety.filter((s) => s.status === 'Open').length}</span>
                 </div>
               </div>
 
               {/* Registered Houses Snapshot */}
               <div className="border border-[#BFC9BE] rounded-lg overflow-hidden">
                 <div className="px-4 py-2 bg-[#00512C] text-white font-semibold text-xs">
-                  {isRTL ? 'رجسٹرڈ مکانات کی فہرست' : 'Registered Houses Snapshot'} ({houses.length})
+                  {isRTL ? 'رجسٹرڈ مکانات کی فہرست' : 'Registered Houses Snapshot'} ({filteredHouses.length})
                 </div>
                 <div className="overflow-x-auto max-h-64">
                   <table className="w-full table-auto border-collapse text-xs">
@@ -546,7 +604,7 @@ export const ReportsAnalytics = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E8EEFF]">
-                      {paginateItems(houses, dprPage, DEFAULT_PAGE_SIZE).paginatedItems.map((h) => (
+                      {paginateItems(filteredHouses, dprPage, DEFAULT_PAGE_SIZE).paginatedItems.map((h) => (
                         <tr key={h.id} className="hover:bg-[#F0F3FF]">
                           <td className="py-2 px-3 whitespace-nowrap font-mono font-bold text-[#00512C]">{h.id}</td>
                           <td className="py-2 px-3 whitespace-nowrap font-semibold text-[#111C2D]">{h.ownerName}</td>
@@ -559,8 +617,8 @@ export const ReportsAnalytics = () => {
                   </table>
                 </div>
                 <TablePagination
-                  totalItems={houses.length}
-                  currentPage={paginateItems(houses, dprPage, DEFAULT_PAGE_SIZE).currentPage}
+                  totalItems={filteredHouses.length}
+                  currentPage={paginateItems(filteredHouses, dprPage, DEFAULT_PAGE_SIZE).currentPage}
                   onPageChange={setDprPage}
                   isRTL={isRTL}
                   itemLabel="houses"

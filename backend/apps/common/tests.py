@@ -114,10 +114,17 @@ class SystemSettingsAndEnforcementTestCase(TestCase):
         cfg.max_failed_login_attempts = 2
         cfg.save()
 
+        portal_admin2 = User.objects.create_user(
+            username='sec_admin_2',
+            email='sec.admin2@gmail.com',
+            password='Admin2Password123!',
+            role=UserRole.ADMIN,
+        )
+
         anon = APIClient()
         res_1 = anon.post(
             '/auth/login/',
-            {'email': self.engineer.email, 'password': 'WrongPassword1!'},
+            {'email': portal_admin2.email, 'password': 'WrongPassword1!'},
             format='json',
         )
         self.assertEqual(res_1.status_code, status.HTTP_401_UNAUTHORIZED)
@@ -125,7 +132,7 @@ class SystemSettingsAndEnforcementTestCase(TestCase):
 
         res_2 = anon.post(
             '/auth/login/',
-            {'email': self.engineer.email, 'password': 'WrongPassword1!'},
+            {'email': portal_admin2.email, 'password': 'WrongPassword1!'},
             format='json',
         )
         self.assertEqual(res_2.status_code, 423)
@@ -133,19 +140,19 @@ class SystemSettingsAndEnforcementTestCase(TestCase):
         # Even correct password is blocked while locked
         res_locked = anon.post(
             '/auth/login/',
-            {'email': self.engineer.email, 'password': 'EngPassword123!'},
+            {'email': portal_admin2.email, 'password': 'Admin2Password123!'},
             format='json',
         )
         self.assertEqual(res_locked.status_code, 423)
 
         # Admin activation unlocks account cleanly
         self.client.force_authenticate(user=self.admin)
-        unlock_res = self.client.post(f'/users/{self.engineer.id}/activate/')
+        unlock_res = self.client.post(f'/users/{portal_admin2.id}/activate/')
         self.assertEqual(unlock_res.status_code, status.HTTP_200_OK)
 
         res_ok = anon.post(
             '/auth/login/',
-            {'email': self.engineer.email, 'password': 'EngPassword123!'},
+            {'email': portal_admin2.email, 'password': 'Admin2Password123!'},
             format='json',
         )
         self.assertEqual(res_ok.status_code, status.HTTP_200_OK)

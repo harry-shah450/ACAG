@@ -130,6 +130,17 @@ class LoginView(APIView):
             )
 
         user = serializer.validated_data['user']
+        portal_mode = str(request.data.get('portal') or 'admin').strip().lower()
+        if portal_mode != 'mobile' and not (user.role == UserRole.ADMIN or user.is_superuser):
+            return error_response(
+                code='ADMIN_PORTAL_ONLY',
+                message=(
+                    'Only Administrator accounts can sign in to the ACAG Web Portal. '
+                    'Field Engineers and House Owners must sign in on the ACAG Mobile App.'
+                ),
+                status_code=status.HTTP_403_FORBIDDEN,
+            )
+
         if user.failed_login_attempts or user.locked_until is not None:
             user.failed_login_attempts = 0
             user.locked_until = None

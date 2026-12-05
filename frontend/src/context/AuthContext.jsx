@@ -16,6 +16,8 @@ const resolveAllowedPages = (userData) => {
   return ALL_PAGE_KEYS;
 };
 
+const isAdminAccount = (u) => Boolean(u && (u.role === 'ADMIN' || u.is_superuser));
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
@@ -45,6 +47,15 @@ export const AuthProvider = ({ children }) => {
       const res = await authApi.getMe();
       const userData = res?.data;
       if (userData) {
+        if (!isAdminAccount(userData)) {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          localStorage.removeItem('user_info');
+          localStorage.removeItem(LAST_ACTIVITY_KEY);
+          setToken(null);
+          setUser(null);
+          return;
+        }
         localStorage.setItem('user_info', JSON.stringify(userData));
         setUser(userData);
       }
@@ -106,8 +117,17 @@ export const AuthProvider = ({ children }) => {
         return;
       }
       try {
+        const parsedUser = JSON.parse(savedUser);
+        if (!isAdminAccount(parsedUser)) {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          localStorage.removeItem('user_info');
+          localStorage.removeItem(LAST_ACTIVITY_KEY);
+          setLoading(false);
+          return;
+        }
         setToken(savedToken);
-        setUser(JSON.parse(savedUser));
+        setUser(parsedUser);
         touchActivity(true);
         syncUserFromServer();
       } catch (e) {
@@ -144,9 +164,14 @@ export const AuthProvider = ({ children }) => {
   }, [token, user, sessionTimeoutMinutes, touchActivity, logout]);
 
   const login = async (email, password) => {
-    const res = await authApi.login({ email, password });
+    const res = await authApi.login({ email, password, portal: 'admin' });
     if (res && res.data) {
       const { access_token, refresh_token, user: userData } = res.data;
+      if (!isAdminAccount(userData)) {
+        throw new Error(
+          'Only Administrator accounts can sign in to the ACAG Web Portal. Field Engineers and House Owners must use the ACAG Mobile App.'
+        );
+      }
       localStorage.setItem('access_token', access_token);
       localStorage.setItem('refresh_token', refresh_token);
       localStorage.setItem('user_info', JSON.stringify(userData));
@@ -174,10 +199,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const isAdmin = Boolean(user);
+  const isAdmin = isAdminAccount(user);
   const allowedPages = resolveAllowedPages(user);
 
-  const hasPageAccess = useCallback(() => Boolean(user), [user]);
+  const hasPageAccess = useCallback(() => isAdminAccount(user), [user]);
 
   const value = {
     user,
