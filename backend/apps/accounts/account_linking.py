@@ -318,28 +318,375 @@ def send_mobile_credentials_email(
         return False
 
 
-def _supabase_request(url, service_key, method, path, payload=None):
+def get_mobile_supabase_credentials():
+    """Return (url, service_role_key) for the Flutter app Supabase project, or (None, None)."""
+    supabase_url = (os.environ.get('MOBILE_SUPABASE_URL') or os.environ.get('SUPABASE_URL') or '').strip()
+    service_key = (
+        os.environ.get('MOBILE_SUPABASE_SERVICE_ROLE_KEY')
+        or os.environ.get('SUPABASE_SERVICE_ROLE_KEY')
+        or ''
+    ).strip()
+    if not supabase_url or not service_key:
+        return None, None
+    return supabase_url, service_key
+
+
+def is_mobile_supabase_configured():
+    url, key = get_mobile_supabase_credentials()
+    return bool(url and key)
+
+
+def _supabase_request(url, service_key, method, path, payload=None, prefer=None):
+    headers = {
+        'apikey': service_key,
+        'Authorization': f'Bearer {service_key}',
+        'Content-Type': 'application/json',
+        'Prefer': prefer or 'return=representation',
+    }
     req = urllib.request.Request(
         url=f'{url.rstrip("/")}{path}',
         method=method,
         data=json.dumps(payload).encode('utf-8') if payload is not None else None,
-        headers={
-            'apikey': service_key,
-            'Authorization': f'Bearer {service_key}',
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates,return=representation',
-        },
+        headers=headers,
     )
-    with urllib.request.urlopen(req, timeout=8) as resp:
-        raw = resp.read().decode('utf-8')
-        return json.loads(raw) if raw else None
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            raw = resp.read().decode('utf-8')
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as exc:
+        body = ''
+        try:
+            body = exc.read().decode('utf-8', errors='replace')
+        except Exception:
+            body = ''
+        exc.supabase_body = body  # type: ignore[attr-defined]
+        raise
+
+
+def _eq_filter(value):
+    from urllib.parse import quote
+
+    return quote(str(value or '').strip(), safe='')
+
+
+def _first_row(result):
+    if isinstance(result, list) and result:
+        return result[0]
+    if isinstance(result, dict):
+        return result
+    return None
+
+
+def _iso_date(value):
+    if value is None or value == '':
+        return None
+    if hasattr(value, 'isoformat'):
+        return value.isoformat()
+    return str(value)
+
+
+def _map_project_status(status, progress_pct=0):
+    raw = (status or '').strip().lower()
+    if raw in ('completed', 'complete', 'handed_over', 'handover'):
+        return 'completed'
+    if raw in ('overdue',):
+        return 'overdue'
+    if raw in ('pending', 'registered', 'not_started'):
+        return 'pending'
+    if progress_pct is not None and float(progress_pct or 0) >= 100:
+        return 'completed'
+    if raw in ('in_progress', 'in progress', 'active', 'under_construction'):
+        return 'in_progress'
+    return 'in_progress' if float(progress_pct or 0) > 0 else 'pending'
+
+
+def _find_profile_by_email(supabase_url, service_key, email):
+    clean = normalize_email(email)
+    if not clean:
+        return None
+    rows = _supabase_request(
+        supabase_url,
+        service_key,
+        'GET',
+        f'/rest/v1/profiles?email=eq.{_eq_filter(clean)}&select=id,email,role&limit=1',
+    )
+    return _first_row(rows)
+
+
+def _find_auth_user_id_by_email(supabase_url, service_key, email):
+    clean = normalize_email(email)
+    if not clean:
+        return None
+    try:
+        result = _supabase_request(
+            supabase_url,
+            service_key,
+            'GET',
+            f'/auth/v1/admin/users?page=1&per_page=200&email={_eq_filter(clean)}',
+        )
+        users = (result or {}).get('users') if isinstance(result, dict) else result
+        if isinstance(users, list):
+            for user in users:
+                if normalize_email(user.get('email')) == clean:
+                    return user.get('id')
+            if len(users) == 1:
+                return users[0].get('id')
+    except Exception as exc:
+        logger.warning('Supabase auth user lookup failed for %s: %s', clean, exc)
+    return None
+
+
+def _ensure_supabase_auth_user(
+    supabase_url,
+    service_key,
+    *,
+    email,
+    password,
+    full_name='',
+    mobile_role='owner',
+):
+    """Create or resolve Auth user. Optionally reset password when provided."""
+    clean_email = normalize_email(email)
+    metadata = {
+        'full_name': full_name or '',
+        'role': mobile_role,
+    }
+
+    user_id = None
+    if password:
+        try:
+            created = _supabase_request(
+                supabase_url,
+                service_key,
+                'POST',
+                '/auth/v1/admin/users',
+                {
+                    'email': clean_email,
+                    'password': password,
+                    'email_confirm': True,
+                    'user_metadata': metadata,
+                },
+            )
+            user_id = (created or {}).get('id')
+            if user_id:
+                return user_id
+        except urllib.error.HTTPError as exc:
+            body = getattr(exc, 'supabase_body', '') or ''
+            logger.warning(
+                'Supabase auth create for %s returned %s: %s %s',
+                clean_email,
+                exc.code,
+                exc.reason,
+                body[:300],
+            )
+
+    profile = _find_profile_by_email(supabase_url, service_key, clean_email)
+    if profile and profile.get('id'):
+        user_id = profile['id']
+    if not user_id:
+        user_id = _find_auth_user_id_by_email(supabase_url, service_key, clean_email)
+
+    if user_id and password:
+        try:
+            _supabase_request(
+                supabase_url,
+                service_key,
+                'PUT',
+                f'/auth/v1/admin/users/{user_id}',
+                {
+                    'password': password,
+                    'email_confirm': True,
+                    'user_metadata': metadata,
+                },
+            )
+        except urllib.error.HTTPError as exc:
+            body = getattr(exc, 'supabase_body', '') or ''
+            logger.warning(
+                'Supabase auth password update for %s failed (%s): %s',
+                clean_email,
+                exc.code,
+                body[:300],
+            )
+    return user_id
+
+
+def _upsert_profile(
+    supabase_url,
+    service_key,
+    *,
+    user_id,
+    email,
+    full_name='',
+    phone='',
+    cnic='',
+    city='',
+    location_text='',
+    mobile_role='owner',
+    is_active=True,
+):
+    payload = {
+        'id': user_id,
+        'email': normalize_email(email),
+        'full_name': full_name or '',
+        'phone': (phone or '').strip(),
+        'cnic': (cnic or '').strip(),
+        'role': mobile_role,
+        'city': city or '',
+        'location_text': location_text or '',
+        'is_active': bool(is_active),
+    }
+    existing = _find_profile_by_email(supabase_url, service_key, email)
+    if existing and existing.get('id'):
+        profile_id = existing['id']
+        patch = {k: v for k, v in payload.items() if k != 'id'}
+        _supabase_request(
+            supabase_url,
+            service_key,
+            'PATCH',
+            f'/rest/v1/profiles?id=eq.{_eq_filter(profile_id)}',
+            patch,
+        )
+        return profile_id
+
+    try:
+        created = _supabase_request(
+            supabase_url,
+            service_key,
+            'POST',
+            '/rest/v1/profiles',
+            payload,
+            prefer='resolution=merge-duplicates,return=representation',
+        )
+        row = _first_row(created)
+        return (row or {}).get('id') or user_id
+    except urllib.error.HTTPError:
+        # Race / trigger-created profile: patch by id.
+        _supabase_request(
+            supabase_url,
+            service_key,
+            'PATCH',
+            f'/rest/v1/profiles?id=eq.{_eq_filter(user_id)}',
+            {k: v for k, v in payload.items() if k != 'id'},
+        )
+        return user_id
+
+
+def _find_project_by_code(supabase_url, service_key, project_code):
+    code = (project_code or '').strip()
+    if not code:
+        return None
+    rows = _supabase_request(
+        supabase_url,
+        service_key,
+        'GET',
+        f'/rest/v1/projects?project_code=eq.{_eq_filter(code)}&select=id,project_code&limit=1',
+    )
+    return _first_row(rows)
+
+
+def build_mobile_project_payload(
+    *,
+    project_code,
+    owner_user_id=None,
+    assigned_engineer_id=None,
+    owner_name='',
+    engineer_name='',
+    owner_phone='',
+    district='',
+    tehsil='',
+    address='',
+    city='',
+    latitude=None,
+    longitude=None,
+    project_type='',
+    status='',
+    progress_percent=None,
+    current_phase='',
+    construction_area_sqft=None,
+    plot_size_marla=None,
+    start_date=None,
+    estimated_completion=None,
+    next_inspection_at=None,
+    last_inspection_at=None,
+    title='',
+):
+    """Map dashboard house fields onto columns the Flutter app reads from `projects`."""
+    progress = float(progress_percent if progress_percent is not None else 0)
+    plot_label = None
+    if plot_size_marla is not None and plot_size_marla != '':
+        try:
+            plot_val = float(plot_size_marla)
+            plot_label = f'{int(plot_val) if plot_val == int(plot_val) else plot_val} Marla'
+        except (TypeError, ValueError):
+            plot_label = str(plot_size_marla)
+
+    payload = {
+        'project_code': (project_code or '').strip(),
+        'title': (title or '').strip() or f'House #{project_code}',
+        'owner_name': owner_name or '',
+        'engineer_name': engineer_name or '',
+        'owner_phone': (owner_phone or '').strip(),
+        'district': district or '',
+        'tehsil': tehsil or '',
+        'address': address or '',
+        'city': city or district or '',
+        'latitude': latitude,
+        'longitude': longitude,
+        'project_type': project_type or 'VACANT_PLOT',
+        'status': _map_project_status(status, progress),
+        'progress_percent': progress,
+        'current_phase': current_phase or '',
+        'construction_area_sqft': construction_area_sqft,
+        'plot_size_label': plot_label,
+        'start_date': _iso_date(start_date),
+        'estimated_completion': _iso_date(estimated_completion),
+        'next_inspection_at': _iso_date(next_inspection_at),
+        'last_inspection_at': _iso_date(last_inspection_at),
+    }
+    if owner_user_id:
+        payload['owner_user_id'] = owner_user_id
+    if assigned_engineer_id is not None:
+        # Explicit None clears assignment when caller wants that; omit only if sentinel unused.
+        payload['assigned_engineer_id'] = assigned_engineer_id
+
+    # Drop None values so PATCH does not wipe unknown / optional columns incorrectly.
+    return {k: v for k, v in payload.items() if v is not None}
+
+
+def _upsert_project(supabase_url, service_key, payload):
+    project_code = (payload.get('project_code') or '').strip()
+    if not project_code:
+        return None
+    existing = _find_project_by_code(supabase_url, service_key, project_code)
+    if existing and existing.get('id'):
+        project_id = existing['id']
+        patch = {k: v for k, v in payload.items() if k != 'project_code'}
+        _supabase_request(
+            supabase_url,
+            service_key,
+            'PATCH',
+            f'/rest/v1/projects?id=eq.{_eq_filter(project_id)}',
+            patch,
+        )
+        return project_id
+
+    created = _supabase_request(
+        supabase_url,
+        service_key,
+        'POST',
+        '/rest/v1/projects',
+        payload,
+        prefer='resolution=merge-duplicates,return=representation',
+    )
+    row = _first_row(created)
+    return (row or {}).get('id')
 
 
 def sync_supabase_mobile_account(
     *,
     role,
     email,
-    password,
+    password=None,
     full_name='',
     phone='',
     cnic='',
@@ -352,94 +699,190 @@ def sync_supabase_mobile_account(
     longitude=None,
     project_type='',
     assigned_engineer_email='',
+    is_active=True,
+    owner_name='',
+    engineer_name='',
+    owner_phone='',
+    status='',
+    progress_percent=None,
+    current_phase='',
+    construction_area_sqft=None,
+    plot_size_marla=None,
+    start_date=None,
+    estimated_completion=None,
+    next_inspection_at=None,
+    last_inspection_at=None,
+    title='',
+    clear_assigned_engineer=False,
 ):
-    """Optionally sync newly created mobile credentials and project links to external Supabase mobile project."""
-    supabase_url = (os.environ.get('MOBILE_SUPABASE_URL') or os.environ.get('SUPABASE_URL') or '').strip()
-    service_key = (
-        os.environ.get('MOBILE_SUPABASE_SERVICE_ROLE_KEY')
-        or os.environ.get('SUPABASE_SERVICE_ROLE_KEY')
-        or ''
-    ).strip()
-    if not supabase_url or not service_key or not email or not password:
+    """
+    Sync dashboard-created engineer/owner credentials and/or house rows into the
+    Flutter app Supabase project. Safe to call on create and update.
+
+    Requires MOBILE_SUPABASE_URL + MOBILE_SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_* aliases).
+    Password is required only when creating a brand-new Auth user; updates can omit it.
+    """
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    clean_email = normalize_email(email)
+    if not supabase_url or not service_key or not clean_email:
         return None
 
-    clean_email = normalize_email(email)
     mobile_role = 'engineer' if role == UserRole.FIELD_ENGINEER else 'owner'
+    city = district or division or ''
+    location_text = address or ', '.join(p for p in [district, division] if p)
 
     try:
-        user_id = None
-        try:
-            created = _supabase_request(
-                supabase_url,
-                service_key,
-                'POST',
-                '/auth/v1/admin/users',
-                {
-                    'email': clean_email,
-                    'password': password,
-                    'email_confirm': True,
-                    'user_metadata': {
-                        'full_name': full_name,
-                        'role': mobile_role,
-                    },
-                },
+        user_id = _ensure_supabase_auth_user(
+            supabase_url,
+            service_key,
+            email=clean_email,
+            password=password,
+            full_name=full_name,
+            mobile_role=mobile_role,
+        )
+        if not user_id:
+            logger.warning(
+                'Supabase mobile sync could not resolve auth user for %s (password %s)',
+                clean_email,
+                'provided' if password else 'missing',
             )
-            user_id = (created or {}).get('id')
-        except urllib.error.HTTPError as exc:
-            logger.warning('Supabase mobile user create returned %s: %s', exc.code, exc.reason)
+            return None
 
-        if user_id:
-            _supabase_request(
-                supabase_url,
-                service_key,
-                'POST',
-                '/rest/v1/profiles',
-                {
-                    'id': user_id,
-                    'email': clean_email,
-                    'full_name': full_name,
-                    'phone': (phone or '').strip(),
-                    'cnic': (cnic or '').strip(),
-                    'role': mobile_role,
-                    'city': district or division or '',
-                    'location_text': address or f'{district}, {division}'.strip(', '),
-                    'is_active': True,
-                },
-            )
+        _upsert_profile(
+            supabase_url,
+            service_key,
+            user_id=user_id,
+            email=clean_email,
+            full_name=full_name,
+            phone=phone,
+            cnic=cnic,
+            city=city,
+            location_text=location_text,
+            mobile_role=mobile_role,
+            is_active=is_active,
+        )
 
-        if project_code and user_id:
+        if project_code:
             assigned_eng_id = None
-            if assigned_engineer_email:
-                try:
-                    eng_rows = _supabase_request(
-                        supabase_url,
-                        service_key,
-                        'GET',
-                        f'/rest/v1/profiles?email=eq.{normalize_email(assigned_engineer_email)}&select=id&limit=1',
+            engineer_resolved = False
+            if clear_assigned_engineer:
+                assigned_eng_id = None
+                engineer_resolved = True
+            elif assigned_engineer_email:
+                eng_profile = _find_profile_by_email(
+                    supabase_url, service_key, assigned_engineer_email
+                )
+                if eng_profile and eng_profile.get('id'):
+                    assigned_eng_id = eng_profile['id']
+                    engineer_resolved = True
+                else:
+                    logger.warning(
+                        'Assigned engineer %s not found in mobile Supabase profiles; '
+                        'house %s synced without engineer link',
+                        normalize_email(assigned_engineer_email),
+                        project_code,
                     )
-                    if isinstance(eng_rows, list) and eng_rows:
-                        assigned_eng_id = eng_rows[0].get('id')
-                except Exception:
-                    assigned_eng_id = None
 
-            _supabase_request(
-                supabase_url,
-                service_key,
-                'POST',
-                '/rest/v1/projects',
-                {
-                    'project_code': project_code,
-                    'owner_user_id': user_id,
-                    'assigned_engineer_id': assigned_eng_id,
-                    'district': district or '',
-                    'tehsil': tehsil or '',
-                    'address': address or '',
-                    'latitude': latitude,
-                    'longitude': longitude,
-                    'project_type': project_type or 'VACANT_PLOT',
-                },
+            project_payload = build_mobile_project_payload(
+                project_code=project_code,
+                owner_user_id=user_id if mobile_role == 'owner' else None,
+                assigned_engineer_id=assigned_eng_id if engineer_resolved else None,
+                owner_name=owner_name or (full_name if mobile_role == 'owner' else ''),
+                engineer_name=engineer_name or (full_name if mobile_role == 'engineer' else ''),
+                owner_phone=owner_phone or (phone if mobile_role == 'owner' else ''),
+                district=district,
+                tehsil=tehsil,
+                address=address,
+                city=city,
+                latitude=latitude,
+                longitude=longitude,
+                project_type=project_type,
+                status=status,
+                progress_percent=progress_percent,
+                current_phase=current_phase,
+                construction_area_sqft=construction_area_sqft,
+                plot_size_marla=plot_size_marla,
+                start_date=start_date,
+                estimated_completion=estimated_completion,
+                next_inspection_at=next_inspection_at,
+                last_inspection_at=last_inspection_at,
+                title=title,
             )
+            # If engineer was not resolved, do not include assigned_engineer_id key at all
+            # on first insert unless clearing; build_mobile_project_payload already omits None
+            # when assigned_engineer_id is None — for clear we need explicit null.
+            if clear_assigned_engineer:
+                project_payload['assigned_engineer_id'] = None
+            elif not engineer_resolved:
+                project_payload.pop('assigned_engineer_id', None)
+
+            _upsert_project(supabase_url, service_key, project_payload)
+
         return user_id
     except Exception as exc:
         logger.warning('Supabase mobile sync skipped/failed cleanly: %s', exc)
         return None
+
+
+def sync_supabase_mobile_project(project, *, password=None, clear_assigned_engineer=False):
+    """
+    Push a Django Project row (and its owner profile link) to mobile Supabase.
+    Used by house create/update so assignment and metadata stay in sync.
+    """
+    if project is None:
+        return None
+
+    owner_email = normalize_email(getattr(project, 'owner_email', '') or '')
+    if not owner_email:
+        logger.warning('Cannot sync house %s to mobile: owner_email missing', getattr(project, 'case_id', ''))
+        return None
+
+    assigned_eng_email = ''
+    engineer_name = getattr(project, 'assigned_engineer_name', '') or ''
+    assigned_user = getattr(project, 'assigned_engineer', None)
+    assigned_junior = getattr(project, 'assigned_junior_engineer', None)
+    if assigned_user and getattr(assigned_user, 'email', None):
+        assigned_eng_email = assigned_user.email
+        if not engineer_name:
+            engineer_name = assigned_user.get_full_name() or assigned_user.username
+    elif assigned_junior and getattr(assigned_junior, 'email', None):
+        assigned_eng_email = assigned_junior.email
+        if not engineer_name:
+            engineer_name = assigned_junior.name
+
+    no_engineer = not assigned_eng_email and (
+        clear_assigned_engineer
+        or (assigned_user is None and assigned_junior is None)
+    )
+
+    return sync_supabase_mobile_account(
+        role=UserRole.HOUSE_OWNER,
+        email=owner_email,
+        password=password,
+        full_name=getattr(project, 'owner_name', '') or '',
+        phone=getattr(project, 'owner_phone', '') or '',
+        cnic=getattr(project, 'owner_cnic', '') or '',
+        division=getattr(project, 'division', '') or '',
+        district=getattr(project, 'district', '') or '',
+        tehsil=getattr(project, 'tehsil', '') or '',
+        address=getattr(project, 'address', '') or '',
+        project_code=getattr(project, 'case_id', '') or '',
+        latitude=getattr(project, 'latitude', None),
+        longitude=getattr(project, 'longitude', None),
+        project_type=getattr(project, 'project_type', '') or '',
+        assigned_engineer_email=assigned_eng_email,
+        owner_name=getattr(project, 'owner_name', '') or '',
+        engineer_name=engineer_name,
+        owner_phone=getattr(project, 'owner_phone', '') or '',
+        status=getattr(project, 'status', '') or '',
+        progress_percent=getattr(project, 'overall_progress_pct', None),
+        current_phase=getattr(project, 'current_stage', '') or '',
+        construction_area_sqft=getattr(project, 'covered_area_sqft', None),
+        plot_size_marla=getattr(project, 'plot_size_marla', None),
+        start_date=getattr(project, 'start_date', None),
+        estimated_completion=getattr(project, 'expected_completion_date', None),
+        next_inspection_at=getattr(project, 'next_inspection_date', None),
+        last_inspection_at=getattr(project, 'last_inspection_date', None),
+        title=f"{getattr(project, 'case_id', '')} — {getattr(project, 'owner_name', '')}".strip(' —'),
+        clear_assigned_engineer=no_engineer,
+    )

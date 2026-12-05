@@ -458,6 +458,7 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
             cnic=engineer.cnic,
             division=engineer.division,
             district=engineer.assigned_district or engineer.division,
+            is_active=engineer.is_active,
         )
         send_mobile_credentials_email(
             role=UserRole.FIELD_ENGINEER,
@@ -469,6 +470,49 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
             employee_code=f'JE-{int(engineer.sr_no):04d}' if engineer.sr_no else '',
         )
         return engineer
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop('password', None)
+        validated_data.pop('confirm_password', None)
+
+        with transaction.atomic():
+            for attr, value in validated_data.items():
+                setattr(instance, attr, value)
+            instance.save()
+
+            linked_user = instance.user
+            if linked_user:
+                if 'name' in validated_data:
+                    parts = (instance.name or '').strip().split(None, 1)
+                    linked_user.first_name = parts[0] if parts else linked_user.first_name
+                    linked_user.last_name = parts[1] if len(parts) > 1 else ''
+                if 'email' in validated_data and instance.email:
+                    linked_user.email = normalize_email(instance.email)
+                if 'phone' in validated_data:
+                    linked_user.phone = instance.phone or ''
+                if 'division' in validated_data:
+                    linked_user.division = instance.division or ''
+                if 'assigned_district' in validated_data:
+                    linked_user.district = instance.assigned_district or instance.division or ''
+                if 'is_active' in validated_data:
+                    linked_user.is_active = bool(instance.is_active)
+                if password:
+                    linked_user.set_password(password)
+                linked_user.save()
+
+        # Upsert mobile Auth + profiles even when password is omitted (profile-only refresh).
+        sync_supabase_mobile_account(
+            role=UserRole.FIELD_ENGINEER,
+            email=instance.email,
+            password=password,
+            full_name=instance.name,
+            phone=instance.phone,
+            cnic=instance.cnic,
+            division=instance.division,
+            district=instance.assigned_district or instance.division,
+            is_active=instance.is_active,
+        )
+        return instance
 
     def get_assigned_houses(self, obj):
         from apps.projects.models import Project

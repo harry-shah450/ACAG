@@ -7,7 +7,7 @@ from apps.accounts.account_linking import (
     create_linked_mobile_user,
     normalize_email,
     send_mobile_credentials_email,
-    sync_supabase_mobile_account,
+    sync_supabase_mobile_project,
     validate_pak_phone_value,
     validate_real_email_value,
     validate_strong_password_value,
@@ -561,29 +561,8 @@ class CreateProjectSerializer(serializers.ModelSerializer):
             ProjectMilestone.objects.bulk_create(milestones)
             ProjectService.calculate_progress(project)
 
-        assigned_eng_email = ''
-        if assigned_user and assigned_user.email:
-            assigned_eng_email = assigned_user.email
-        elif assigned_junior and assigned_junior.email:
-            assigned_eng_email = assigned_junior.email
-
-        sync_supabase_mobile_account(
-            role=UserRole.HOUSE_OWNER,
-            email=clean_email,
-            password=password,
-            full_name=project.owner_name,
-            phone=project.owner_phone,
-            cnic=project.owner_cnic,
-            division=project.division,
-            district=project.district,
-            tehsil=project.tehsil,
-            address=project.address,
-            project_code=project.case_id,
-            latitude=project.latitude,
-            longitude=project.longitude,
-            project_type=project.project_type,
-            assigned_engineer_email=assigned_eng_email,
-        )
+        # Push owner auth/profile + full house row to mobile Supabase (no-op if env unset).
+        sync_supabase_mobile_project(project, password=password)
         send_mobile_credentials_email(
             role=UserRole.HOUSE_OWNER,
             email=clean_email,
@@ -682,4 +661,15 @@ class UpdateProjectSerializer(serializers.ModelSerializer):
                 ).first()
                 if matched:
                     validated_data['assigned_engineer'] = matched
-        return super().update(instance, validated_data)
+
+        project = super().update(instance, validated_data)
+
+        # Keep mobile app house list / assignment / metadata aligned on every edit.
+        sync_supabase_mobile_project(
+            project,
+            clear_assigned_engineer=(
+                project.assigned_engineer_id is None
+                and project.assigned_junior_engineer_id is None
+            ),
+        )
+        return project
