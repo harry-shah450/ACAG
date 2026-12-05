@@ -257,6 +257,7 @@ class ESSInspectionListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        maybe_sync_mobile_ingest()
         inspections = ESSInspection.objects.select_related('project').order_by('-created_at')
         data = [_format_ess_inspection(ins) for ins in inspections]
         return success_response(data={'results': data, 'count': len(data)})

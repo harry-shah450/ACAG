@@ -24,7 +24,9 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 f"Synced mobile data: projects={stats['projects_matched']}, "
-                f"visits={stats['visits_created']}, milestones={stats['milestones_completed']}, "
-                f"photos={stats['photos_created']}, ai_results={stats['ai_results_synced']}"
+                f"house_types={stats['projects_updated']}, visits={stats['visits_created']}, "
+                f"milestones={stats['milestones_completed']}, photos={stats['photos_created']}, "
+                f"ai_results={stats['ai_results_synced']}, compliance={stats['compliance_synced']}, "
+                f"handovers={stats['handovers_synced']}"
             )
         )

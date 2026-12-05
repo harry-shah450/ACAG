@@ -21,7 +21,16 @@ from apps.accounts.account_linking import (
     get_mobile_supabase_credentials,
     normalize_email,
 )
-from apps.common.enums import MilestoneStatus, QualityGrade, UserRole
+from apps.common.enums import (
+    ComplianceStatus,
+    HandoverStatus,
+    HSECheckAnswer,
+    HSECheckItem,
+    MilestoneStatus,
+    ProjectType,
+    QualityGrade,
+    UserRole,
+)
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -709,10 +718,386 @@ def _ingest_standalone_project_images(
         stats['photos_created'] += 1
 
 
+_HOUSE_TYPE_MAP = {
+    'VACANT_PLOT': ProjectType.VACANT_PLOT,
+    'VACANT PLOT': ProjectType.VACANT_PLOT,
+    'EMPTY_PLOT': ProjectType.VACANT_PLOT,
+    'EMPTY PLOT': ProjectType.VACANT_PLOT,
+    'UNDER_CONSTRUCTION': ProjectType.UNDER_CONSTRUCTION,
+    'UNDER CONSTRUCTION': ProjectType.UNDER_CONSTRUCTION,
+    'COMPLETED_HOME': ProjectType.COMPLETED_HOME,
+    'COMPLETED HOME': ProjectType.COMPLETED_HOME,
+    'COMPLETED': ProjectType.COMPLETED_HOME,
+}
+
+_CHECKLIST_ITEM_META = (
+    (
+        1,
+        'HSE',
+        HSECheckItem.PPE_WORN,
+        'Site team wears mandatory PPE (helmets, safety shoes, gloves)',
+        'Issue mandatory safety helmets, footwear, and protective gear on site.',
+        ('ppe', 'helmet', 'safety boots'),
+    ),
+    (
+        2,
+        'HSE',
+        HSECheckItem.DUST_MASKS_USED,
+        'Dust masks are worn during cement mixing and dusty work',
+        'Provide dust masks/respirators during cement mixing and cutting work.',
+        ('dust mask',),
+    ),
+    (
+        3,
+        'HSE',
+        HSECheckItem.DRINKING_WATER_AVAILABLE,
+        'Clean and adequate drinking water is available on site',
+        'Arrange clean, covered drinking water supply at the construction site.',
+        ('drinking water',),
+    ),
+    (
+        4,
+        'HSE',
+        HSECheckItem.NO_CHILD_LABOUR,
+        'Zero child labour on site (no underage workers employed)',
+        'Zero tolerance: Immediately remove any underage person from active work areas.',
+        ('child labour', 'child labor'),
+    ),
+    (
+        5,
+        'HSE',
+        HSECheckItem.NO_INJURIES,
+        'No worker injuries reported (or any injury logged and treated)',
+        'Provide immediate first aid, log the incident, and remove the site hazard.',
+        ('injur',),
+    ),
+    (
+        6,
+        'HSE',
+        HSECheckItem.DEBRIS_DISPOSED_PROPERLY,
+        'Construction debris cleared and walkways unobstructed',
+        'Clear loose debris, nails, and stacked materials from site walkways.',
+        ('debris',),
+    ),
+    (
+        7,
+        'ESS',
+        'trees_requiring_permission',
+        'No protected trees damaged or cut on or around site',
+        'Protect existing trees and obtain forestry clearance before any trimming.',
+        ('tree',),
+    ),
+    (
+        8,
+        'ESS',
+        'near_settlements',
+        'Safe settlement clearance maintained from neighbouring houses',
+        'Maintain safe setback and prevent structural disturbance to adjacent homes.',
+        ('settlement', 'neighbour', 'neighbor'),
+    ),
+    (
+        9,
+        'ESS',
+        'near_drainage_nullah',
+        'Site kept clear of drainage channels, nullahs, and waterways',
+        'Remove soil, cement, and waste away from nearby drains and nullahs.',
+        ('drainage', 'nullah'),
+    ),
+    (
+        10,
+        'ESS',
+        'blocks_right_of_way',
+        'Public right-of-way, streets, and community access remain clear',
+        'Clear sand, bricks, and construction materials blocking public streets.',
+        ('right-of-way', 'right of way'),
+    ),
+)
+
+
+def _safe_supabase_list(supabase_url, service_key, path):
+    try:
+        res = _supabase_request(supabase_url, service_key, 'GET', path)
+        return res if isinstance(res, list) else []
+    except Exception:
+        return []
+
+
+def _ingest_house_type(project, sb_proj, stats):
+    """D: Sync updated project_type from Supabase `projects` into Django `Project`."""
+    raw_type = (sb_proj.get('project_type') or '').strip().upper()
+    mapped = _HOUSE_TYPE_MAP.get(raw_type)
+    if mapped and mapped != project.project_type:
+        project.project_type = mapped
+        project.save(update_fields=['project_type', 'updated_at'])
+        stats['projects_updated'] += 1
+
+
+def _match_checklist_answer(checklist_answers, keywords):
+    for q_text, val in checklist_answers.items():
+        q_low = str(q_text or '').lower()
+        if any(kw in q_low for kw in keywords):
+            if val is True:
+                return 'YES'
+            if val is False:
+                return 'NO'
+            return 'NA'
+    return None
+
+
+def _ingest_compliance_and_handover(
+    supabase_url,
+    service_key,
+    project,
+    doc_rows,
+    feedback_rows,
+    profile_cache,
+    stats,
+):
+    """
+    E & F: Ingest 10-point HSE/ESS checklist, handover utilities, front-elevation AI,
+    and homeowner rating from Supabase `project_documents` (`completion_cert` /
+    `module05_handover_v1`) and `owner_feedback`.
+    """
+    from apps.compliance.models import ESSCheck, ESSInspection, HSECheck
+    from apps.handover.models import Handover
+    from apps.projects.models import Visit
+
+    handover_payload = None
+    doc_row = None
+    for row in doc_rows:
+        files = row.get('files_json')
+        if isinstance(files, list):
+            for item in files:
+                if isinstance(item, dict) and item.get('kind') == 'module05_handover_v1':
+                    handover_payload = item
+                    doc_row = row
+                    break
+        if handover_payload is not None:
+            break
+
+    # E: 10-Point HSE/ESS Checklist -> ESSInspection + HSECheck/ESSCheck
+    checklist_answers = (handover_payload or {}).get('checklist_answers')
+    if isinstance(checklist_answers, dict) and checklist_answers:
+        answers_map = {}
+        rejected_items = []
+        hse_answers = {}
+        ess_adverse = {}
+
+        for item_id, category, key_name, text, corrective, keywords in _CHECKLIST_ITEM_META:
+            ans = _match_checklist_answer(checklist_answers, keywords)
+            if ans is None:
+                continue
+            answers_map[str(item_id)] = ans
+            if ans == 'NO':
+                rejected_items.append({
+                    'id': item_id,
+                    'text': text,
+                    'correctiveAction': corrective,
+                })
+            if category == 'HSE':
+                hse_answers[key_name] = ans
+            else:
+                ess_adverse[key_name] = (ans == 'NO')
+
+        if answers_map:
+            yes_cnt = sum(1 for v in answers_map.values() if v == 'YES')
+            no_cnt = sum(1 for v in answers_map.values() if v == 'NO')
+            na_cnt = sum(1 for v in answers_map.values() if v == 'NA')
+            applicable = yes_cnt + no_cnt
+            score = round((yes_cnt / applicable) * 100) if applicable > 0 else 100
+            ins_status = 'DEFECTS_REPORTED' if no_cnt > 0 else 'CLEARED'
+            has_ess_risk = any(ess_adverse.values()) or bool((handover_payload or {}).get('ess_site_risk_flag'))
+
+            eng_user, eng_name = _resolve_django_user_from_supabase(
+                supabase_url,
+                service_key,
+                (doc_row or {}).get('uploaded_by'),
+                project,
+                profile_cache,
+            )
+            ins_dt = _parse_iso_datetime(
+                (handover_payload or {}).get('updated_at') or (doc_row or {}).get('updated_at')
+            )
+
+            existing_ins = ESSInspection.objects.filter(project=project).first()
+            if existing_ins is None:
+                last_ins = ESSInspection.objects.order_by('-id').first()
+                next_num = (last_ins.id + 1) if last_ins else 1
+                code = f'ESS-{str(next_num).zfill(4)}'
+                while ESSInspection.objects.filter(inspection_code=code).exists():
+                    next_num += 1
+                    code = f'ESS-{str(next_num).zfill(4)}'
+                ESSInspection.objects.create(
+                    inspection_code=code,
+                    project=project,
+                    engineer_name=eng_name or project.assigned_engineer_name or 'Field Engineer',
+                    stage=project.current_stage or 'Finishing',
+                    inspection_date=timezone.localtime(ins_dt).date(),
+                    answers_json=answers_map,
+                    yes_count=yes_cnt,
+                    no_count=no_cnt,
+                    na_count=na_cnt,
+                    score=score,
+                    status=ins_status,
+                    rejected_items_json=rejected_items,
+                    general_remarks=(doc_row or {}).get('notes') or 'Synced from ACAG Mobile App (Module 05).',
+                    submitted_by=eng_user,
+                )
+                stats['compliance_synced'] += 1
+            else:
+                existing_ins.answers_json = answers_map
+                existing_ins.yes_count = yes_cnt
+                existing_ins.no_count = no_cnt
+                existing_ins.na_count = na_cnt
+                existing_ins.score = score
+                existing_ins.status = ins_status
+                existing_ins.rejected_items_json = rejected_items
+                existing_ins.save(
+                    update_fields=[
+                        'answers_json',
+                        'yes_count',
+                        'no_count',
+                        'na_count',
+                        'score',
+                        'status',
+                        'rejected_items_json',
+                    ]
+                )
+
+            # Also keep Visit-level HSECheck/ESSCheck in sync for ComplianceService & Certificate PDF
+            latest_visit = project.visits.order_by('-created_at', '-visit_date').first()
+            if latest_visit is None:
+                latest_visit = Visit.objects.create(
+                    project=project,
+                    engineer=eng_user,
+                    assigned_junior_engineer=project.assigned_junior_engineer,
+                    assigned_engineer_name=eng_name or project.assigned_engineer_name or 'Field Engineer',
+                    visit_no=f'VST-{project.visits.count() + 1}',
+                    visit_type='HSE / ESS Compliance Check',
+                    stage=project.current_stage or 'Finishing',
+                    visit_date=ins_dt,
+                    visit_time=_format_visit_time_label(ins_dt),
+                    latitude=project.latitude,
+                    longitude=project.longitude,
+                    progress_pct_reported=project.overall_progress_pct,
+                    engineer_remarks='Synced from ACAG Mobile App.',
+                    status='Completed',
+                )
+
+            ans_enum_map = {
+                'YES': HSECheckAnswer.YES,
+                'NO': HSECheckAnswer.NO,
+                'NA': HSECheckAnswer.NA,
+            }
+            for item_key, ans in hse_answers.items():
+                HSECheck.objects.update_or_create(
+                    visit=latest_visit,
+                    item_key=item_key,
+                    defaults={'answer': ans_enum_map.get(ans, HSECheckAnswer.NA)},
+                )
+            if ess_adverse:
+                ESSCheck.objects.update_or_create(
+                    visit=latest_visit,
+                    defaults={
+                        'trees_requiring_permission': bool(ess_adverse.get('trees_requiring_permission')),
+                        'near_settlements': bool(ess_adverse.get('near_settlements')),
+                        'near_drainage_nullah': bool(ess_adverse.get('near_drainage_nullah')),
+                        'blocks_right_of_way': bool(ess_adverse.get('blocks_right_of_way')),
+                    },
+                )
+
+            project.environment_status = (
+                ComplianceStatus.PENDING if no_cnt > 0 else ComplianceStatus.COMPLETED
+            )
+            project.site_risk_flag = bool(has_ess_risk)
+            project.save(update_fields=['environment_status', 'site_risk_flag', 'updated_at'])
+
+    # F: Handover utilities, front elevation AI, and satisfaction rating
+    latest_fb_rating = None
+    for fb in feedback_rows:
+        r_val = fb.get('rating')
+        if r_val is not None:
+            try:
+                r_int = int(r_val)
+                if 1 <= r_int <= 5:
+                    latest_fb_rating = r_int
+                    break
+            except (TypeError, ValueError):
+                pass
+
+    if handover_payload is not None or latest_fb_rating is not None:
+        handover, _ = Handover.objects.get_or_create(project=project)
+        changed = False
+
+        if handover_payload is not None:
+            if handover_payload.get('utilities_connected') is True:
+                if not (
+                    handover.electricity_connected
+                    or handover.gas_connected
+                    or handover.drainage_connected
+                    or handover.water_supply_connected
+                ):
+                    handover.electricity_connected = True
+                    handover.gas_connected = True
+                    handover.drainage_connected = True
+                    handover.water_supply_connected = True
+                    changed = True
+
+            elev_status = (handover_payload.get('front_elevation_status') or '').strip()
+            elev_summary = (handover_payload.get('front_elevation_summary') or '').strip()
+            elev_checks = handover_payload.get('front_elevation_checks') or []
+            if elev_status or elev_summary or elev_checks:
+                status_low = elev_status.lower()
+                summary_low = elev_summary.lower()
+                is_single = (
+                    'non_compliant' not in status_low
+                    and 'multi' not in summary_low
+                    and 'two' not in summary_low
+                )
+                roof_ok = (
+                    'verified' in status_low
+                    or 'pass' in status_low
+                    or 'compliant' in status_low
+                )
+                handover.front_elevation_ai = {
+                    'status': elev_status,
+                    'summary': elev_summary,
+                    'checks': elev_checks if isinstance(elev_checks, list) else [],
+                    'is_single_storey': is_single,
+                    'estimated_area_sqft': float(project.covered_area_sqft or 800),
+                    'roof_completed': roof_ok,
+                }
+                changed = True
+
+            sat_score = handover_payload.get('satisfaction_score')
+            try:
+                sat_int = int(sat_score) if sat_score is not None else 0
+            except (TypeError, ValueError):
+                sat_int = 0
+            if 1 <= sat_int <= 5 and handover.satisfaction_rating != sat_int:
+                handover.satisfaction_rating = sat_int
+                changed = True
+
+            if (
+                (handover_payload.get('certificate_issued') or (doc_row or {}).get('status') in ('submitted', 'approved'))
+                and handover.handover_status == HandoverStatus.UNDER_CONSTRUCTION
+            ):
+                handover.handover_status = HandoverStatus.PENDING_HANDOVER
+                changed = True
+
+        if latest_fb_rating is not None and handover.satisfaction_rating is None:
+            handover.satisfaction_rating = latest_fb_rating
+            changed = True
+
+        if changed:
+            handover.save()
+            stats['handovers_synced'] += 1
+
+
 def sync_mobile_supabase_ingest(*, project_case_id=None):
     """
-    Pull mobile app submissions (visits, completed stages, photos, AI payloads)
-    from Supabase into Django `Visit`, `ProjectMilestone`, `Photo`, and `AIResult`.
+    Pull mobile app submissions (visits, completed stages, photos, AI payloads,
+    house type, HSE/ESS compliance, handover & ratings) from Supabase into Django.
     Idempotent and safe when mobile Supabase is unconfigured.
     """
     from apps.projects.models import Project
@@ -723,10 +1108,13 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
 
     stats = {
         'projects_matched': 0,
+        'projects_updated': 0,
         'visits_created': 0,
         'milestones_completed': 0,
         'photos_created': 0,
         'ai_results_synced': 0,
+        'compliance_synced': 0,
+        'handovers_synced': 0,
     }
 
     try:
@@ -786,6 +1174,21 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
             '&select=id,project_id,image_url,caption,uploaded_by,created_at'
             '&order=created_at.asc',
         ) or []
+        doc_rows = _safe_supabase_list(
+            supabase_url,
+            service_key,
+            f'/rest/v1/project_documents?project_id=in.({uuid_filter})'
+            '&doc_type=eq.completion_cert'
+            '&select=id,project_id,status,notes,files_json,uploaded_by,created_at,updated_at'
+            '&order=updated_at.desc',
+        )
+        feedback_rows = _safe_supabase_list(
+            supabase_url,
+            service_key,
+            f'/rest/v1/owner_feedback?project_id=in.({uuid_filter})'
+            '&select=id,project_id,rating,category,comments,created_at'
+            '&order=created_at.desc',
+        )
 
         visits_by_proj = {}
         for row in visit_rows if isinstance(visit_rows, list) else []:
@@ -799,9 +1202,18 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
         for row in image_rows if isinstance(image_rows, list) else []:
             images_by_proj.setdefault(str(row.get('project_id') or ''), []).append(row)
 
+        docs_by_proj = {}
+        for row in doc_rows:
+            docs_by_proj.setdefault(str(row.get('project_id') or ''), []).append(row)
+
+        feedback_by_proj = {}
+        for row in feedback_rows:
+            feedback_by_proj.setdefault(str(row.get('project_id') or ''), []).append(row)
+
         profile_cache = {}
         for pid, dj_proj in django_by_uuid.items():
             sb_proj = sb_by_uuid[pid]
+            _ingest_house_type(dj_proj, sb_proj, stats)
             _ingest_project_visits(
                 supabase_url,
                 service_key,
@@ -825,6 +1237,15 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
                 dj_proj,
                 images_by_proj.get(pid, []),
                 windows,
+                profile_cache,
+                stats,
+            )
+            _ingest_compliance_and_handover(
+                supabase_url,
+                service_key,
+                dj_proj,
+                docs_by_proj.get(pid, []),
+                feedback_by_proj.get(pid, []),
                 profile_cache,
                 stats,
             )

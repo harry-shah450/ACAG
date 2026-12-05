@@ -192,3 +192,149 @@ class HandoverAPITestCase(TestCase):
         self.assertIsNotNone(record)
         self.assertEqual(record['satisfaction_rating'], 5)
         self.assertEqual(record['front_elevation_ai']['estimated_area_sqft'], 785)
+
+
+class HandoverSupabaseSyncTestCase(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username='ho_sync_admin',
+            email='ho_sync_admin@example.com',
+            password='password123',
+            role=UserRole.ADMIN,
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.field_engineer = User.objects.create_user(
+            username='ho_sync_fe',
+            email='ho.fe@example.com',
+            password='password123',
+            role=UserRole.FIELD_ENGINEER,
+        )
+        self.beneficiary = User.objects.create_user(
+            username='ho_sync_ben',
+            email='ho.owner@example.com',
+            password='password123',
+            role=UserRole.HOUSE_OWNER,
+        )
+        self.project = Project.objects.create(
+            case_id='HO-SYNC-01',
+            owner_name='Farida Begum',
+            owner_phone='+923001119900',
+            owner_email='ho.owner@example.com',
+            owner_cnic_hash='hash_ho_sync',
+            division='Lahore',
+            district='Lahore',
+            tehsil='Model Town',
+            latitude=31.5,
+            longitude=74.3,
+            project_type=ProjectType.UNDER_CONSTRUCTION,
+            plot_size_marla=5.0,
+            covered_area_sqft=800.0,
+            loan_approved=3000000.0,
+            loan_disbursed=3000000.0,
+            assigned_engineer=self.field_engineer,
+            quality_status=ComplianceStatus.COMPLETED,
+        )
+        # Complete all mandatory milestones (1..12, 14, 15; skip optional stage 13)
+        for i in range(1, 16):
+            if i == 13:
+                continue
+            ProjectMilestone.objects.create(
+                project=self.project,
+                milestone_no=i,
+                status=MilestoneStatus.COMPLETED,
+                completed_date=timezone.now(),
+            )
+        ESSInspection.objects.create(
+            inspection_code='ESS-SYNC-1',
+            project=self.project,
+            inspection_date=timezone.now().date(),
+            answers_json={'1': 'YES', '7': 'YES'},
+            score=100,
+            status='CLEARED',
+        )
+        self.client = APIClient()
+
+    def test_handover_sign_syncs_completed_status_cert_and_notifications(self):
+        from unittest.mock import patch
+
+        calls = []
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            calls.append((method, path, payload))
+            if method == 'GET' and path.startswith('/rest/v1/projects?'):
+                return [{
+                    'id': 'sb-proj-ho-1',
+                    'project_code': 'HO-SYNC-01',
+                    'assigned_engineer_id': 'sb-eng-ho',
+                    'owner_user_id': 'sb-owner-ho',
+                }]
+            if method == 'GET' and 'ho.fe%40example.com' in path:
+                return [{'id': 'sb-eng-ho', 'email': 'ho.fe@example.com', 'role': 'engineer'}]
+            if method == 'GET' and path.startswith('/rest/v1/project_documents?'):
+                return [{
+                    'id': 'sb-doc-ho-1',
+                    'files_json': [{
+                        'kind': 'module05_handover_v1',
+                        'hse_pct': 100,
+                        'ess_pct': 100,
+                        'checklist_answers': {'PPE': True},
+                    }],
+                }]
+            if method == 'PATCH' and path.startswith('/rest/v1/projects?'):
+                return [{'id': 'sb-proj-ho-1', **(payload or {})}]
+            if method == 'PATCH' and path.startswith('/rest/v1/project_documents?'):
+                return [{'id': 'sb-doc-ho-1', **(payload or {})}]
+            if method == 'POST' and path == '/rest/v1/notifications':
+                return [{'id': 'notif-ho', **(payload or {})}]
+            return [payload] if payload else []
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            self.client.force_authenticate(user=self.admin)
+            self.client.patch(f'/projects/{self.project.id}/handover/', {
+                'electricity_connected': True,
+                'gas_connected': True,
+                'drainage_connected': True,
+                'water_supply_connected': True,
+                'satisfaction_rating': 5,
+            }, format='json')
+
+            self.client.force_authenticate(user=self.beneficiary)
+            res_ben = self.client.post(f'/projects/{self.project.id}/handover/sign/', {'role': 'beneficiary'}, format='json')
+            self.assertEqual(res_ben.status_code, status.HTTP_200_OK)
+
+            self.client.force_authenticate(user=self.field_engineer)
+            res_eng = self.client.post(f'/projects/{self.project.id}/handover/sign/', {'role': 'engineer'}, format='json')
+            self.assertEqual(res_eng.status_code, status.HTTP_200_OK)
+
+            self.project.refresh_from_db()
+            self.assertEqual(self.project.status, 'Completed')
+
+            proj_patches = [c[2] for c in calls if c[0] == 'PATCH' and c[1].startswith('/rest/v1/projects?')]
+            self.assertEqual(len(proj_patches), 1)
+            self.assertEqual(proj_patches[0]['status'], 'completed')
+            self.assertEqual(proj_patches[0]['progress_percent'], 100)
+
+            doc_patches = [c[2] for c in calls if c[0] == 'PATCH' and c[1].startswith('/rest/v1/project_documents?')]
+            self.assertEqual(len(doc_patches), 1)
+            self.assertEqual(doc_patches[0]['status'], 'approved')
+            cert_item = doc_patches[0]['files_json'][0]
+            self.assertTrue(cert_item['certificate_issued'])
+            self.assertEqual(cert_item['hse_pct'], 100)
+
+            cert_posts = [c[2] for c in calls if c[0] == 'POST' and c[1].startswith('/rest/v1/module05_certificates')]
+            self.assertEqual(len(cert_posts), 1)
+            self.assertEqual(cert_posts[0]['certificate_no'], 'ACAG-HO-SYNC-01')
+
+            notifs = [c[2] for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual({n['user_id'] for n in notifs}, {'sb-eng-ho', 'sb-owner-ho'})
+            self.assertEqual(notifs[0]['type'], 'success')
+            self.assertEqual(notifs[0]['category'], 'handover_completed')
+            self.assertIn('ACAG-HO-SYNC-01', notifs[0]['body'])

@@ -1352,3 +1352,219 @@ def sync_supabase_milestone_review(review):
     except Exception as exc:
         logger.warning('Supabase milestone review sync skipped/failed cleanly: %s', exc)
         return None
+
+
+def sync_supabase_handover_completion(project, handover):
+    """
+    Push Final Handover approval & Completion Certificate status to mobile Supabase:
+    1. Updates `projects` (`status='completed'`, `progress_percent=100`, `current_phase='Handover complete'`)
+    2. Upserts `project_documents` (`doc_type='completion_cert'`, `status='approved'`, `module05_handover_v1` JSON)
+    3. Best-effort upserts `module05_handover` and `module05_certificates`
+    4. Pushes `'success'` notifications to assigned engineer and homeowner
+    """
+    if project is None or handover is None:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    from django.utils import timezone
+
+    try:
+        _, project_uuid, engineer_user_id, owner_user_id = _resolve_supabase_project_and_parties(
+            supabase_url,
+            service_key,
+            project,
+        )
+        if not project_uuid:
+            logger.warning(
+                'Supabase handover sync skipped for %s: project not found in mobile Supabase',
+                getattr(project, 'case_id', ''),
+            )
+            return None
+
+        now = timezone.now()
+        now_iso = now.isoformat()
+        case_id = getattr(project, 'case_id', '') or 'Project'
+        cert_no = f'ACAG-{case_id}'
+
+        # 1. Mark project completed in mobile Supabase
+        _supabase_request(
+            supabase_url,
+            service_key,
+            'PATCH',
+            f'/rest/v1/projects?id=eq.{_eq_filter(project_uuid)}',
+            {
+                'status': 'completed',
+                'current_phase': 'Handover complete',
+                'progress_percent': 100,
+                'updated_at': now_iso,
+            },
+        )
+
+        # 2. Upsert completion_cert in project_documents (what vigilant-app reads)
+        existing_docs = _supabase_request(
+            supabase_url,
+            service_key,
+            'GET',
+            f'/rest/v1/project_documents?project_id=eq.{_eq_filter(project_uuid)}'
+            '&doc_type=eq.completion_cert&select=id,files_json,notes&order=updated_at.desc&limit=1',
+        )
+        existing_doc = _first_row(existing_docs)
+        existing_payload = {}
+        if existing_doc and isinstance(existing_doc.get('files_json'), list):
+            for entry in existing_doc['files_json']:
+                if isinstance(entry, dict) and entry.get('kind') == 'module05_handover_v1':
+                    existing_payload = dict(entry)
+                    break
+
+        all_utils = bool(
+            handover.electricity_connected
+            and handover.gas_connected
+            and handover.drainage_connected
+            and handover.water_supply_connected
+        )
+        utilities_ok = all_utils or bool(existing_payload.get('utilities_connected'))
+        sat_rating = handover.satisfaction_rating or existing_payload.get('satisfaction_score') or 5
+
+        merged_payload = {
+            **existing_payload,
+            'kind': 'module05_handover_v1',
+            'snag_list_cleared': True,
+            'utilities_connected': utilities_ok,
+            'maintenance_guide': True,
+            'satisfaction_score': sat_rating,
+            'certificate_issued': True,
+            'updated_at': now_iso,
+        }
+        summary_parts = [
+            f'Certificate: {cert_no}',
+            'Approved by ACAG Portal',
+            f'Utilities: {"Active" if utilities_ok else "Pending"}',
+            f'Rating: {sat_rating}/5',
+            'Certificate Issued',
+        ]
+        if existing_payload.get('hse_pct') is not None:
+            summary_parts.append(
+                f"HSE: {existing_payload.get('hse_pct')}% · ESS: {existing_payload.get('ess_pct', 100)}%"
+            )
+        doc_notes = ' | '.join(summary_parts)
+
+        doc_patch = {
+            'title': 'Completion certificate',
+            'status': 'approved',
+            'notes': doc_notes,
+            'files_json': [merged_payload],
+            'updated_at': now_iso,
+        }
+        if existing_doc and existing_doc.get('id'):
+            _supabase_request(
+                supabase_url,
+                service_key,
+                'PATCH',
+                f'/rest/v1/project_documents?id=eq.{_eq_filter(existing_doc["id"])}',
+                doc_patch,
+            )
+        else:
+            _supabase_request(
+                supabase_url,
+                service_key,
+                'POST',
+                '/rest/v1/project_documents',
+                {
+                    'project_id': project_uuid,
+                    'doc_type': 'completion_cert',
+                    **doc_patch,
+                },
+            )
+
+        # 3. Best-effort upsert into module05_handover & module05_certificates
+        try:
+            handover_row = {
+                'project_id': project_uuid,
+                'is_completed': True,
+                'occupants_count': handover.occupant_count,
+                'electricity_connected': bool(handover.electricity_connected),
+                'gas_connected': bool(handover.gas_connected),
+                'drainage_connected': bool(handover.drainage_connected),
+                'satisfaction_score': sat_rating,
+                'handed_over_at': (
+                    handover.handover_date.isoformat()
+                    if getattr(handover, 'handover_date', None)
+                    else now_iso
+                ),
+            }
+            handover_row = {k: v for k, v in handover_row.items() if v is not None}
+            _supabase_request(
+                supabase_url,
+                service_key,
+                'POST',
+                '/rest/v1/module05_handover?on_conflict=project_id',
+                handover_row,
+                prefer='resolution=merge-duplicates,return=representation',
+            )
+        except Exception as exc:
+            logger.debug('Supabase module05_handover upsert notice: %s', exc)
+
+        try:
+            plot_val = getattr(project, 'plot_size_marla', None)
+            plot_label = (
+                f'{int(plot_val) if float(plot_val) == int(float(plot_val)) else plot_val} Marla'
+                if plot_val
+                else None
+            )
+            cert_date = (
+                handover.handover_date.date().isoformat()
+                if getattr(handover, 'handover_date', None)
+                else now.date().isoformat()
+            )
+            cert_row = {
+                'project_id': project_uuid,
+                'certificate_no': cert_no,
+                'owner_name': getattr(project, 'owner_name', '') or 'Homeowner',
+                'plot_size_text': plot_label,
+                'consultancy_firm': 'ACAG — Government of Punjab',
+                'completion_date': cert_date,
+                'certificate_text': doc_notes,
+            }
+            cert_row = {k: v for k, v in cert_row.items() if v is not None}
+            _supabase_request(
+                supabase_url,
+                service_key,
+                'POST',
+                '/rest/v1/module05_certificates?on_conflict=certificate_no',
+                cert_row,
+                prefer='resolution=merge-duplicates,return=representation',
+            )
+        except Exception as exc:
+            logger.debug('Supabase module05_certificates upsert notice: %s', exc)
+
+        # 4. Push notifications to engineer and owner
+        recipients = []
+        if engineer_user_id:
+            recipients.append(engineer_user_id)
+        if owner_user_id and owner_user_id not in recipients:
+            recipients.append(owner_user_id)
+
+        notif_title = f'Handover Approved & Certificate Issued: {case_id}'
+        notif_body = (
+            f'Project {case_id} ({getattr(project, "owner_name", "")}) handover has been signed off. '
+            f'Completion certificate {cert_no} is approved.'
+        )
+        pushed = []
+        for uid in recipients:
+            res = push_supabase_mobile_notification(
+                user_id=uid,
+                title=notif_title,
+                body=notif_body,
+                notif_type='success',
+                category='handover_completed',
+                project_uuid=project_uuid,
+            )
+            if res is not None:
+                pushed.append(res)
+        return pushed or True
+    except Exception as exc:
+        logger.warning('Supabase handover sync skipped/failed cleanly: %s', exc)
+        return None

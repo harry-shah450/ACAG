@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
+from apps.accounts.mobile_ingest import maybe_sync_mobile_ingest
 from apps.common.responses import error_response, success_response
 from apps.handover.models import Handover
 from apps.handover.serializers import (
@@ -31,6 +32,7 @@ class HandoverSummaryView(APIView):
         tags=['Handover'],
     )
     def get(self, request):
+        maybe_sync_mobile_ingest()
         summary = HandoverService.get_handover_summary()
         serializer = HandoverSummarySerializer(summary)
         return success_response(data=serializer.data)
@@ -52,6 +54,7 @@ class HandoverRecordsView(APIView):
         tags=['Handover'],
     )
     def get(self, request):
+        maybe_sync_mobile_ingest()
         filters = {
             'division': request.query_params.get('division'),
             'district': request.query_params.get('district'),

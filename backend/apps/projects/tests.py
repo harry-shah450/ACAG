@@ -742,3 +742,125 @@ class MobileIngestTestCase(TestCase):
             self.assertEqual(media_res.status_code, status.HTTP_200_OK)
             self.assertEqual(media_res['Content-Type'], 'image/png')
             self.assertTrue(media_res.content.startswith(b'\x89PNG'))
+
+    def test_ingest_house_type_compliance_and_handover_def(self):
+        import os
+        from unittest.mock import patch
+        from apps.accounts.mobile_ingest import reset_mobile_ingest_throttle
+        from apps.compliance.models import ESSCheck, ESSInspection, HSECheck
+        from apps.handover.models import Handover
+
+        reset_mobile_ingest_throttle()
+        checklist_answers = {
+            'PPE (helmets & safety boots) worn by workers on site?': True,
+            'Dust masks used during cement mixing & brick cutting?': True,
+            'Clean drinking water available on site?': True,
+            'No child labour present on site?': True,
+            'No worker injuries reported during construction?': True,
+            'Construction debris cleared & disposed properly?': True,
+            'No protected trees damaged without permission?': True,
+            'Safe clearance from dense neighbouring settlements?': False,
+            'Plot clear of natural drainage / nullah flood path?': True,
+            'Materials/work do not block public right-of-way?': True,
+        }
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            if path.startswith('/rest/v1/projects?'):
+                return [{
+                    'id': 'sb-proj-ing-1',
+                    'project_code': 'ING-2026-01',
+                    'status': 'in_progress',
+                    'current_phase': 'Handover ready',
+                    'progress_percent': 100,
+                    'project_type': 'COMPLETED_HOME',
+                    'assigned_engineer_id': 'sb-eng-hamza',
+                }]
+            if path.startswith('/rest/v1/project_documents?'):
+                return [{
+                    'id': 'sb-doc-1',
+                    'project_id': 'sb-proj-ing-1',
+                    'status': 'submitted',
+                    'notes': 'All utilities verified on site.',
+                    'uploaded_by': 'sb-eng-hamza',
+                    'updated_at': '2026-12-05T14:00:00+00:00',
+                    'files_json': [{
+                        'kind': 'module05_handover_v1',
+                        'snag_list_cleared': True,
+                        'utilities_connected': True,
+                        'maintenance_guide': True,
+                        'satisfaction_score': 4,
+                        'front_elevation_status': 'COMPLIANT',
+                        'front_elevation_summary': 'Single-storey front elevation verified.',
+                        'front_elevation_checks': ['Storeys: 1', 'Roof: Complete'],
+                        'hse_pct': 100,
+                        'ess_pct': 75,
+                        'ess_site_risk_flag': True,
+                        'adverse_ess_items': ['Safe clearance from dense neighbouring settlements?'],
+                        'checklist_answers': checklist_answers,
+                        'certificate_issued': True,
+                        'updated_at': '2026-12-05T14:00:00+00:00',
+                    }],
+                }]
+            if path.startswith('/rest/v1/owner_feedback?'):
+                return [{'id': 'fb-1', 'project_id': 'sb-proj-ing-1', 'rating': 5, 'created_at': '2026-12-05T14:05:00+00:00'}]
+            if path.startswith('/rest/v1/profiles?id=eq.sb-eng-hamza'):
+                return [{'id': 'sb-eng-hamza', 'email': 'ingest.eng@example.com', 'full_name': 'Hamza Ali'}]
+            return []
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.mobile_ingest._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            res_sync = self.client.post('/sync/mobile-ingest/', {}, format='json')
+            self.assertEqual(res_sync.status_code, status.HTTP_200_OK)
+            sync_data = res_sync.data['data']
+            self.assertEqual(sync_data['projects_updated'], 1)
+            self.assertEqual(sync_data['compliance_synced'], 1)
+            self.assertEqual(sync_data['handovers_synced'], 1)
+
+            self.project.refresh_from_db()
+            # D: House type updated
+            self.assertEqual(self.project.project_type, ProjectType.COMPLETED_HOME)
+            # E: Compliance & site risk flag updated
+            self.assertTrue(self.project.site_risk_flag)
+            self.assertEqual(self.project.environment_status, 'PENDING')
+
+            ins = ESSInspection.objects.get(project=self.project)
+            self.assertEqual(ins.yes_count, 9)
+            self.assertEqual(ins.no_count, 1)
+            self.assertEqual(ins.score, 90)
+            self.assertEqual(ins.status, 'DEFECTS_REPORTED')
+            self.assertEqual(len(ins.rejected_items_json), 1)
+
+            self.assertEqual(HSECheck.objects.filter(visit__project=self.project).count(), 6)
+            ess_chk = ESSCheck.objects.filter(visit__project=self.project).first()
+            self.assertIsNotNone(ess_chk)
+            self.assertTrue(ess_chk.near_settlements)
+            self.assertFalse(ess_chk.trees_requiring_permission)
+
+            # F: Handover utilities, front elevation AI, rating, status updated
+            ho = Handover.objects.get(project=self.project)
+            self.assertTrue(ho.electricity_connected)
+            self.assertTrue(ho.gas_connected)
+            self.assertTrue(ho.drainage_connected)
+            self.assertTrue(ho.water_supply_connected)
+            self.assertEqual(ho.satisfaction_rating, 4)
+            self.assertEqual(ho.handover_status, 'PENDING_HANDOVER')
+            self.assertTrue(ho.front_elevation_ai['is_single_storey'])
+            self.assertTrue(ho.front_elevation_ai['roof_completed'])
+
+            # Endpoints expose the ingested records cleanly
+            ess_res = self.client.get('/compliance/ess-inspections/')
+            self.assertEqual(ess_res.status_code, status.HTTP_200_OK)
+            self.assertTrue(any(r['houseId'] == 'ING-2026-01' and r['score'] == 90 for r in ess_res.data['data']['results']))
+
+            ho_res = self.client.get('/handover/records/')
+            self.assertEqual(ho_res.status_code, status.HTTP_200_OK)
+            rec = next((r for r in ho_res.data['data']['results'] if r['case_id'] == 'ING-2026-01'), None)
+            self.assertIsNotNone(rec)
+            self.assertEqual(rec['handover_status'], 'PENDING_HANDOVER')
+            self.assertEqual(rec['satisfaction_rating'], 4)

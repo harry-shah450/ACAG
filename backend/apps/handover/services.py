@@ -8,6 +8,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from apps.accounts.account_linking import sync_supabase_handover_completion
 from apps.common.enums import (
     ComplianceStatus,
     HandoverStatus,
@@ -30,11 +31,14 @@ class HandoverService:
         """Check if project meets all 5 handover eligibility conditions."""
         reasons = []
 
-        completed_count = ProjectMilestone.objects.filter(
-            project=project, status=MilestoneStatus.COMPLETED
-        ).count()
-        if completed_count < 15:
-            reasons.append(f'Only {completed_count}/15 milestones are completed.')
+        completed_nos = set(
+            ProjectMilestone.objects.filter(
+                project=project, status=MilestoneStatus.COMPLETED
+            ).values_list('milestone_no', flat=True)
+        )
+        mandatory_nos = {i for i in range(1, 16) if i != 13}
+        if not mandatory_nos.issubset(completed_nos):
+            reasons.append(f'Only {len(completed_nos)}/15 milestones are completed.')
 
         ess_inspection_exists = ESSInspection.objects.filter(project=project).exists()
 
@@ -100,6 +104,10 @@ class HandoverService:
             if not handover.handover_date:
                 handover.handover_date = timezone.now()
             cls.generate_completion_certificate(project, handover)
+            if project.status != 'Completed':
+                project.status = 'Completed'
+                project.save(update_fields=['status', 'updated_at'])
+            sync_supabase_handover_completion(project, handover)
             if SystemSettings.get_solo().milestone_and_handover_updates:
                 create_portal_notification(
                     notif_type=NotificationType.HANDOVER_READY,
@@ -183,11 +191,22 @@ class HandoverService:
 
         # Project Details Table
         scores = ComplianceService.get_project_scores(project)
+        hse_score_val = (scores.get('hse') or {}).get('score')
+        ess_score_val = (scores.get('ess') or {}).get('score')
+        if hse_score_val is None or ess_score_val is None:
+            latest_ess_ins = ESSInspection.objects.filter(project=project).order_by('-created_at').first()
+            if latest_ess_ins is not None:
+                if hse_score_val is None:
+                    hse_score_val = latest_ess_ins.score
+                if ess_score_val is None:
+                    ess_score_val = latest_ess_ins.score
+        hse_label = f'{hse_score_val}%' if hse_score_val is not None else 'N/A'
+        ess_label = f'{ess_score_val}%' if ess_score_val is not None else 'N/A'
         details_data = [
             ['Case ID:', project.case_id, 'Handover Date:', handover.handover_date.strftime('%Y-%m-%d') if handover.handover_date else 'N/A'],
             ['Owner Name:', project.owner_name, 'Division:', project.division],
             ['District:', project.district, 'Tehsil:', project.tehsil],
-            ['HSE Score:', f"{scores['hse']['score']}%", 'ESS Score:', f"{scores['ess']['score']}%"],
+            ['HSE Score:', hse_label, 'ESS Score:', ess_label],
             ['Quality Status:', project.quality_status, 'Handover Status:', handover.handover_status],
         ]
 
@@ -274,6 +293,10 @@ class HandoverService:
                 handover.handover_status = HandoverStatus.HANDED_OVER
                 handover.handover_date = now
                 cls.generate_completion_certificate(project, handover)
+                if project.status != 'Completed':
+                    project.status = 'Completed'
+                    project.save(update_fields=['status', 'updated_at'])
+                sync_supabase_handover_completion(project, handover)
                 if SystemSettings.get_solo().milestone_and_handover_updates:
                     create_portal_notification(
                         notif_type=NotificationType.HANDOVER_READY,
