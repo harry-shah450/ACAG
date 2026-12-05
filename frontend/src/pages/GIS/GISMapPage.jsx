@@ -404,7 +404,7 @@ export const GISMapPage = () => {
       const popupHtml = `
         <div class="p-3.5 min-w-[260px] max-w-[300px] text-slate-800 font-sans space-y-2.5">
           <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-            <span class="font-mono font-bold text-xs text-[#064E3B] bg-[#ECFDF5] px-2 py-0.5 rounded-md border border-[#A7F3D0]">
+            <span class="font-mono font-bold text-xs text-[#00512C] bg-[#F0F3FF] px-2 py-0.5 rounded-md border border-[#95E9B0]">
               ${house.id || house.caseId}
             </span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${statusBadge}">
@@ -454,7 +454,7 @@ export const GISMapPage = () => {
             </button>
             <button
               id="view-details-btn-${house.id}"
-              class="py-2 px-2 bg-[#064E3B] hover:bg-[#047857] text-white rounded-lg text-xs font-bold shadow-xs flex items-center justify-center gap-1 transition cursor-pointer"
+              class="py-2 px-2 bg-[#00512C] hover:bg-[#0F6B3E] text-white rounded-lg text-xs font-bold shadow-xs flex items-center justify-center gap-1 transition cursor-pointer"
             >
               <span>Details ➔</span>
             </button>
@@ -545,7 +545,7 @@ export const GISMapPage = () => {
           // Add a pulsating GPS marker
           L.circleMarker([latitude, longitude], {
             radius: 8,
-            fillColor: '#3b82f6',
+            fillColor: '#2563EB',
             color: '#ffffff',
             weight: 3,
             opacity: 1,
@@ -579,19 +579,19 @@ export const GISMapPage = () => {
   return (
     <div className={`space-y-4 ${isFullscreen ? 'fixed inset-0 z-[100] !mt-0 bg-slate-900 p-4 overflow-hidden flex flex-col' : ''}`}>
       {/* Executive Header Strip & Layer Selection */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-[#064E3B] px-5 py-3.5 rounded-[8px] border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] text-white">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-[#00512C] px-5 py-3.5 rounded-[8px] border border-[#0F6B3E] shadow-[0_4px_12px_rgba(0,0,0,0.05)] text-white">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#0F6B3E] text-[#F0F3FF] border border-white/20 uppercase tracking-wider">
               GIS Geospatial Engine v2.0
             </span>
             <span className="text-xs text-emerald-200/70">•</span>
-            <span className="text-xs text-emerald-100 font-medium">
+            <span className="text-xs text-[#95E9B0] font-medium">
               Punjab Province Real-Time Housing Grid
             </span>
           </div>
           <h1 className="text-lg font-bold text-white tracking-tight mt-1 flex items-center gap-2">
-            <MapIcon className="h-5 w-5 text-[#FBBF24]" />
+            <MapIcon className="h-5 w-5 text-[#F59E0B]" />
             <span>GIS Interactive House Monitoring</span>
           </h1>
         </div>
@@ -599,15 +599,15 @@ export const GISMapPage = () => {
         {/* Map Actions & Layer Pickers */}
         <div className="flex items-center flex-wrap gap-2 w-full md:w-auto justify-end">
           {/* Layer Selector Chips */}
-          <div className="flex items-center bg-[#047857] p-0.5 rounded-md border border-white/20 text-xs font-semibold">
+          <div className="flex items-center bg-[#0F6B3E] p-0.5 rounded-md border border-white/20 text-xs font-semibold">
             {Object.keys(TILE_LAYERS).map((layerKey) => (
               <button
                 key={layerKey}
                 onClick={() => setCurrentTileLayer(layerKey)}
                 className={`px-2.5 py-1 rounded transition cursor-pointer ${
                   currentTileLayer === layerKey
-                    ? 'bg-white text-[#064E3B] font-bold'
-                    : 'text-emerald-100 hover:text-white'
+                    ? 'bg-white text-[#00512C] font-bold'
+                    : 'text-[#95E9B0] hover:text-white'
                 }`}
               >
                 {TILE_LAYERS[layerKey].name}
@@ -620,10 +620,10 @@ export const GISMapPage = () => {
             type="button"
             onClick={handleLocateMe}
             disabled={isLocating}
-            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#F0F3FF] text-[#00512C] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
             title="Locate my position"
           >
-            <Crosshair className={`h-3.5 w-3.5 text-[#1D4ED8] ${isLocating ? 'animate-spin' : ''}`} />
+            <Crosshair className={`h-3.5 w-3.5 text-[#2563EB] ${isLocating ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">GPS Location</span>
           </button>
 
@@ -631,10 +631,10 @@ export const GISMapPage = () => {
           <button
             type="button"
             onClick={handleFitAllBounds}
-            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-md bg-white hover:bg-[#F0F3FF] text-[#00512C] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
             title="Zoom to fit all filtered houses"
           >
-            <Compass className="h-3.5 w-3.5 text-[#15803D]" />
+            <Compass className="h-3.5 w-3.5 text-[#0F6B3E]" />
             <span className="hidden sm:inline">Fit All Pins</span>
           </button>
 
@@ -642,7 +642,7 @@ export const GISMapPage = () => {
           <button
             type="button"
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="p-1.5 rounded-md bg-[#047857] border border-white/20 text-white hover:bg-[#047857]/80 transition cursor-pointer"
+            className="p-1.5 rounded-md bg-[#0F6B3E] border border-white/20 text-white hover:bg-[#0F6B3E]/80 transition cursor-pointer"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Map'}
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -652,69 +652,69 @@ export const GISMapPage = () => {
 
       {/* KPI Stats HUD Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 min-w-0">
-        <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3 min-w-0">
-          <div className="p-2 rounded-md bg-[#DBEAFE] border border-[#93C5FD] text-[#1D4ED8] shrink-0">
+        <div className="bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-md bg-[#D7E3F9] border border-[#D7E3F9] text-[#2563EB] shrink-0">
             <Building2 className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#64748B] truncate">Total Mapped</p>
-            <p className="text-lg font-bold text-[#0F172A] font-mono">{stats.totalMapped}</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#6F7A70] truncate">Total Mapped</p>
+            <p className="text-lg font-bold text-[#111C2D] font-mono">{stats.totalMapped}</p>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3 min-w-0">
-          <div className="p-2 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] text-[#064E3B] shrink-0">
+        <div className="bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-md bg-[#F0F3FF] border border-[#95E9B0] text-[#00512C] shrink-0">
             <HardHat className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#64748B] truncate">Under Construction</p>
-            <p className="text-lg font-bold text-[#064E3B] font-mono">{stats.underConstruction}</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#6F7A70] truncate">Under Construction</p>
+            <p className="text-lg font-bold text-[#00512C] font-mono">{stats.underConstruction}</p>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3 min-w-0">
-          <div className="p-2 rounded-md bg-[#DCFCE7] border border-[#A7F3D0] text-[#15803D] shrink-0">
+        <div className="bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-md bg-[#A1F5BB] border border-[#95E9B0] text-[#0F6B3E] shrink-0">
             <CheckCircle2 className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#64748B] truncate">Completed</p>
-            <p className="text-lg font-bold text-[#15803D] font-mono">{stats.completed}</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#6F7A70] truncate">Completed</p>
+            <p className="text-lg font-bold text-[#0F6B3E] font-mono">{stats.completed}</p>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3 min-w-0">
-          <div className="p-2 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] text-[#B91C1C] shrink-0">
+        <div className="bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/35 text-[#BA1A1A] shrink-0">
             <ShieldAlert className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#64748B] truncate">Safety Critical</p>
-            <p className="text-lg font-bold text-[#B91C1C] font-mono">{stats.criticalSafety}</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#6F7A70] truncate">Safety Critical</p>
+            <p className="text-lg font-bold text-[#BA1A1A] font-mono">{stats.criticalSafety}</p>
           </div>
         </div>
 
-        <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3 col-span-2 sm:col-span-1 min-w-0">
-          <div className="p-2 rounded-md bg-[#FEF3C7] border border-[#FCD34D] text-[#B45309] shrink-0">
+        <div className="bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3 col-span-2 sm:col-span-1 min-w-0">
+          <div className="p-2 rounded-md bg-[#FFDCBD] border border-[#FCD34D] text-[#895000] shrink-0">
             <RotateCcw className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#64748B] truncate">Re-Visit Required</p>
-            <p className="text-lg font-bold text-[#B45309] font-mono">{stats.reVisitRequired}</p>
+            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#6F7A70] truncate">Re-Visit Required</p>
+            <p className="text-lg font-bold text-[#895000] font-mono">{stats.reVisitRequired}</p>
           </div>
         </div>
       </div>
 
       {/* Advanced GIS Filters Toolbar */}
-      <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-3">
+      <div className="bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {/* 1. Search Bar */}
           <div className="relative">
-            <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2 pointer-events-none`} />
+            <Search className={`h-4 w-4 text-[#6F7A70] absolute ${isRTL ? 'right-3' : 'left-3'} top-2 pointer-events-none`} />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search House ID, Owner, CNIC..."
-              className={`w-full ${isRTL ? 'pr-9 pl-3 text-right' : 'pl-9 pr-3'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] font-medium text-[#0F172A]`}
+              className={`w-full ${isRTL ? 'pr-9 pl-3 text-right' : 'pl-9 pr-3'} py-1.5 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] font-medium text-[#111C2D]`}
             />
           </div>
 
@@ -723,7 +723,7 @@ export const GISMapPage = () => {
             <select
               value={districtFilter}
               onChange={(e) => handleDistrictJump(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+              className="w-full px-3 py-1.5 text-xs bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
             >
               <option value="ALL">All Punjab Districts ({districtsList.length})</option>
               {districtsList.map((d) => (
@@ -739,7 +739,7 @@ export const GISMapPage = () => {
             <select
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+              className="w-full px-3 py-1.5 text-xs bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
             >
               <option value="ALL">All 15 ACAG Stages</option>
               {ACAG_STAGES.map((stg) => (
@@ -755,7 +755,7 @@ export const GISMapPage = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+              className="w-full px-3 py-1.5 text-xs bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
             >
               <option value="ALL">All Statuses</option>
               <option value="Pending">Pending Application</option>
@@ -772,7 +772,7 @@ export const GISMapPage = () => {
             <select
               value={safetyFilter}
               onChange={(e) => setSafetyFilter(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+              className="w-full px-3 py-1.5 text-xs bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
             >
               <option value="ALL">All Safety Levels</option>
               <option value="Safe">Safe / Compliant</option>
@@ -787,7 +787,7 @@ export const GISMapPage = () => {
             <select
               value={engineerFilter}
               onChange={(e) => setEngineerFilter(e.target.value)}
-              className="w-full px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md font-semibold text-[#0F172A] focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B]"
+              className="w-full px-3 py-1.5 text-xs bg-white border border-[#BFC9BE] rounded-md font-semibold text-[#111C2D] focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
             >
               <option value="ALL">All Engineers</option>
               {engineers.map((eng) => (
@@ -800,19 +800,19 @@ export const GISMapPage = () => {
         </div>
 
         {/* Legend and Active Filter Reset */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0] text-xs font-semibold">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E8EEFF] text-xs font-semibold">
           <div className="flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-1.5 text-[#334155]">
-              <span className="h-3 w-3 rounded-full bg-[#15803D]" /> Completed
+            <span className="flex items-center gap-1.5 text-[#3F4941]">
+              <span className="h-3 w-3 rounded-full bg-[#0F6B3E]" /> Completed
             </span>
-            <span className="flex items-center gap-1.5 text-[#334155]">
-              <span className="h-3 w-3 rounded-full bg-[#1D4ED8]" /> Under Construction
+            <span className="flex items-center gap-1.5 text-[#3F4941]">
+              <span className="h-3 w-3 rounded-full bg-[#2563EB]" /> Under Construction
             </span>
-            <span className="flex items-center gap-1.5 text-[#334155]">
-              <span className="h-3 w-3 rounded-full bg-[#B45309]" /> Re-Visit / Pending
+            <span className="flex items-center gap-1.5 text-[#3F4941]">
+              <span className="h-3 w-3 rounded-full bg-[#895000]" /> Re-Visit / Pending
             </span>
-            <span className="flex items-center gap-1.5 text-[#334155]">
-              <span className="h-3 w-3 rounded-full bg-[#B91C1C]" /> Critical Safety Risk
+            <span className="flex items-center gap-1.5 text-[#3F4941]">
+              <span className="h-3 w-3 rounded-full bg-[#BA1A1A]" /> Critical Safety Risk
             </span>
           </div>
 
@@ -825,7 +825,7 @@ export const GISMapPage = () => {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="text-[#064E3B] hover:text-[#047857] underline text-xs font-bold cursor-pointer"
+                className="text-[#00512C] hover:text-[#0F6B3E] underline text-xs font-bold cursor-pointer"
               >
                 Clear Filters
               </button>
@@ -837,20 +837,20 @@ export const GISMapPage = () => {
       {/* Main Map Canvas & Collapsible House Sidebar */}
       <div className={`grid grid-cols-1 ${isSidebarOpen ? 'lg:grid-cols-12' : 'lg:grid-cols-1'} gap-4 items-start ${isFullscreen ? 'flex-1' : ''}`}>
         {/* Real Leaflet Map Container */}
-        <div className={`${isSidebarOpen ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12'} bg-white rounded-xl border border-[#CBD5E1] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] relative min-h-[560px] h-[650px] flex flex-col`}>
+        <div className={`${isSidebarOpen ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12'} bg-white rounded-xl border border-[#BFC9BE] overflow-hidden shadow-[0_4px_12px_rgba(0,0,0,0.05)] relative min-h-[560px] h-[650px] flex flex-col`}>
           {/* Leaflet Div */}
           <div ref={mapContainerRef} className="w-full h-full z-0" />
 
           {/* Quick District Jump Floating Bar */}
-          <div className="absolute top-3 left-3 z-10 hidden sm:flex items-center gap-1 bg-white p-1.5 rounded-lg border border-[#CBD5E1] shadow-sm">
-            <span className="text-[10px] font-bold uppercase text-[#64748B] px-2">District Jump:</span>
+          <div className="absolute top-3 left-3 z-10 hidden sm:flex items-center gap-1 bg-white p-1.5 rounded-lg border border-[#BFC9BE] shadow-sm">
+            <span className="text-[10px] font-bold uppercase text-[#6F7A70] px-2">District Jump:</span>
             {['Lahore', 'Rawalpindi', 'Faisalabad', 'Multan', 'Gujranwala', 'Sargodha', 'Bahawalpur'].map((dist) => (
               <button
                 key={dist}
                 type="button"
                 onClick={() => handleDistrictJump(dist)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
-                  districtFilter === dist ? 'bg-[#064E3B] text-white shadow-2xs' : 'text-[#334155] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                  districtFilter === dist ? 'bg-[#00512C] text-white shadow-2xs' : 'text-[#3F4941] hover:bg-[#F0F3FF] hover:text-[#00512C]'
                 }`}
               >
                 {dist}
@@ -859,8 +859,8 @@ export const GISMapPage = () => {
           </div>
 
           {/* Quick Zoom Preset Buttons Floating Bar */}
-          <div className="absolute bottom-4 left-4 z-10 hidden sm:flex items-center gap-1 bg-white p-1.5 rounded-lg border border-[#CBD5E1] shadow-sm">
-            <span className="text-[10px] font-bold uppercase text-[#64748B] px-2 flex items-center gap-1">
+          <div className="absolute bottom-4 left-4 z-10 hidden sm:flex items-center gap-1 bg-white p-1.5 rounded-lg border border-[#BFC9BE] shadow-sm">
+            <span className="text-[10px] font-bold uppercase text-[#6F7A70] px-2 flex items-center gap-1">
               <span>Zoom:</span>
             </span>
             {[
@@ -874,7 +874,7 @@ export const GISMapPage = () => {
                 key={z.zoom}
                 type="button"
                 onClick={() => handleZoomLevel(z.zoom)}
-                className="px-2.5 py-1 rounded-md text-[11px] font-bold text-[#334155] hover:bg-[#ECFDF5] hover:text-[#064E3B] transition cursor-pointer border border-transparent hover:border-[#A7F3D0]"
+                className="px-2.5 py-1 rounded-md text-[11px] font-bold text-[#3F4941] hover:bg-[#F0F3FF] hover:text-[#00512C] transition cursor-pointer border border-transparent hover:border-[#95E9B0]"
               >
                 {z.label}
               </button>
@@ -885,36 +885,36 @@ export const GISMapPage = () => {
           <button
             type="button"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="absolute bottom-4 right-4 z-10 px-3.5 py-2 rounded-lg bg-white text-[#0F172A] text-xs font-bold border border-[#CBD5E1] shadow-sm hover:bg-[#ECFDF5] hover:border-[#064E3B] transition flex items-center gap-1.5 cursor-pointer"
+            className="absolute bottom-4 right-4 z-10 px-3.5 py-2 rounded-lg bg-white text-[#111C2D] text-xs font-bold border border-[#BFC9BE] shadow-sm hover:bg-[#F0F3FF] hover:border-[#00512C] transition flex items-center gap-1.5 cursor-pointer"
           >
-            <Sliders className="h-4 w-4 text-[#064E3B]" />
+            <Sliders className="h-4 w-4 text-[#00512C]" />
             <span>{isSidebarOpen ? 'Hide House List' : 'Show House List'}</span>
           </button>
         </div>
 
         {/* Mapped Houses Interactive Sidebar (3 cols) */}
         {isSidebarOpen && (
-          <div className="lg:col-span-4 xl:col-span-3 bg-white rounded-xl border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col h-[650px] overflow-hidden">
-            <div className="p-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between">
+          <div className="lg:col-span-4 xl:col-span-3 bg-white rounded-xl border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex flex-col h-[650px] overflow-hidden">
+            <div className="p-4 bg-[#F0F3FF] border-b border-[#BFC9BE] flex items-center justify-between">
               <div>
-                <h3 className="text-xs font-bold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
-                  <Building2 className="h-4 w-4 text-[#064E3B]" />
+                <h3 className="text-xs font-bold text-[#111C2D] uppercase tracking-wider flex items-center gap-1.5">
+                  <Building2 className="h-4 w-4 text-[#00512C]" />
                   <span>Mapped Sites ({filteredHouses.length})</span>
                 </h3>
-                <p className="text-[10px] text-[#64748B]">Click any house to pan and view details</p>
+                <p className="text-[10px] text-[#6F7A70]">Click any house to pan and view details</p>
               </div>
             </div>
 
             {/* Scrollable House List */}
-            <div className="overflow-y-auto divide-y divide-[#E2E8F0] flex-1 p-2 space-y-1.5">
+            <div className="overflow-y-auto divide-y divide-[#E8EEFF] flex-1 p-2 space-y-1.5">
               {filteredHouses.length === 0 ? (
-                <div className="p-8 text-center text-[#64748B] space-y-2">
+                <div className="p-8 text-center text-[#6F7A70] space-y-2">
                   <MapPin className="h-8 w-8 mx-auto stroke-1" />
-                  <p className="text-xs font-bold text-[#475569]">No houses match your filters.</p>
+                  <p className="text-xs font-bold text-[#3F4941]">No houses match your filters.</p>
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="text-xs text-[#064E3B] font-bold underline cursor-pointer"
+                    className="text-xs text-[#00512C] font-bold underline cursor-pointer"
                   >
                     Reset all filters
                   </button>
@@ -929,21 +929,21 @@ export const GISMapPage = () => {
                     <div
                       key={h.id}
                       onClick={() => flyToHouse(h)}
-                      className={`p-3 rounded-lg transition cursor-pointer border hover:border-[#064E3B] hover:bg-[#ECFDF5] ${
-                        selectedHouse?.id === h.id ? 'bg-[#ECFDF5] border-[#064E3B] ring-1 ring-[#064E3B]' : 'bg-white border-[#CBD5E1]'
+                      className={`p-3 rounded-lg transition cursor-pointer border hover:border-[#00512C] hover:bg-[#F0F3FF] ${
+                        selectedHouse?.id === h.id ? 'bg-[#F0F3FF] border-[#00512C] ring-1 ring-[#00512C]' : 'bg-white border-[#BFC9BE]'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-[11px] text-[#064E3B]">
+                        <span className="font-mono font-bold text-[11px] text-[#00512C]">
                           {h.id || h.caseId}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
                             isCritical
-                              ? 'bg-[#FEE2E2] text-[#991B1B]'
+                              ? 'bg-[#FFDAD6] text-[#BA1A1A]'
                               : isCompleted
-                              ? 'bg-[#DCFCE7] text-[#166534]'
-                              : 'bg-[#DBEAFE] text-[#1E40AF]'
+                              ? 'bg-[#A1F5BB] text-[#00512C]'
+                              : 'bg-[#D7E3F9] text-[#535F71]'
                           }`}
                         >
                           {h.status || 'Under Construction'}
@@ -951,24 +951,24 @@ export const GISMapPage = () => {
                       </div>
 
                       <div className="mt-1">
-                        <p className="text-xs font-bold text-[#0F172A] truncate">{h.ownerName}</p>
-                        <p className="text-[10px] text-[#64748B] flex items-center gap-1">
+                        <p className="text-xs font-bold text-[#111C2D] truncate">{h.ownerName}</p>
+                        <p className="text-[10px] text-[#6F7A70] flex items-center gap-1">
                           <span>📍 {h.district}</span>
                           {h.tehsil && <span>• {h.tehsil}</span>}
                         </p>
                       </div>
 
                       <div className="mt-2 flex items-center justify-between text-[10px]">
-                        <span className="text-[#475569] font-semibold truncate">{h.stage || 'Site Prep'}</span>
-                        <span className="font-bold text-[#15803D]">{progressValue}%</span>
+                        <span className="text-[#3F4941] font-semibold truncate">{h.stage || 'Site Prep'}</span>
+                        <span className="font-bold text-[#0F6B3E]">{progressValue}%</span>
                       </div>
 
-                      <div className="w-full bg-[#E2E8F0] h-1.5 rounded-full overflow-hidden mt-1">
-                        <div className="bg-[#15803D] h-full rounded-full transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progressValue))}%` }}></div>
+                      <div className="w-full bg-[#E8EEFF] h-1.5 rounded-full overflow-hidden mt-1">
+                        <div className="bg-[#0F6B3E] h-full rounded-full transition-all duration-300" style={{ width: `${Math.min(100, Math.max(0, progressValue))}%` }}></div>
                       </div>
 
-                      <div className="mt-2.5 flex items-center justify-between pt-2 border-t border-[#E2E8F0]">
-                        <span className="text-[10px] text-[#64748B] truncate">
+                      <div className="mt-2.5 flex items-center justify-between pt-2 border-t border-[#E8EEFF]">
+                        <span className="text-[10px] text-[#6F7A70] truncate">
                           {h.engineerName || 'Engr. Assigned'}
                         </span>
                         <button
@@ -978,7 +978,7 @@ export const GISMapPage = () => {
                             setSelectedHouse(h);
                             setIsDrawerOpen(true);
                           }}
-                          className="text-[10px] font-bold text-[#064E3B] hover:text-[#047857] flex items-center gap-0.5 cursor-pointer"
+                          className="text-[10px] font-bold text-[#00512C] hover:text-[#0F6B3E] flex items-center gap-0.5 cursor-pointer"
                         >
                           <span>Details</span>
                           <ArrowUpRight className="h-3 w-3" />
@@ -998,9 +998,9 @@ export const GISMapPage = () => {
          ========================================================================= */}
       {isDrawerOpen && selectedHouse && (
         <div className="fixed inset-0 z-[100] !mt-0 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-4xl rounded-xl shadow-xl border border-[#CBD5E1] overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
+          <div className="bg-white w-full max-w-4xl rounded-xl shadow-xl border border-[#BFC9BE] overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
             {/* Drawer Header */}
-            <div className="px-5 py-4 bg-[#064E3B] text-white flex items-center justify-between border-b border-[#047857]">
+            <div className="px-5 py-4 bg-[#00512C] text-white flex items-center justify-between border-b border-[#0F6B3E]">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-white/15 rounded-lg border border-white/20">
                   <Home className="h-5 w-5 text-white" />
@@ -1012,7 +1012,7 @@ export const GISMapPage = () => {
                       {selectedHouse.status || 'Under Construction'}
                     </span>
                   </div>
-                  <p className="text-xs text-emerald-100 font-medium mt-0.5">
+                  <p className="text-xs text-[#95E9B0] font-medium mt-0.5">
                     Beneficiary: <span className="font-bold text-white">{selectedHouse.ownerName}</span> • District {selectedHouse.district}
                   </p>
                 </div>
@@ -1028,7 +1028,7 @@ export const GISMapPage = () => {
             </div>
 
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto px-5 py-2 border-b border-[#CBD5E1] bg-[#F8FAFC] text-xs font-semibold">
+            <div className="flex items-center gap-1 overflow-x-auto px-5 py-2 border-b border-[#BFC9BE] bg-[#F0F3FF] text-xs font-semibold">
               {[
                 { id: 'SPECS', label: 'House & Specs' },
                 { id: 'OWNER', label: 'Beneficiary Info' },
@@ -1041,7 +1041,7 @@ export const GISMapPage = () => {
                   type="button"
                   onClick={() => setDrawerTab(tab.id)}
                   className={`px-3.5 py-1.5 rounded-lg transition cursor-pointer ${
-                    drawerTab === tab.id ? 'bg-[#064E3B] text-white font-bold shadow-xs' : 'text-[#475569] hover:bg-[#ECFDF5] hover:text-[#064E3B]'
+                    drawerTab === tab.id ? 'bg-[#00512C] text-white font-bold shadow-xs' : 'text-[#3F4941] hover:bg-[#F0F3FF] hover:text-[#00512C]'
                   }`}
                 >
                   {tab.label}
@@ -1141,16 +1141,16 @@ export const GISMapPage = () => {
                         key={stg}
                         className={`p-2.5 rounded-lg border flex items-center justify-between ${
                           isCurrent
-                            ? 'bg-[#ECFDF5] border-[#064E3B] font-bold text-[#064E3B]'
+                            ? 'bg-[#F0F3FF] border-[#00512C] font-bold text-[#00512C]'
                             : isDone
-                            ? 'bg-[#DCFCE7]/50 border-[#A7F3D0] text-[#166534]'
-                            : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#64748B]'
+                            ? 'bg-[#A1F5BB]/50 border-[#95E9B0] text-[#00512C]'
+                            : 'bg-[#F0F3FF] border-[#E8EEFF] text-[#6F7A70]'
                         }`}
                       >
                         <div className="flex items-center gap-2">
                           <span
                             className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                              isCurrent ? 'bg-[#064E3B] text-white' : isDone ? 'bg-[#15803D] text-white' : 'bg-[#E2E8F0] text-[#475569]'
+                              isCurrent ? 'bg-[#00512C] text-white' : isDone ? 'bg-[#0F6B3E] text-white' : 'bg-[#E8EEFF] text-[#3F4941]'
                             }`}
                           >
                             {idx + 1}
@@ -1170,21 +1170,21 @@ export const GISMapPage = () => {
               {drawerTab === 'SAFETY' && (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3.5">
-                    <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                      <span className="text-[#64748B] font-bold block text-[10px] uppercase">Site Safety Status</span>
-                      <span className={`text-sm font-bold ${selectedHouse.safetyStatus === 'Critical' ? 'text-[#B91C1C]' : 'text-[#15803D]'}`}>
+                    <div className="p-3 bg-[#F0F3FF] rounded-lg border border-[#E8EEFF]">
+                      <span className="text-[#6F7A70] font-bold block text-[10px] uppercase">Site Safety Status</span>
+                      <span className={`text-sm font-bold ${selectedHouse.safetyStatus === 'Critical' ? 'text-[#BA1A1A]' : 'text-[#0F6B3E]'}`}>
                         {selectedHouse.safetyStatus || 'Safe'}
                       </span>
                     </div>
-                    <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                      <span className="text-[#64748B] font-bold block text-[10px] uppercase">Open Safety Issues</span>
-                      <span className="text-sm font-bold text-[#0F172A]">{selectedHouse.safetyIssuesCount || selectedHouse.openSafetyIssues || 0} Issues</span>
+                    <div className="p-3 bg-[#F0F3FF] rounded-lg border border-[#E8EEFF]">
+                      <span className="text-[#6F7A70] font-bold block text-[10px] uppercase">Open Safety Issues</span>
+                      <span className="text-sm font-bold text-[#111C2D]">{selectedHouse.safetyIssuesCount || selectedHouse.openSafetyIssues || 0} Issues</span>
                     </div>
                   </div>
                   {selectedHouse.safetyRemarks && (
-                    <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                      <span className="text-[#64748B] font-bold block text-[10px] uppercase">Safety Officer Observations</span>
-                      <p className="text-xs font-medium text-[#475569] mt-0.5">{selectedHouse.safetyRemarks}</p>
+                    <div className="p-3 bg-[#F0F3FF] rounded-lg border border-[#E8EEFF]">
+                      <span className="text-[#6F7A70] font-bold block text-[10px] uppercase">Safety Officer Observations</span>
+                      <p className="text-xs font-medium text-[#3F4941] mt-0.5">{selectedHouse.safetyRemarks}</p>
                     </div>
                   )}
                 </div>
@@ -1192,11 +1192,11 @@ export const GISMapPage = () => {
             </div>
 
             {/* Drawer Footer Actions */}
-            <div className="p-4 bg-[#F8FAFC] border-t border-[#CBD5E1] flex items-center justify-between">
+            <div className="p-4 bg-[#F0F3FF] border-t border-[#BFC9BE] flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setIsDrawerOpen(false)}
-                className="px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] text-xs font-bold hover:bg-[#F1F5F9] transition cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-[#BFC9BE] bg-white text-[#3F4941] text-xs font-bold hover:bg-[#FBF9F8] transition cursor-pointer"
               >
                 Close Drawer
               </button>
@@ -1207,7 +1207,7 @@ export const GISMapPage = () => {
                   setIsDrawerOpen(false);
                   navigate(`/houses?highlight=${selectedHouse.id}`);
                 }}
-                className="px-4 py-2 rounded-lg bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition cursor-pointer"
               >
                 <span>Manage House in Directory</span>
                 <ExternalLink className="h-3.5 w-3.5" />

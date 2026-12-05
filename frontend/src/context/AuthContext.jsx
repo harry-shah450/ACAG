@@ -8,7 +8,7 @@ const TIMEOUT_MINS_KEY = 'session_timeout_minutes';
 export const SESSION_EXPIRED_MSG_KEY = 'session_expired_message';
 
 export const TEST_USERS = [
-  { role: 'ADMIN', label: 'Admin (Super Administrator)', email: 'admin@gmail.com', password: 'admin', badge: 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]' },
+  { role: 'ADMIN', label: 'Admin (Super Administrator)', email: 'admin@gmail.com', password: 'admin', badge: 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]' },
 ];
 
 const resolveAllowedPages = (userData) => {

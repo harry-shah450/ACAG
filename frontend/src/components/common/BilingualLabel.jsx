@@ -14,16 +14,16 @@ export const BilingualLabel = ({
   <label
     htmlFor={htmlFor}
     dir="ltr"
-    className={`flex items-baseline justify-between gap-2 text-[11px] font-bold text-[#0F172A] mb-1.5 w-full ${className}`}
+    className={`flex items-baseline justify-between gap-2 text-[11px] font-bold text-[#111C2D] mb-1.5 w-full ${className}`}
   >
     <span className="uppercase tracking-wider text-left leading-tight">
       {en}
-      {required && <span className="text-[#B91C1C] ml-1">*</span>}
+      {required && <span className="text-[#BA1A1A] ml-1">*</span>}
     </span>
     {ur && (
       <span
         dir="rtl"
-        className="font-semibold text-[12px] normal-case tracking-normal text-[#475569] text-right leading-tight shrink-0"
+        className="font-semibold text-[12px] normal-case tracking-normal text-[#3F4941] text-right leading-tight shrink-0"
       >
         {ur}
       </span>
@@ -40,8 +40,8 @@ export const BilingualTitle = ({
   ur,
   subtitle,
   enClassName = 'text-sm font-bold text-white',
-  urClassName = 'text-xs font-semibold text-emerald-100',
-  subtitleClassName = 'text-[11px] text-emerald-100 mt-0.5',
+  urClassName = 'text-xs font-semibold text-[#95E9B0]',
+  subtitleClassName = 'text-[11px] text-[#95E9B0] mt-0.5',
 }) => (
   <div className="flex-1 min-w-0">
     <div dir="ltr" className="flex items-baseline justify-between gap-4">

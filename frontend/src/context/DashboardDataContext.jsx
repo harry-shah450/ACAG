@@ -786,28 +786,28 @@ export const DashboardDataProvider = ({ children }) => {
           {toasts.map((toast) => {
             const variant = {
               success: {
-                box: 'bg-white border-[#064E3B] text-[#0F172A]',
-                badge: 'bg-[#DCFCE7] text-[#166534]',
+                box: 'bg-white border-[#00512C] text-[#111C2D]',
+                badge: 'bg-[#A1F5BB] text-[#00512C]',
                 Icon: CheckCircle2,
               },
               error: {
-                box: 'bg-white border-[#B91C1C] text-[#0F172A]',
-                badge: 'bg-[#FEE2E2] text-[#991B1B]',
+                box: 'bg-white border-[#BA1A1A] text-[#111C2D]',
+                badge: 'bg-[#FFDAD6] text-[#BA1A1A]',
                 Icon: XCircle,
               },
               warning: {
-                box: 'bg-white border-[#B45309] text-[#0F172A]',
-                badge: 'bg-[#FEF3C7] text-[#92400E]',
+                box: 'bg-white border-[#895000] text-[#111C2D]',
+                badge: 'bg-[#FFDCBD] text-[#895000]',
                 Icon: AlertTriangle,
               },
               info: {
-                box: 'bg-white border-[#1D4ED8] text-[#0F172A]',
-                badge: 'bg-[#DBEAFE] text-[#1E40AF]',
+                box: 'bg-white border-[#2563EB] text-[#111C2D]',
+                badge: 'bg-[#D7E3F9] text-[#535F71]',
                 Icon: Info,
               },
             }[toast.type] || {
-              box: 'bg-white border-[#064E3B] text-[#0F172A]',
-              badge: 'bg-[#DCFCE7] text-[#166534]',
+              box: 'bg-white border-[#00512C] text-[#111C2D]',
+              badge: 'bg-[#A1F5BB] text-[#00512C]',
               Icon: CheckCircle2,
             };
             const ToastIcon = variant.Icon;
@@ -824,7 +824,7 @@ export const DashboardDataProvider = ({ children }) => {
                 <button
                   type="button"
                   onClick={() => dismissToast(toast.id)}
-                  className="p-1 rounded hover:bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                  className="p-1 rounded hover:bg-[#FBF9F8] text-[#6F7A70] hover:text-[#111C2D] cursor-pointer"
                   aria-label="Close notification"
                 >
                   <X className="h-3.5 w-3.5" />

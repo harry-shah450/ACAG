@@ -320,24 +320,24 @@ export const UserManagement = () => {
     }
   };
 
-  const getRoleBadge = () => 'bg-[#064E3B] text-white border-[#064E3B]';
+  const getRoleBadge = () => 'bg-[#00512C] text-white border-[#00512C]';
 
   const formatRoleLabel = () => 'Admin';
 
   return (
     <div className="space-y-4">
       {/* Executive Header Strip */}
-      <div className="bg-[#064E3B] rounded-[8px] px-5 py-3.5 border border-[#047857] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-white">
+      <div className="bg-gradient-to-br from-[#00512C] to-[#0F6B3E] rounded-[12px] px-5 py-4 border border-[#0F6B3E] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-white">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-bold text-white tracking-tight">
               User & Access Control
             </h1>
-            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#047857] text-[#ECFDF5] border border-white/20 uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#0F6B3E] text-[#F0F3FF] border border-white/20 uppercase tracking-wider">
               Portal Administrators
             </span>
           </div>
-          <p className="text-xs text-emerald-100/90 mt-0.5">
+          <p className="text-xs text-[#95E9B0] mt-0.5">
             Create and manage Main Administrator user accounts across Punjab divisions.
           </p>
         </div>
@@ -347,7 +347,7 @@ export const UserManagement = () => {
             type="button"
             onClick={fetchUsers}
             title="Refresh Live Users"
-            className="p-2 rounded-md bg-[#047857] border border-white/20 text-white hover:bg-[#047857]/80 transition cursor-pointer"
+            className="p-2 rounded-md bg-[#0F6B3E] border border-white/20 text-white hover:bg-[#0F6B3E]/80 transition cursor-pointer"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -357,7 +357,7 @@ export const UserManagement = () => {
               setFormError('');
               setIsAddUserModalOpen(true);
             }}
-            className="px-3.5 py-1.5 rounded-md bg-white hover:bg-[#ECFDF5] text-[#064E3B] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-1.5 rounded-md bg-white hover:bg-[#F0F3FF] text-[#00512C] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Add New User Account</span>
@@ -367,61 +367,61 @@ export const UserManagement = () => {
 
       {/* Top 4 KPI Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-          <div className="h-10 w-10 rounded-md bg-[#ECFDF5] text-[#064E3B] border border-[#A7F3D0] flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#F0F3FF] text-[#00512C] border border-[#95E9B0] flex items-center justify-center shrink-0">
             <Users className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Total Accounts</span>
-            <span className="text-xl font-bold text-[#0F172A] block font-mono">{totalUsers} Users</span>
-            <span className="text-[11px] text-[#15803D] font-semibold">Registered Admins</span>
+            <span className="text-[11px] font-semibold text-[#6F7A70] uppercase tracking-wider block">Total Accounts</span>
+            <span className="text-xl font-bold text-[#111C2D] block font-mono">{totalUsers} Users</span>
+            <span className="text-[11px] text-[#0F6B3E] font-semibold">Registered Admins</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-          <div className="h-10 w-10 rounded-md bg-[#DCFCE7] text-[#15803D] border border-[#A7F3D0] flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#A1F5BB] text-[#0F6B3E] border border-[#95E9B0] flex items-center justify-center shrink-0">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Active Admins</span>
-            <span className="text-xl font-bold text-[#15803D] block font-mono">{activeUsers}</span>
-            <span className="text-[11px] text-[#64748B]">Full Portal Access</span>
+            <span className="text-[11px] font-semibold text-[#6F7A70] uppercase tracking-wider block">Active Admins</span>
+            <span className="text-xl font-bold text-[#0F6B3E] block font-mono">{activeUsers}</span>
+            <span className="text-[11px] text-[#6F7A70]">Full Portal Access</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-          <div className="h-10 w-10 rounded-md bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5] flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#FFDAD6] text-[#BA1A1A] border border-[#BA1A1A]/35 flex items-center justify-center shrink-0">
             <UserCog className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Inactive Accounts</span>
-            <span className="text-xl font-bold text-[#991B1B] block font-mono">{inactiveUsers}</span>
-            <span className="text-[11px] text-[#64748B]">Deactivated Users</span>
+            <span className="text-[11px] font-semibold text-[#6F7A70] uppercase tracking-wider block">Inactive Accounts</span>
+            <span className="text-xl font-bold text-[#BA1A1A] block font-mono">{inactiveUsers}</span>
+            <span className="text-[11px] text-[#6F7A70]">Deactivated Users</span>
           </div>
         </div>
 
-        <div className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center gap-3.5">
-          <div className="h-10 w-10 rounded-md bg-[#DBEAFE] text-[#1D4ED8] border border-[#93C5FD] flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex items-center gap-3.5">
+          <div className="h-10 w-10 rounded-md bg-[#D7E3F9] text-[#2563EB] border border-[#D7E3F9] flex items-center justify-center shrink-0">
             <Shield className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">Access Policy</span>
-            <span className="text-xl font-bold text-[#1E40AF] block font-mono">{divisionsCount} Div.</span>
-            <span className="text-[11px] text-[#1E40AF] font-semibold">Main Admin Role Only</span>
+            <span className="text-[11px] font-semibold text-[#6F7A70] uppercase tracking-wider block">Access Policy</span>
+            <span className="text-xl font-bold text-[#535F71] block font-mono">{divisionsCount} Div.</span>
+            <span className="text-[11px] text-[#535F71] font-semibold">Main Admin Role Only</span>
           </div>
         </div>
       </div>
 
       {/* Status Filter Tabs & Search Bar */}
-      <div className="bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3.5 rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
-          <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2`} />
+          <Search className={`h-4 w-4 text-[#6F7A70] absolute ${isRTL ? 'right-3' : 'left-3'} top-2`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name, username, email, phone..."
-            className={`w-full ${isRTL ? 'pr-9 pl-4 text-right' : 'pl-9 pr-4 text-left'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A] transition`}
+            className={`w-full ${isRTL ? 'pr-9 pl-4 text-right' : 'pl-9 pr-4 text-left'} py-1.5 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] text-[#111C2D] transition`}
           />
         </div>
 
@@ -438,14 +438,14 @@ export const UserManagement = () => {
                 onClick={() => setActiveStatusFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   activeStatusFilter === tab.id
-                    ? 'bg-[#064E3B] text-white'
-                    : 'bg-[#F8FAFC] border border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]'
+                    ? 'bg-[#00512C] text-white'
+                    : 'bg-[#F0F3FF] border border-[#BFC9BE] text-[#3F4941] hover:bg-[#FBF9F8]'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                    activeStatusFilter === tab.id ? 'bg-white/20 text-white' : 'bg-[#E2E8F0] text-[#334155]'
+                    activeStatusFilter === tab.id ? 'bg-white/20 text-white' : 'bg-[#E8EEFF] text-[#3F4941]'
                   }`}
                 >
                   {tab.count}
@@ -454,14 +454,14 @@ export const UserManagement = () => {
             ))}
           </div>
 
-          <div className="h-5 w-[1px] bg-[#CBD5E1] mx-1 hidden sm:block" />
+          <div className="h-5 w-[1px] bg-[#BFC9BE] mx-1 hidden sm:block" />
 
-          <div className="flex items-center bg-[#F8FAFC] border border-[#CBD5E1] p-0.5 rounded-md">
+          <div className="flex items-center bg-[#F0F3FF] border border-[#BFC9BE] p-0.5 rounded-md">
             <button
               type="button"
               onClick={() => setViewMode('GRID')}
               className={`p-1.5 rounded transition cursor-pointer ${
-                viewMode === 'GRID' ? 'bg-[#064E3B] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
+                viewMode === 'GRID' ? 'bg-[#00512C] text-white' : 'text-[#6F7A70] hover:text-[#111C2D]'
               }`}
             >
               <LayoutGrid className="h-4 w-4" />
@@ -470,7 +470,7 @@ export const UserManagement = () => {
               type="button"
               onClick={() => setViewMode('TABLE')}
               className={`p-1.5 rounded transition cursor-pointer ${
-                viewMode === 'TABLE' ? 'bg-[#064E3B] text-white' : 'text-[#64748B] hover:text-[#0F172A]'
+                viewMode === 'TABLE' ? 'bg-[#00512C] text-white' : 'text-[#6F7A70] hover:text-[#111C2D]'
               }`}
             >
               <List className="h-4 w-4" />
@@ -481,7 +481,7 @@ export const UserManagement = () => {
 
       {/* Main List: Loading Spinner, Grid, or Table View */}
       {loading && usersList.length === 0 ? (
-        <div className="bg-white rounded-[8px] border border-[#CBD5E1] py-12">
+        <div className="bg-white rounded-[8px] border border-[#BFC9BE] py-12">
           <Spinner
             size="md"
             message={isRTL ? 'صارف اکاؤنٹس لوڈ ہو رہے ہیں...' : 'Loading user accounts from database...'}
@@ -494,7 +494,7 @@ export const UserManagement = () => {
           {paginateItems(filteredUsers, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((u) => (
             <div
               key={u.id}
-              className="bg-white rounded-[8px] p-4 border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#064E3B] transition space-y-3.5 flex flex-col justify-between"
+              className="bg-white rounded-[8px] p-4 border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:border-[#00512C] transition space-y-3.5 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -502,11 +502,11 @@ export const UserManagement = () => {
                     <img
                       src={u.avatar}
                       alt={u.name}
-                      className="h-11 w-11 rounded-lg object-cover border border-[#CBD5E1]"
+                      className="h-11 w-11 rounded-lg object-cover border border-[#BFC9BE]"
                     />
                     <div>
-                      <h3 className="text-sm font-bold text-[#0F172A] leading-tight">{u.name}</h3>
-                      <span className="text-xs text-[#64748B] font-medium">@{u.username}</span>
+                      <h3 className="text-sm font-bold text-[#111C2D] leading-tight">{u.name}</h3>
+                      <span className="text-xs text-[#6F7A70] font-medium">@{u.username}</span>
                     </div>
                   </div>
 
@@ -519,25 +519,25 @@ export const UserManagement = () => {
                   </span>
                 </div>
 
-                <div className="mt-3 pt-3 border-t border-[#E2E8F0] space-y-1.5 text-xs">
-                  <div className="flex items-center gap-2 text-[#475569]">
-                    <MapPin className="h-3.5 w-3.5 text-[#064E3B] shrink-0" />
+                <div className="mt-3 pt-3 border-t border-[#E8EEFF] space-y-1.5 text-xs">
+                  <div className="flex items-center gap-2 text-[#3F4941]">
+                    <MapPin className="h-3.5 w-3.5 text-[#00512C] shrink-0" />
                     <span className="truncate">{u.division}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-[#475569]">
-                    <Mail className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
+                  <div className="flex items-center gap-2 text-[#3F4941]">
+                    <Mail className="h-3.5 w-3.5 text-[#6F7A70] shrink-0" />
                     <span className="truncate">{u.email}</span>
                   </div>
-                  <div className="flex items-center gap-2 text-[#475569]">
-                    <Phone className="h-3.5 w-3.5 text-[#64748B] shrink-0" />
+                  <div className="flex items-center gap-2 text-[#3F4941]">
+                    <Phone className="h-3.5 w-3.5 text-[#6F7A70] shrink-0" />
                     <span>{u.phone || 'No phone provided'}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
-                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${u.status === 'Active' ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
-                  <span className={`h-2 w-2 rounded-full ${u.status === 'Active' ? 'bg-[#15803D]' : 'bg-[#B91C1C]'}`} />
+              <div className="pt-3 border-t border-[#E8EEFF] flex items-center justify-between">
+                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${u.status === 'Active' ? 'text-[#0F6B3E]' : 'text-[#BA1A1A]'}`}>
+                  <span className={`h-2 w-2 rounded-full ${u.status === 'Active' ? 'bg-[#0F6B3E]' : 'bg-[#BA1A1A]'}`} />
                   {u.status}
                 </span>
 
@@ -545,7 +545,7 @@ export const UserManagement = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedUserDetail(u)}
-                    className="p-1.5 rounded-md bg-white border border-[#CBD5E1] hover:border-[#064E3B] text-[#475569] hover:text-[#064E3B] transition cursor-pointer"
+                    className="p-1.5 rounded-md bg-white border border-[#BFC9BE] hover:border-[#00512C] text-[#3F4941] hover:text-[#00512C] transition cursor-pointer"
                     title="View Profile Details"
                   >
                     <Eye className="h-4 w-4" />
@@ -555,8 +555,8 @@ export const UserManagement = () => {
                     onClick={() => toggleUserStatus(u)}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition cursor-pointer ${
                       u.status === 'Active'
-                        ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5] hover:bg-red-200'
-                        : 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0] hover:bg-emerald-200'
+                        ? 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35 hover:bg-red-200'
+                        : 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0] hover:bg-emerald-200'
                     }`}
                   >
                     {u.status === 'Active' ? 'Deactivate' : 'Activate'}
@@ -565,7 +565,7 @@ export const UserManagement = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteUser(u)}
-                      className="p-1.5 rounded-md bg-white border border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEE2E2] transition cursor-pointer"
+                      className="p-1.5 rounded-md bg-white border border-[#BA1A1A]/35 text-[#BA1A1A] hover:bg-[#FFDAD6] transition cursor-pointer"
                       title="Delete User Account"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -577,11 +577,11 @@ export const UserManagement = () => {
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
           <div className="overflow-x-auto w-full min-w-0">
             <table className="w-full table-auto border-collapse text-xs min-w-[780px]">
               <thead>
-                <tr className="bg-[#064E3B] border-b border-[#E2E8F0] text-[11px] font-semibold text-white uppercase tracking-wider">
+                <tr className="bg-[#00512C] border-b border-[#E8EEFF] text-[11px] font-semibold text-white uppercase tracking-wider">
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>User</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Role</th>
                   <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>Contact</th>
@@ -590,21 +590,21 @@ export const UserManagement = () => {
                   <th className="py-2.5 px-4 whitespace-nowrap text-center">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E8EEFF]">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-[#64748B] font-medium">
+                    <td colSpan={6} className="py-10 text-center text-[#6F7A70] font-medium">
                       {isRTL ? 'کوئی صارف نہیں ملا۔' : 'No user accounts match your filter.'}
                     </td>
                   </tr>
                 ) : paginateItems(filteredUsers, currentPage, DEFAULT_PAGE_SIZE).paginatedItems.map((u) => (
-                  <tr key={u.id} className="h-[44px] hover:bg-[#ECFDF5] transition align-middle">
+                  <tr key={u.id} className="h-[44px] hover:bg-[#F0F3FF] transition align-middle">
                     <td className="py-2.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
-                        <img src={u.avatar} alt={u.name} className="h-7 w-7 rounded-md object-cover border border-[#CBD5E1]" />
+                        <img src={u.avatar} alt={u.name} className="h-7 w-7 rounded-md object-cover border border-[#BFC9BE]" />
                         <div>
-                          <span className="font-semibold text-[#0F172A] block">{u.name}</span>
-                          <span className="text-[11px] text-[#64748B]">@{u.username}</span>
+                          <span className="font-semibold text-[#111C2D] block">{u.name}</span>
+                          <span className="text-[11px] text-[#6F7A70]">@{u.username}</span>
                         </div>
                       </div>
                     </td>
@@ -617,18 +617,18 @@ export const UserManagement = () => {
                         {formatRoleLabel(u.role)}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap text-[#475569]">
+                    <td className="py-2.5 px-4 whitespace-nowrap text-[#3F4941]">
                       <div>{u.email}</div>
-                      <div className="text-[11px] text-[#64748B] font-mono">{u.phone}</div>
+                      <div className="text-[11px] text-[#6F7A70] font-mono">{u.phone}</div>
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap text-[#0F172A] font-medium">{u.division}</td>
+                    <td className="py-2.5 px-4 whitespace-nowrap text-[#111C2D] font-medium">{u.division}</td>
                     <td className="py-2.5 px-4 whitespace-nowrap">
                       <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold border ${
                         u.status === 'Active'
-                          ? 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]'
-                          : 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]'
+                          ? 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]'
+                          : 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35'
                       }`}>
-                        <span className={`h-1.5 w-1.5 rounded-full ${u.status === 'Active' ? 'bg-[#15803D]' : 'bg-[#B91C1C]'}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${u.status === 'Active' ? 'bg-[#0F6B3E]' : 'bg-[#BA1A1A]'}`} />
                         {u.status}
                       </span>
                     </td>
@@ -637,7 +637,7 @@ export const UserManagement = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedUserDetail(u)}
-                          className="p-1.5 rounded-md bg-white border border-[#CBD5E1] hover:border-[#064E3B] text-[#475569] hover:text-[#064E3B] transition cursor-pointer"
+                          className="p-1.5 rounded-md bg-white border border-[#BFC9BE] hover:border-[#00512C] text-[#3F4941] hover:text-[#00512C] transition cursor-pointer"
                           title="View Details"
                         >
                           <Eye className="h-4 w-4" />
@@ -647,8 +647,8 @@ export const UserManagement = () => {
                           onClick={() => toggleUserStatus(u)}
                           className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition cursor-pointer ${
                             u.status === 'Active'
-                              ? 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5] hover:bg-red-200'
-                              : 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0] hover:bg-emerald-200'
+                              ? 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35 hover:bg-red-200'
+                              : 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0] hover:bg-emerald-200'
                           }`}
                         >
                           {u.status === 'Active' ? 'Deactivate' : 'Activate'}
@@ -657,7 +657,7 @@ export const UserManagement = () => {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteUser(u)}
-                            className="p-1.5 rounded-md bg-white border border-[#FCA5A5] text-[#B91C1C] hover:bg-[#FEE2E2] transition cursor-pointer"
+                            className="p-1.5 rounded-md bg-white border border-[#BA1A1A]/35 text-[#BA1A1A] hover:bg-[#FFDAD6] transition cursor-pointer"
                             title="Delete User Account"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -678,7 +678,7 @@ export const UserManagement = () => {
           onPageChange={setCurrentPage}
           isRTL={isRTL}
           itemLabel="users"
-          className="rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+          className="rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)]"
         />
         </>
       )}
@@ -686,8 +686,8 @@ export const UserManagement = () => {
       {/* Add User Modal */}
       {isAddUserModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl border border-[#CBD5E1]">
-            <div className="flex justify-between items-start gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857] shrink-0">
+          <div className="bg-white rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl border border-[#BFC9BE]">
+            <div className="flex justify-between items-start gap-4 px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E] shrink-0">
               <BilingualTitle
                 en="Add New User Account"
                 ur="نیا صارف اکاؤنٹ شامل کریں"
@@ -695,7 +695,7 @@ export const UserManagement = () => {
               <button
                 type="button"
                 onClick={() => setIsAddUserModalOpen(false)}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer shrink-0"
+                className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -703,7 +703,7 @@ export const UserManagement = () => {
 
             <form onSubmit={handleAddUserSubmit} noValidate className="p-5 overflow-y-auto space-y-4">
               {formError && (
-                <div className="rounded-md bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B] font-semibold">
+                <div className="rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/35 p-3 text-xs text-[#BA1A1A] font-semibold">
                   {formError}
                 </div>
               )}
@@ -715,7 +715,7 @@ export const UserManagement = () => {
                   placeholder="e.g. Ali Raza"
                   value={newUserForm.name}
                   onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
                 />
               </div>
 
@@ -730,16 +730,16 @@ export const UserManagement = () => {
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
                       usernameStatus.checked
                         ? usernameStatus.available
-                          ? 'border-[#15803D] focus:ring-[#15803D]'
-                          : 'border-[#B91C1C] focus:ring-[#B91C1C]'
-                        : 'border-[#CBD5E1] focus:ring-[#064E3B] focus:border-[#064E3B]'
+                          ? 'border-[#0F6B3E] focus:ring-[#0F6B3E]'
+                          : 'border-[#BA1A1A] focus:ring-[#BA1A1A]'
+                        : 'border-[#BFC9BE] focus:ring-[#00512C] focus:border-[#00512C]'
                     }`}
                   />
                   {usernameStatus.checking && (
-                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability...</p>
+                    <p className="mt-1 text-[11px] text-[#6F7A70]">Checking availability...</p>
                   )}
                   {!usernameStatus.checking && usernameStatus.checked && (
-                    <p className={`mt-1 text-[11px] font-semibold ${usernameStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                    <p className={`mt-1 text-[11px] font-semibold ${usernameStatus.available ? 'text-[#0F6B3E]' : 'text-[#BA1A1A]'}`}>
                       {usernameStatus.message}
                     </p>
                   )}
@@ -749,7 +749,7 @@ export const UserManagement = () => {
                   <select
                     value={newUserForm.role}
                     onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                    className="w-full px-3 py-2 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
                   >
                     <option value="ADMIN">{isRTL ? 'سپر ایڈمن' : 'Admin — Super Administrator'}</option>
                   </select>
@@ -767,16 +767,16 @@ export const UserManagement = () => {
                     className={`w-full px-3 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
                       emailStatus.checked
                         ? emailStatus.available
-                          ? 'border-[#15803D] focus:ring-[#15803D]'
-                          : 'border-[#B91C1C] focus:ring-[#B91C1C]'
-                        : 'border-[#CBD5E1] focus:ring-[#064E3B] focus:border-[#064E3B]'
+                          ? 'border-[#0F6B3E] focus:ring-[#0F6B3E]'
+                          : 'border-[#BA1A1A] focus:ring-[#BA1A1A]'
+                        : 'border-[#BFC9BE] focus:ring-[#00512C] focus:border-[#00512C]'
                     }`}
                   />
                   {emailStatus.checking && (
-                    <p className="mt-1 text-[11px] text-[#64748B]">Checking availability...</p>
+                    <p className="mt-1 text-[11px] text-[#6F7A70]">Checking availability...</p>
                   )}
                   {!emailStatus.checking && emailStatus.checked && (
-                    <p className={`mt-1 text-[11px] font-semibold ${emailStatus.available ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                    <p className={`mt-1 text-[11px] font-semibold ${emailStatus.available ? 'text-[#0F6B3E]' : 'text-[#BA1A1A]'}`}>
                       {emailStatus.message}
                     </p>
                   )}
@@ -789,9 +789,9 @@ export const UserManagement = () => {
                     maxLength={13}
                     value={newUserForm.phone}
                     onChange={(e) => setNewUserForm({ ...newUserForm, phone: formatPakPhoneInput(e.target.value) })}
-                    className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                    className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
                   />
-                  <p className="mt-1 text-[10px] text-[#64748B]">+92 followed by 10 digits</p>
+                  <p className="mt-1 text-[10px] text-[#6F7A70]">+92 followed by 10 digits</p>
                 </div>
               </div>
 
@@ -799,39 +799,39 @@ export const UserManagement = () => {
                 <div>
                   <BilingualLabel en="Password" ur="پاس ورڈ" required />
                   <div className="relative">
-                    <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5" />
+                    <Lock className="h-3.5 w-3.5 text-[#6F7A70] absolute left-3 top-2.5" />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       minLength={8}
                       placeholder="Enter password"
                       value={newUserForm.password}
                       onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                      className="w-full pl-8 pr-9 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                      className="w-full pl-8 pr-9 py-2 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2.5 top-2 text-[#64748B] hover:text-[#064E3B] cursor-pointer"
+                      className="absolute right-2.5 top-2 text-[#6F7A70] hover:text-[#00512C] cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-x-1.5 gap-y-0.5 text-[10px] font-semibold">
-                    <span className={newUserForm.password.length >= 8 ? 'text-[#15803D]' : 'text-[#64748B]'}>8+ chars</span>
-                    <span className="text-[#CBD5E1]">•</span>
-                    <span className={/[A-Z]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Capital A-Z</span>
-                    <span className="text-[#CBD5E1]">•</span>
-                    <span className={/\d/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Digit 0-9</span>
-                    <span className="text-[#CBD5E1]">•</span>
-                    <span className={/[^A-Za-z0-9]/.test(newUserForm.password) ? 'text-[#15803D]' : 'text-[#64748B]'}>1 Special !@#$</span>
+                    <span className={newUserForm.password.length >= 8 ? 'text-[#0F6B3E]' : 'text-[#6F7A70]'}>8+ chars</span>
+                    <span className="text-[#BFC9BE]">•</span>
+                    <span className={/[A-Z]/.test(newUserForm.password) ? 'text-[#0F6B3E]' : 'text-[#6F7A70]'}>1 Capital A-Z</span>
+                    <span className="text-[#BFC9BE]">•</span>
+                    <span className={/\d/.test(newUserForm.password) ? 'text-[#0F6B3E]' : 'text-[#6F7A70]'}>1 Digit 0-9</span>
+                    <span className="text-[#BFC9BE]">•</span>
+                    <span className={/[^A-Za-z0-9]/.test(newUserForm.password) ? 'text-[#0F6B3E]' : 'text-[#6F7A70]'}>1 Special !@#$</span>
                   </div>
                 </div>
 
                 <div>
                   <BilingualLabel en="Confirm Password" ur="پاس ورڈ کی تصدیق" required />
                   <div className="relative">
-                    <Lock className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-2.5" />
+                    <Lock className="h-3.5 w-3.5 text-[#6F7A70] absolute left-3 top-2.5" />
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
                       minLength={8}
@@ -841,16 +841,16 @@ export const UserManagement = () => {
                       className={`w-full pl-8 pr-9 py-2 text-xs bg-white border rounded-md focus:ring-2 outline-none ${
                         newUserForm.confirmPassword
                           ? newUserForm.confirmPassword === newUserForm.password
-                            ? 'border-[#15803D] focus:ring-[#15803D]'
-                            : 'border-[#B91C1C] focus:ring-[#B91C1C]'
-                          : 'border-[#CBD5E1] focus:ring-[#064E3B] focus:border-[#064E3B]'
+                            ? 'border-[#0F6B3E] focus:ring-[#0F6B3E]'
+                            : 'border-[#BA1A1A] focus:ring-[#BA1A1A]'
+                          : 'border-[#BFC9BE] focus:ring-[#00512C] focus:border-[#00512C]'
                       }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
                       aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                      className="absolute right-2.5 top-2 text-[#64748B] hover:text-[#064E3B] cursor-pointer"
+                      className="absolute right-2.5 top-2 text-[#6F7A70] hover:text-[#00512C] cursor-pointer"
                     >
                       {showConfirmPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
@@ -858,7 +858,7 @@ export const UserManagement = () => {
                   {newUserForm.confirmPassword && (
                     <p
                       className={`mt-1 text-[10px] font-semibold ${
-                        newUserForm.confirmPassword === newUserForm.password ? 'text-[#15803D]' : 'text-[#B91C1C]'
+                        newUserForm.confirmPassword === newUserForm.password ? 'text-[#0F6B3E]' : 'text-[#BA1A1A]'
                       }`}
                     >
                       {newUserForm.confirmPassword === newUserForm.password
@@ -874,7 +874,7 @@ export const UserManagement = () => {
                 <select
                   value={newUserForm.division}
                   onChange={(e) => setNewUserForm({ ...newUserForm, division: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] outline-none"
+                  className="w-full px-3 py-2 text-xs bg-white border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] outline-none"
                 >
                   <option value="All Punjab (Apex HQ)">{isRTL ? 'پورا پنجاب — ہیڈ کوارٹر' : 'All Punjab — Apex HQ'}</option>
                   {PUNJAB_DIVISIONS.map((div) => (
@@ -883,18 +883,18 @@ export const UserManagement = () => {
                 </select>
               </div>
 
-              <div className="pt-4 flex justify-end gap-2 border-t border-[#E2E8F0]">
+              <div className="pt-4 flex justify-end gap-2 border-t border-[#E8EEFF]">
                 <button
                   type="button"
                   onClick={() => setIsAddUserModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-[#334155] bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] rounded-md cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-[#3F4941] bg-white border border-[#BFC9BE] hover:bg-[#FBF9F8] rounded-md cursor-pointer"
                 >
                   {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 text-xs font-semibold text-white bg-[#064E3B] hover:bg-[#047857] rounded-md cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 text-xs font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] rounded-md cursor-pointer disabled:opacity-60"
                 >
                   {submitting
                     ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Creating...')
@@ -909,51 +909,51 @@ export const UserManagement = () => {
       {/* User Detail Modal */}
       {selectedUserDetail && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-[#CBD5E1]">
-            <div className="flex justify-between items-center px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-[#BFC9BE]">
+            <div className="flex justify-between items-center px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E]">
               <div className="flex items-center gap-3">
                 <img src={selectedUserDetail.avatar} alt={selectedUserDetail.name} className="h-9 w-9 rounded-md object-cover border border-white/25" />
                 <div>
                   <h3 className="text-sm font-bold text-white">{selectedUserDetail.name}</h3>
-                  <span className="text-[11px] text-emerald-100">@{selectedUserDetail.username}</span>
+                  <span className="text-[11px] text-[#95E9B0]">@{selectedUserDetail.username}</span>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedUserDetail(null)}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer"
+                className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="p-5 space-y-2.5 text-xs">
-              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
-                <span className="text-[#64748B] font-medium">Assigned Role</span>
-                <span className="font-semibold text-[#0F172A]">{formatRoleLabel(selectedUserDetail.role)}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E8EEFF]">
+                <span className="text-[#6F7A70] font-medium">Assigned Role</span>
+                <span className="font-semibold text-[#111C2D]">{formatRoleLabel(selectedUserDetail.role)}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
-                <span className="text-[#64748B] font-medium">Email Address</span>
-                <span className="font-semibold text-[#0F172A]">{selectedUserDetail.email}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E8EEFF]">
+                <span className="text-[#6F7A70] font-medium">Email Address</span>
+                <span className="font-semibold text-[#111C2D]">{selectedUserDetail.email}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
-                <span className="text-[#64748B] font-medium">Phone Number</span>
-                <span className="font-semibold text-[#0F172A]">{selectedUserDetail.phone || '—'}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E8EEFF]">
+                <span className="text-[#6F7A70] font-medium">Phone Number</span>
+                <span className="font-semibold text-[#111C2D]">{selectedUserDetail.phone || '—'}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
-                <span className="text-[#64748B] font-medium">Territory / Division</span>
-                <span className="font-semibold text-[#0F172A]">{selectedUserDetail.division}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E8EEFF]">
+                <span className="text-[#6F7A70] font-medium">Territory / Division</span>
+                <span className="font-semibold text-[#111C2D]">{selectedUserDetail.division}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
-                <span className="text-[#64748B] font-medium">Account Status</span>
-                <span className="font-semibold text-[#15803D]">{selectedUserDetail.status}</span>
+              <div className="flex justify-between py-1.5 border-b border-[#E8EEFF]">
+                <span className="text-[#6F7A70] font-medium">Account Status</span>
+                <span className="font-semibold text-[#0F6B3E]">{selectedUserDetail.status}</span>
               </div>
 
               <div className="pt-3 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setSelectedUserDetail(null)}
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-[#064E3B] hover:bg-[#047857] rounded-md cursor-pointer"
+                  className="px-4 py-1.5 text-xs font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] rounded-md cursor-pointer"
                 >
                   Close
                 </button>
@@ -966,28 +966,28 @@ export const UserManagement = () => {
       {/* Delete User Confirmation Modal */}
       {confirmDeleteUser && (
         <div className="fixed inset-0 z-[110] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-[#CBD5E1]">
-            <div className="flex justify-between items-start gap-4 px-5 py-3.5 bg-[#064E3B] text-white border-b border-[#047857]">
+          <div className="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl border border-[#BFC9BE]">
+            <div className="flex justify-between items-start gap-4 px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E]">
               <BilingualTitle en="Delete User Account" ur="صارف اکاؤنٹ حذف کریں" />
               <button
                 type="button"
                 onClick={() => setConfirmDeleteUser(null)}
-                className="p-1 rounded-md text-emerald-100 hover:bg-[#047857] hover:text-white cursor-pointer shrink-0"
+                className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer shrink-0"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="p-5 space-y-4 text-xs">
-              <p className="text-[#334155] leading-relaxed">
+              <p className="text-[#3F4941] leading-relaxed">
                 Are you sure you want to permanently delete{' '}
-                <strong className="text-[#0F172A]">{confirmDeleteUser.name}</strong>{' '}
-                (<span className="font-mono text-[#064E3B]">@{confirmDeleteUser.username}</span>)? This action cannot be undone.
+                <strong className="text-[#111C2D]">{confirmDeleteUser.name}</strong>{' '}
+                (<span className="font-mono text-[#00512C]">@{confirmDeleteUser.username}</span>)? This action cannot be undone.
               </p>
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E8EEFF]">
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteUser(null)}
-                  className="px-4 py-1.5 rounded-md border border-[#CBD5E1] text-[#334155] font-semibold hover:bg-[#F1F5F9] cursor-pointer"
+                  className="px-4 py-1.5 rounded-md border border-[#BFC9BE] text-[#3F4941] font-semibold hover:bg-[#FBF9F8] cursor-pointer"
                 >
                   {isRTL ? 'منسوخ کریں' : 'Cancel'}
                 </button>
@@ -995,7 +995,7 @@ export const UserManagement = () => {
                   type="button"
                   disabled={deletingUser}
                   onClick={handleConfirmDeleteUser}
-                  className="px-4 py-1.5 rounded-md bg-[#B91C1C] hover:bg-red-800 text-white font-semibold cursor-pointer disabled:opacity-60"
+                  className="px-4 py-1.5 rounded-md bg-[#BA1A1A] hover:bg-red-800 text-white font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {deletingUser ? (isRTL ? 'حذف ہو رہا ہے...' : 'Deleting...') : (isRTL ? 'اکاؤنٹ حذف کریں' : 'Delete Account')}
                 </button>
