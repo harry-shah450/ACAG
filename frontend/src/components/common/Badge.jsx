@@ -2,13 +2,13 @@ import React from 'react';
 
 export const Badge = ({ children, variant = 'default', size = 'md', className = '' }) => {
   const variantStyles = {
-    default: 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1]',
-    primary: 'bg-[#DBEAFE] text-[#1E40AF] border-[#93C5FD]',
-    success: 'bg-[#DCFCE7] text-[#166534] border-[#A7F3D0]',
-    warning: 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]',
-    danger: 'bg-[#FEE2E2] text-[#991B1B] border-[#FCA5A5]',
-    purple: 'bg-[#DBEAFE] text-[#1E40AF] border-[#93C5FD]',
-    info: 'bg-[#DBEAFE] text-[#1E40AF] border-[#93C5FD]',
+    default: 'bg-[#F0F3FF] text-[#3F4941] border-[#BFC9BE]',
+    primary: 'bg-[#D7E3F9] text-[#535F71] border-[#D7E3F9]',
+    success: 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]',
+    warning: 'bg-[#FFDCBD] text-[#895000] border-[#FCD34D]',
+    danger: 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35',
+    purple: 'bg-[#D7E3F9] text-[#535F71] border-[#D7E3F9]',
+    info: 'bg-[#D7E3F9] text-[#535F71] border-[#D7E3F9]',
   };
 
   const sizeStyles = {

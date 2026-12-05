@@ -59,24 +59,24 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-[#0F172A] flex flex-col justify-center py-10 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="min-h-screen min-h-[100dvh] bg-gradient-to-b from-[#FBF9F8] to-[#F0F3FF] flex flex-col justify-center py-10 sm:px-6 lg:px-8 relative overflow-hidden">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
         <img
           src="/favicon.svg?v=acag"
           alt="Apni Chhat Apna Ghar"
-          className="mx-auto h-14 w-14 rounded-xl shadow-md border border-[#047857]"
+          className="mx-auto h-14 w-14 rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.08)] border border-[#0F6B3E]/30"
         />
-        <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">
+        <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-[#00512C]">
           {t('brandTitle')}
         </h2>
-        <p className="mt-1 text-xs font-semibold tracking-widest uppercase text-[#FBBF24]">
+        <p className="mt-1 text-xs font-bold tracking-widest uppercase text-[#0F6B3E]">
           {t('brandSubtitle')}
         </p>
       </div>
 
       <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-lg z-10 px-3 sm:px-4">
-        <div className="bg-white overflow-hidden shadow-xl rounded-xl border border-[#CBD5E1]">
-          <div className="bg-[#064E3B] px-6 py-4 text-white flex items-center justify-between gap-3 border-b border-[#047857]">
+        <div className="bg-white overflow-hidden shadow-[0_4px_12px_rgba(0,0,0,0.05)] rounded-[16px] border border-[#BFC9BE]/50">
+          <div className="bg-gradient-to-br from-[#00512C] to-[#0F6B3E] px-6 py-4 text-white flex items-center justify-between gap-3">
             <BilingualTitle
               en="Government Administrative Sign In"
               ur="سرکاری پورٹل لاگ ان"
@@ -86,15 +86,15 @@ export const Login = () => {
 
           <div className="p-6 sm:p-8">
             {sessionNotice && !error && (
-              <div className="mb-5 rounded-md bg-[#FEF3C7] border border-[#F59E0B] p-3 text-xs text-[#92400E] font-semibold flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#D97706] shrink-0" />
+              <div className="mb-5 rounded-md bg-[#FFDCBD] border border-[#F59E0B] p-3 text-xs text-[#895000] font-semibold flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#F59E0B] shrink-0" />
                 <span>{sessionNotice}</span>
               </div>
             )}
 
             {error && (
-              <div className="mb-5 rounded-md bg-[#FEE2E2] border border-[#FCA5A5] p-3 text-xs text-[#991B1B] font-semibold flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#B91C1C] shrink-0" />
+              <div className="mb-5 rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/35 p-3 text-xs text-[#BA1A1A] font-semibold flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#BA1A1A] shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -103,14 +103,14 @@ export const Login = () => {
               <div>
                 <BilingualLabel en="Email Address" ur="ای میل پتہ" required />
                 <div className="relative">
-                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
+                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#6F7A70]`}>
                     <Mail className="h-4 w-4" />
                   </div>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white text-[#0F172A]`}
+                    className={`block w-full ${isRTL ? 'pr-10 pl-3 text-right' : 'pl-10 pr-3'} py-2.5 text-sm border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] bg-white text-[#111C2D]`}
                     placeholder="Enter your Email"
                   />
                 </div>
@@ -119,21 +119,21 @@ export const Login = () => {
               <div>
                 <BilingualLabel en="Password" ur="پاس ورڈ" required />
                 <div className="relative">
-                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#64748B]`}>
+                  <div className={`absolute inset-y-0 ${isRTL ? 'right-0 pr-3' : 'left-0 pl-3'} flex items-center pointer-events-none text-[#6F7A70]`}>
                     <Lock className="h-4 w-4" />
                   </div>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={`block w-full ${isRTL ? 'pr-10 pl-10 text-right' : 'pl-10 pr-10'} py-2.5 text-sm border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] bg-white text-[#0F172A]`}
+                    className={`block w-full ${isRTL ? 'pr-10 pl-10 text-right' : 'pl-10 pr-10'} py-2.5 text-sm border border-[#BFC9BE] rounded-md focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] bg-white text-[#111C2D]`}
                     placeholder="Enter your password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className={`absolute inset-y-0 ${isRTL ? 'left-0 pl-3' : 'right-0 pr-3'} flex items-center text-[#64748B] hover:text-[#064E3B] cursor-pointer`}
+                    className={`absolute inset-y-0 ${isRTL ? 'left-0 pl-3' : 'right-0 pr-3'} flex items-center text-[#6F7A70] hover:text-[#00512C] cursor-pointer`}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -141,7 +141,7 @@ export const Login = () => {
                 <div className={`mt-2 flex ${isRTL ? 'justify-start' : 'justify-end'}`}>
                   <Link
                     to="/forgot-password"
-                    className="text-xs font-semibold text-[#064E3B] hover:text-[#047857] hover:underline transition"
+                    className="text-xs font-semibold text-[#00512C] hover:text-[#0F6B3E] hover:underline transition"
                   >
                     {t('forgotPassword')}
                   </Link>
@@ -151,7 +151,7 @@ export const Login = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#064E3B] hover:bg-[#047857] transition disabled:opacity-50 mt-2 cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-[8px] text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] shadow-[0_4px_8px_rgba(0,81,44,0.25)] transition disabled:opacity-50 mt-2 cursor-pointer"
               >
                 {loading ? <Spinner size="sm" /> : t('signIn')}
               </button>
@@ -160,7 +160,7 @@ export const Login = () => {
         </div>
 
         {/* Footer */}
-        <div className="mt-6 text-center text-xs text-slate-300 font-medium">
+        <div className="mt-6 text-center text-xs text-[#3F4941] font-medium">
           {t('copyright')}
         </div>
       </div>

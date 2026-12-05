@@ -22,7 +22,7 @@ export const Layout = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen h-[100dvh] bg-[#F1F5F9] flex flex-col w-full max-w-[100vw] overflow-hidden text-[#0F172A]">
+    <div className="min-h-screen h-[100dvh] bg-[#FBF9F8] flex flex-col w-full max-w-[100vw] overflow-hidden text-[#111C2D]">
       {/* Top Fixed Navbar */}
       <Navbar
         mobileMenuOpen={mobileMenuOpen}
@@ -40,11 +40,11 @@ export const Layout = () => {
           dir={isRTL ? 'rtl' : 'ltr'}
           ref={mainScrollerRef}
           id="main-content-scroller"
-          className="flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden custom-scrollbar bg-[#F1F5F9]"
+          className="flex-1 flex flex-col h-full overflow-y-auto overflow-x-hidden custom-scrollbar bg-[#FBF9F8]"
         >
           <main className="flex-1 p-3 sm:p-4 lg:p-5 max-w-[1680px] 2xl:max-w-[1920px] mx-auto w-full min-w-0 relative">
             {loading && houses.length === 0 ? (
-              <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] py-16 flex items-center justify-center">
+              <div className="bg-white rounded-[8px] border border-[#BFC9BE] shadow-[0_4px_12px_rgba(0,0,0,0.05)] py-16 flex items-center justify-center">
                 <Spinner
                   size="lg"
                   message={isRTL ? 'ڈیٹا بیس سے ریکارڈ لوڈ ہو رہے ہیں...' : 'Loading portal data from database...'}
@@ -54,7 +54,7 @@ export const Layout = () => {
               <Outlet />
             )}
             {loading && houses.length > 0 && (
-              <div className="fixed bottom-4 right-4 z-[180] bg-white border border-[#064E3B] rounded-lg shadow-md px-3 py-1.5 flex items-center gap-2 text-xs font-semibold text-[#064E3B]">
+              <div className="fixed bottom-4 right-4 z-[180] bg-white border border-[#00512C] rounded-lg shadow-md px-3 py-1.5 flex items-center gap-2 text-xs font-semibold text-[#00512C]">
                 <Spinner size="sm" className="!p-0" />
                 <span>{isRTL ? 'تازہ ہو رہا ہے...' : 'Refreshing data...'}</span>
               </div>
@@ -62,13 +62,13 @@ export const Layout = () => {
           </main>
 
           {/* Official Government Footer Bar */}
-          <footer className="bg-[#0F172A] text-white py-2.5 px-4 sm:px-6 text-xs border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 w-full shrink-0">
+          <footer className="bg-[#111C2D] text-white py-2.5 px-4 sm:px-6 text-xs border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 w-full shrink-0">
             <div className={`font-medium flex items-center gap-2 ${isRTL ? 'text-right' : 'text-left'}`}>
-              <span className="inline-block h-2 w-2 rounded-full bg-[#FBBF24]" />
-              <span className="text-[#FBBF24] font-semibold">{t('copyright')}</span>
+              <span className="inline-block h-2 w-2 rounded-full bg-[#F59E0B]" />
+              <span className="text-[#F59E0B] font-semibold">{t('copyright')}</span>
             </div>
             <div className="text-[11px] text-slate-300 font-mono shrink-0">
-              ACAG CMIS v1.0 &bull; <span className="text-[#FBBF24]">Government of Punjab</span>
+              ACAG CMIS v1.0 &bull; <span className="text-[#F59E0B]">Government of Punjab</span>
             </div>
           </footer>
         </div>
