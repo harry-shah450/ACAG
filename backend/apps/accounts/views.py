@@ -136,44 +136,6 @@ class LoginView(APIView):
             user.save(update_fields=['failed_login_attempts', 'locked_until'])
         refresh = RefreshToken.for_user(user)
 
-        requires_onboarding_otp = bool(
-            user.must_change_password
-            and user.role in (UserRole.HOUSE_OWNER, UserRole.FIELD_ENGINEER)
-        )
-        otp_info = {}
-        if requires_onboarding_otp and user.email:
-            PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
-            otp = f'{secrets.randbelow(900000) + 100000}'
-            PasswordResetOTP.objects.create(
-                user=user,
-                otp_hash=make_password(otp),
-                expires_at=timezone.now() + timedelta(minutes=10),
-            )
-            display_name = user.get_full_name() or user.username
-            try:
-                send_mail(
-                    subject='Vigilant Site (ACAG) - First-Time Login OTP',
-                    message=(
-                        f'Hello {display_name} ({user.get_role_display()}),\n\n'
-                        f'Your mobile app verification OTP code is: {otp}\n'
-                        f'Enter this 6-digit code in the app to verify your email and set your new password.\n'
-                        f'This code will expire in 10 minutes.'
-                    ),
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],
-                    fail_silently=False,
-                )
-            except Exception as exc:
-                import logging
-                logging.getLogger(__name__).warning('Login OTP email dispatch failed cleanly: %s', exc)
-            otp_info = {
-                'email_masked': _mask_email(user.email),
-                'expires_in_minutes': 10,
-                'next_step': 'VERIFY_OTP_AND_SET_PASSWORD',
-            }
-            if settings.DEBUG and settings.EMAIL_BACKEND.endswith('console.EmailBackend'):
-                otp_info['dev_otp'] = otp
-
         log_audit(
             user=user,
             action=AuditAction.LOGIN,
@@ -187,14 +149,13 @@ class LoginView(APIView):
             'refresh_token': str(refresh),
             'user': UserSerializer(user).data,
             'role': user.role,
-            'requires_otp': requires_onboarding_otp,
-            'must_change_password': bool(user.must_change_password),
-            **otp_info,
+            'requires_otp': False,
+            'must_change_password': False,
         }
 
         return success_response(
             data=payload,
-            message='OTP sent to your registered email. Verify OTP and set a new password.' if requires_onboarding_otp else 'Login successful.',
+            message='Login successful.',
         )
 
 

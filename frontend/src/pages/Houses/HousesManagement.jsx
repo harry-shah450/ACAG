@@ -579,6 +579,45 @@ export const HousesManagement = () => {
     }
   };
 
+  const translateProjectType = (val) => {
+    if (!isRTL) return val;
+    const map = {
+      'Vacant Plot': 'خالی پلاٹ',
+      'Under Construction': 'زیر تعمیر',
+      'Completed Home': 'مکمل گھر',
+      'Completed': 'مکمل گھر',
+    };
+    return map[val] || val;
+  };
+
+  const translatePhase = (val) => {
+    if (!isRTL) return val;
+    const map = {
+      'Foundation': 'بنیاد',
+      'Plinth': 'پلنتھ',
+      'Superstructure': 'سپر اسٹرکچر',
+      'Roof': 'چھت',
+      'Finishing': 'تکمیل / فنشنگ',
+      'Completed': 'مکمل',
+    };
+    return map[val] || val;
+  };
+
+  const translateHouseStatus = (val) => {
+    if (!isRTL) return val;
+    const map = {
+      'Pending': 'زیر التواء',
+      'Approved': 'منظور شدہ',
+      'In Progress': 'جاری ہے',
+      'Under Construction': 'زیر تعمیر',
+      'Re-Visit': 'دوبارہ معائنہ',
+      'Re-Visit Required': 'دوبارہ معائنہ',
+      'Completed': 'مکمل شدہ',
+      'Rejected': 'مسترد شدہ',
+    };
+    return map[val] || val;
+  };
+
   const compliancePill = (code, label, statusVal) => {
     const val = String(statusVal || 'PENDING').toUpperCase();
     const cls =
@@ -690,13 +729,13 @@ export const HousesManagement = () => {
       {/* Search & District Filter */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white p-3.5 rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="relative w-full sm:w-80">
-          <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2`} />
+          <Search className={`h-4 w-4 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 pointer-events-none`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isRTL ? 'مکان، مالک، شناختی کارڈ، انجینئر تلاش کریں...' : 'Search by House ID, owner, CNIC, engineer...'}
-            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A]`}
+            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'} py-2 text-xs bg-white border border-[#CBD5E1] rounded-md focus:ring-2 focus:ring-[#064E3B] focus:border-[#064E3B] text-[#0F172A]`}
           />
         </div>
 
@@ -705,7 +744,7 @@ export const HousesManagement = () => {
           <select
             value={districtFilter}
             onChange={(e) => setDistrictFilter(e.target.value)}
-            className="px-3 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-md text-[#0F172A] font-semibold focus:ring-2 focus:ring-[#064E3B] cursor-pointer"
+            className={`${isRTL ? 'pr-3 pl-8 text-right' : 'pl-3 pr-8'} py-2 text-xs bg-white border border-[#CBD5E1] rounded-md text-[#0F172A] font-semibold focus:ring-2 focus:ring-[#064E3B] cursor-pointer`}
           >
             <option value="ALL">{isRTL ? 'تمام 41 اضلاع' : 'All 41 Punjab Districts'}</option>
             {districtsList.map((d) => (
@@ -718,17 +757,17 @@ export const HousesManagement = () => {
       {/* Houses Table */}
       <div className="bg-white rounded-[8px] border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
         <div className="overflow-x-auto w-full min-w-0">
-          <table className="w-full table-auto border-collapse text-xs min-w-[1060px]">
+          <table className="w-full table-auto border-collapse text-xs min-w-[900px]">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#064E3B] text-white text-[11px] font-semibold uppercase tracking-wider">
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر و قسم' : 'House ID & Type'}</th>
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کی تفصیل' : 'Owner Info'}</th>
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن و ضلع' : 'Location'}</th>
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Assigned Engineer'}</th>
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مرحلہ و پیش رفت' : 'Milestone Progress'}</th>
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تعمیل (P / E / Q)' : 'Compliance (P/E/Q)'}</th>
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
-                <th className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
+                <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مکان نمبر و قسم' : 'House ID & Type'}</th>
+                <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مالک کی تفصیل' : 'Owner Info'}</th>
+                <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'ڈویژن و ضلع' : 'Location'}</th>
+                <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'انجینئر' : 'Assigned Engineer'}</th>
+                <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'مرحلہ و پیش رفت' : 'Milestone Progress'}</th>
+                <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'تعمیل (P / E / Q)' : 'Compliance (P/E/Q)'}</th>
+                <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-right' : 'text-left'}`}>{isRTL ? 'حیثیت' : 'Status'}</th>
+                <th className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>{isRTL ? 'کارروائیاں' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
@@ -741,25 +780,25 @@ export const HousesManagement = () => {
               ) : (
                 paginatedHouses.map((h) => (
                   <tr key={h.id} className={`h-[44px] hover:bg-[#ECFDF5] transition align-middle ${highlightId === h.id ? 'bg-[#ECFDF5] ring-2 ring-[#064E3B]' : ''}`}>
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-3 whitespace-nowrap">
                       <div className="font-mono font-bold text-[#064E3B] ltr-isolate">{h.id}</div>
-                      <span className="inline-block mt-0.5 px-2 py-0.2 rounded text-[10px] font-semibold bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]">
-                        {h.projectTypeLabel}
+                      <span className="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F8FAFC] text-[#475569] border border-[#E2E8F0]">
+                        {translateProjectType(h.projectTypeLabel)}
                       </span>
                     </td>
 
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-3 whitespace-nowrap">
                       <div className="font-semibold text-[#0F172A]">{h.ownerName}</div>
                       <div className="text-[11px] text-[#475569] font-mono tabular-nums ltr-isolate">{h.ownerCnic}</div>
                       <div className="text-[10.5px] text-[#64748B] font-mono tabular-nums ltr-isolate">{h.ownerPhone}</div>
                     </td>
 
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-3 whitespace-nowrap">
                       <div className="font-semibold text-[#0F172A]">{h.district}</div>
-                      <div className="text-[11px] text-[#64748B] truncate max-w-[170px]" title={`${h.division} • ${h.tehsil}`}>{h.division} • {h.tehsil}</div>
+                      <div className="text-[11px] text-[#64748B] truncate max-w-[155px]" title={`${h.division} • ${h.tehsil}`}>{h.division} • {h.tehsil}</div>
                     </td>
 
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-3 whitespace-nowrap">
                       {h.engineerName !== 'Unassigned' ? (
                         <div className="flex items-center gap-1.5">
                           <HardHat className="h-3.5 w-3.5 text-[#064E3B] shrink-0" />
@@ -778,9 +817,9 @@ export const HousesManagement = () => {
                       )}
                     </td>
 
-                    <td className="py-2.5 px-4 min-w-[140px] whitespace-nowrap">
+                    <td className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">
                       <div className="flex items-center justify-between text-[11px] font-semibold text-[#0F172A] mb-1">
-                        <span className="truncate max-w-[100px]">{h.phase}</span>
+                        <span className="truncate max-w-[95px]">{translatePhase(h.phase)}</span>
                         <span className="font-mono ltr-isolate">{h.progressPct}%</span>
                       </div>
                       <div className="h-1.5 w-full bg-[#E2E8F0] rounded-full overflow-hidden">
@@ -791,7 +830,7 @@ export const HousesManagement = () => {
                       </div>
                     </td>
 
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-3 whitespace-nowrap">
                       <div className="flex items-center gap-1">
                         {compliancePill('P', 'Plans Status', h.plansStatus)}
                         {compliancePill('E', 'Environment Status', h.environmentStatus)}
@@ -799,7 +838,7 @@ export const HousesManagement = () => {
                       </div>
                     </td>
 
-                    <td className="py-2.5 px-4 whitespace-nowrap">
+                    <td className="py-2.5 px-3 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${
                           h.status === 'Completed'
@@ -815,11 +854,11 @@ export const HousesManagement = () => {
                             : 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1]'
                         }`}
                       >
-                        {h.status}
+                        {translateHouseStatus(h.status)}
                       </span>
                     </td>
 
-                    <td className={`py-2.5 px-4 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
+                    <td className={`py-2.5 px-3 whitespace-nowrap ${isRTL ? 'text-left' : 'text-right'}`}>
                       <div className={`flex items-center ${isRTL ? 'justify-start' : 'justify-end'} gap-1.5`}>
                         <button
                           onClick={() => setSelectedHouse(h)}

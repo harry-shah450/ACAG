@@ -91,7 +91,7 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                 }
               }}
               className={({ isActive }) =>
-                `h-[35px] flex items-center rounded-[6px] text-[13px] font-medium transition cursor-pointer group ${
+                `min-h-[38px] py-1.5 flex items-center rounded-[6px] text-[13px] font-medium transition cursor-pointer group ${
                   isCollapsedDesktop ? 'justify-center px-0' : 'justify-between px-3'
                 } ${
                   isActive
@@ -150,11 +150,11 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                 className={`h-8 w-8 rounded-md shrink-0 ${collapsed ? 'cursor-pointer' : ''}`}
               />
               {!collapsed && (
-                <div className="overflow-hidden leading-tight">
+                <div className={`overflow-hidden ${isRTL ? 'leading-snug py-0.5 text-right' : 'leading-tight'}`}>
                   <div className="text-xs font-bold tracking-tight text-[#0F172A] truncate">
                     {t('brandTitle')}
                   </div>
-                  <div className="text-[10px] font-semibold text-[#047857] truncate">
+                  <div className="text-[10.5px] font-semibold text-[#047857] truncate">
                     {t('brandSubtitle')}
                   </div>
                 </div>
@@ -189,11 +189,11 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                 <div className="h-8 w-8 rounded-full bg-[#064E3B] text-white text-xs font-bold flex items-center justify-center shrink-0">
                   {initials}
                 </div>
-                <div className={`overflow-hidden leading-tight ${isRTL ? 'text-right' : 'text-left'}`}>
+                <div className={`overflow-hidden leading-snug ${isRTL ? 'text-right py-0.5' : 'text-left'}`}>
                   <div className="text-xs font-semibold text-[#0F172A] truncate">
                     {displayName}
                   </div>
-                  <div className="text-[10px] text-[#047857] font-semibold truncate">
+                  <div className="text-[10.5px] text-[#047857] font-semibold truncate">
                     {t('superAdmin')}
                   </div>
                 </div>
@@ -248,11 +248,11 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                     alt="Apni Chhat Apna Ghar"
                     className="h-8 w-8 rounded-md shrink-0"
                   />
-                  <div className="overflow-hidden leading-tight">
+                  <div className={`overflow-hidden ${isRTL ? 'leading-snug py-0.5 text-right' : 'leading-tight'}`}>
                     <div className="text-xs font-bold text-[#0F172A] truncate">
                       {t('brandTitle')}
                     </div>
-                    <div className="text-[10px] font-semibold text-[#047857] truncate">
+                    <div className="text-[10.5px] font-semibold text-[#047857] truncate">
                       {t('brandSubtitle')}
                     </div>
                   </div>
@@ -277,11 +277,11 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
                   <div className="h-8 w-8 rounded-full bg-[#064E3B] text-white text-xs font-bold flex items-center justify-center shrink-0">
                     {initials}
                   </div>
-                  <div className={`overflow-hidden leading-tight ${isRTL ? 'text-right' : 'text-left'}`}>
+                  <div className={`overflow-hidden leading-snug ${isRTL ? 'text-right py-0.5' : 'text-left'}`}>
                     <div className="text-xs font-semibold text-[#0F172A] truncate">
                       {displayName}
                     </div>
-                    <div className="text-[10px] text-[#047857] font-semibold truncate">
+                    <div className="text-[10.5px] text-[#047857] font-semibold truncate">
                       {t('superAdmin')}
                     </div>
                   </div>

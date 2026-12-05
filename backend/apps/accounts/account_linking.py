@@ -1,4 +1,5 @@
 import hashlib
+import html
 import json
 import logging
 import os
@@ -6,7 +7,9 @@ import re
 import urllib.error
 import urllib.request
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.mail import EmailMultiAlternatives
 from rest_framework import serializers
 
 from apps.common.enums import UserRole
@@ -114,7 +117,7 @@ def create_linked_mobile_user(
     first_name, last_name = split_full_name(full_name, fallback=username)
     cnic_hash = compute_cnic_hash(cnic)
     if must_change_password is None:
-        must_change_password = role in (UserRole.HOUSE_OWNER, UserRole.FIELD_ENGINEER)
+        must_change_password = False
 
     user = User(
         username=username,
@@ -141,6 +144,178 @@ def create_linked_mobile_user(
         )
 
     return user
+
+
+def send_mobile_credentials_email(
+    *,
+    role,
+    email,
+    password,
+    full_name='',
+    division='',
+    district='',
+    case_id='',
+    employee_code='',
+):
+    """Send a professional welcome email with assigned login credentials for the ACAG Mobile App."""
+    clean_email = normalize_email(email)
+    if not clean_email or not password:
+        return False
+
+    is_engineer = role == UserRole.FIELD_ENGINEER
+    role_title = 'Field Engineer' if is_engineer else 'House Owner (Beneficiary)'
+    recipient_name = (full_name or '').strip() or ('Engineer' if is_engineer else 'Beneficiary')
+    location_label = ', '.join(p for p in [(district or '').strip(), (division or '').strip()] if p)
+
+    ref_line_text = ''
+    ref_row_html = ''
+    if is_engineer and employee_code:
+        ref_line_text = f'Employee ID: {employee_code}\n'
+        ref_row_html = (
+            f'<tr>'
+            f'<td style="padding:8px 0;color:#475569;font-size:13px;font-weight:600;width:155px;">Employee ID</td>'
+            f'<td style="padding:8px 0;color:#0F172A;font-size:13px;font-weight:700;font-family:monospace;">{html.escape(employee_code)}</td>'
+            f'</tr>'
+        )
+    elif case_id:
+        ref_line_text = f'House / Case ID: {case_id}\n'
+        ref_row_html = (
+            f'<tr>'
+            f'<td style="padding:8px 0;color:#475569;font-size:13px;font-weight:600;width:155px;">House / Case ID</td>'
+            f'<td style="padding:8px 0;color:#064E3B;font-size:13px;font-weight:700;font-family:monospace;">{html.escape(case_id)}</td>'
+            f'</tr>'
+        )
+
+    loc_line_text = f'Assigned Location: {location_label}\n' if location_label else ''
+    loc_row_html = (
+        f'<tr>'
+        f'<td style="padding:8px 0;color:#475569;font-size:13px;font-weight:600;width:155px;">Region / District</td>'
+        f'<td style="padding:8px 0;color:#0F172A;font-size:13px;font-weight:600;">{html.escape(location_label)}</td>'
+        f'</tr>'
+        if location_label
+        else ''
+    )
+
+    subject = (
+        'Apni Chhat Apna Ghar (ACAG) — Your Field Engineer Mobile App Account'
+        if is_engineer
+        else 'Apni Chhat Apna Ghar (ACAG) — Your Beneficiary Mobile App Account'
+    )
+
+    text_body = (
+        f'Assalam-o-Alaikum {recipient_name},\n\n'
+        f'Your official {role_title} account has been registered on the Apni Chhat Apna Ghar (ACAG) '
+        f'Construction Monitoring & Quality Portal — Government of Punjab.\n\n'
+        f'--- Account Details & Login Credentials ---\n'
+        f'{ref_line_text}'
+        f'{loc_line_text}'
+        f'Email Address: {clean_email}\n'
+        f'Password: {password}\n\n'
+        f'How to Sign In:\n'
+        f'Open the ACAG Mobile App and enter the email address and password above to access your account directly.\n\n'
+        f'For account security, please keep these credentials confidential. '
+        f'If you ever need to update your password, you may use the Forgot Password option inside the app.\n\n'
+        f'Regards,\n'
+        f'ACAG Portal Administration\n'
+        f'Housing, Urban Development & Public Health Engineering Department\n'
+        f'Government of Punjab'
+    )
+
+    safe_name = html.escape(recipient_name)
+    safe_role = html.escape(role_title)
+    safe_email = html.escape(clean_email)
+    safe_pwd = html.escape(password)
+
+    html_body = f"""<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background-color:#F1F5F9;font-family:'Segoe UI',Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:28px 16px;background-color:#F1F5F9;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background-color:#FFFFFF;border-radius:10px;overflow:hidden;border:1px solid #CBD5E1;">
+          <tr>
+            <td style="background-color:#064E3B;padding:22px 28px;border-bottom:3px solid #FBBF24;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#FBBF24;">
+                Government of Punjab &bull; Official Housing Program
+              </div>
+              <div style="font-size:20px;font-weight:800;color:#FFFFFF;margin-top:4px;">
+                Apni Chhat Apna Ghar (ACAG)
+              </div>
+              <div style="font-size:12px;color:#D1FAE5;margin-top:2px;">
+                Construction Monitoring &amp; Quality Assurance System
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:26px 28px;">
+              <p style="margin:0 0 12px;font-size:15px;font-weight:600;color:#0F172A;">
+                Assalam-o-Alaikum {safe_name},
+              </p>
+              <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#334155;">
+                Your official <strong>{safe_role}</strong> account has been created on the
+                <strong>Apni Chhat Apna Ghar (ACAG)</strong> system. You can now use the credentials below to
+                sign in directly to the <strong>ACAG Mobile App</strong>.
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:16px 20px;margin-bottom:20px;">
+                <tr>
+                  <td>
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#064E3B;margin-bottom:8px;">
+                      Mobile App Login Credentials
+                    </div>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      {ref_row_html}
+                      {loc_row_html}
+                      <tr>
+                        <td style="padding:8px 0;color:#475569;font-size:13px;font-weight:600;width:155px;border-top:1px solid #D1FAE5;">Registered Email</td>
+                        <td style="padding:8px 0;color:#0F172A;font-size:13px;font-weight:700;border-top:1px solid #D1FAE5;">{safe_email}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:8px 0;color:#475569;font-size:13px;font-weight:600;width:155px;border-top:1px solid #D1FAE5;">Account Password</td>
+                        <td style="padding:8px 0;color:#064E3B;font-size:14px;font-weight:800;font-family:monospace;border-top:1px solid #D1FAE5;">{safe_pwd}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:#334155;">
+                <strong>Getting Started:</strong> Open the <strong>ACAG Mobile App</strong> on your phone and enter
+                your registered email and password above &mdash; your dashboard will open immediately.
+              </p>
+              <p style="margin:0;font-size:12px;line-height:1.6;color:#64748B;">
+                Please keep your login details private. You can update your password at any time using the
+                <em>Forgot Password</em> option in the mobile app.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#F8FAFC;padding:16px 28px;border-top:1px solid #E2E8F0;font-size:11px;line-height:1.5;color:#64748B;">
+              <strong style="color:#0F172A;">ACAG Portal Administration</strong><br/>
+              Housing, Urban Development &amp; Public Health Engineering Department &bull; Government of Punjab
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+    try:
+        from_addr = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@acag.punjab.gov.pk')
+        msg = EmailMultiAlternatives(
+            subject=subject,
+            body=text_body,
+            from_email=from_addr,
+            to=[clean_email],
+        )
+        msg.attach_alternative(html_body, 'text/html')
+        msg.send(fail_silently=False)
+        return True
+    except Exception as exc:
+        logger.warning('Welcome credentials email failed cleanly for %s: %s', clean_email, exc)
+        return False
 
 
 def _supabase_request(url, service_key, method, path, payload=None):

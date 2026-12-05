@@ -172,7 +172,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
   };
 
   return (
-    <header className="sticky top-0 z-40 flex h-[52px] w-full items-center justify-between gap-3 border-b border-[#CBD5E1] bg-white px-3 sm:px-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] shrink-0">
+    <header className="sticky top-0 z-40 flex min-h-[56px] w-full items-center justify-between gap-3 border-b border-[#CBD5E1] bg-white px-3 sm:px-5 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] shrink-0">
       {/* Left: Official ACAG / Govt of Punjab Logo & Subtitle */}
       <div className="flex items-center gap-2.5 min-w-0 shrink-0">
         <button
@@ -184,14 +184,14 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
           <Menu className="h-5 w-5" />
         </button>
 
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <img
             src="/favicon.svg?v=acag"
             alt="Apni Chhat Apna Ghar"
-            className="h-7 w-7 rounded-md shrink-0"
+            className="h-8 w-8 rounded-md shrink-0"
           />
-          <div className="overflow-hidden min-w-0 leading-tight">
-            <span className="text-xs font-bold text-[#0F172A] tracking-tight block truncate max-w-[140px] sm:max-w-none">
+          <div className={`overflow-hidden min-w-0 ${isRTL ? 'leading-snug py-0.5 text-right' : 'leading-tight'}`}>
+            <span className="text-xs font-bold text-[#0F172A] tracking-tight block truncate max-w-[160px] sm:max-w-none">
               {t('brandSubtitle')}
             </span>
             <span className="text-[10.5px] text-[#475569] font-medium hidden sm:block truncate">
@@ -204,7 +204,7 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
       {/* Center: Compact Rounded Search Bar */}
       <div className="hidden md:flex flex-1 justify-center max-w-md mx-auto">
         <div className="relative w-full" ref={searchRef}>
-          <Search className={`h-3.5 w-3.5 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-2.5 pointer-events-none`} />
+          <Search className={`h-3.5 w-3.5 text-[#64748B] absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 pointer-events-none`} />
           <input
             type="text"
             value={searchQuery}
@@ -218,13 +218,13 @@ export const Navbar = ({ mobileMenuOpen, setMobileMenuOpen }) => {
               }
             }}
             placeholder={isRTL ? 'مکانات، انجینئرز، دورے تلاش کریں...' : 'Search houses, engineers, visits, safety...'}
-            className={`w-full ${isRTL ? 'pr-8 pl-3 text-right' : 'pl-8 pr-7'} h-8 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-md focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#064E3B]/20 focus:border-[#064E3B] text-[#0F172A] placeholder:text-[#64748B] transition`}
+            className={`w-full ${isRTL ? 'pr-9 pl-8 text-right' : 'pl-8 pr-7'} h-9 text-xs bg-[#F8FAFC] border border-[#CBD5E1] rounded-md focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#064E3B]/20 focus:border-[#064E3B] text-[#0F172A] placeholder:text-[#64748B] transition`}
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className={`absolute ${isRTL ? 'left-2.5' : 'right-2.5'} top-1.5 text-[#64748B] hover:text-[#0F172A] text-xs font-bold cursor-pointer`}
+              className={`absolute ${isRTL ? 'left-2.5' : 'right-2.5'} top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] text-xs font-bold cursor-pointer`}
             >
               ✕
             </button>

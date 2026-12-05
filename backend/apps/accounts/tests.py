@@ -280,63 +280,84 @@ class AdminRegistrationAPITestCase(TestCase):
         )
         self.assertEqual(res_bad_email.status_code, status.HTTP_400_BAD_REQUEST)
 
-        # Valid House Owner & Engineer onboarding:
-        # Step 1: Login with email & initial password triggers OTP + must_change_password=True
-        # Step 2: Verify OTP returns reset_token
-        # Step 3: Set new password clears must_change_password & returns JWT tokens to open dashboard
-        owner_user = create_linked_mobile_user(
-            role=UserRole.HOUSE_OWNER,
-            email='valid.owner@gmail.com',
-            password='Password123!',
-            full_name='Valid Owner',
-            phone='+923003333333',
-        )
-        self.assertTrue(owner_user.must_change_password)
-
-        anon = APIClient()
+        # Valid House Owner & Field Engineer registration:
+        # 1. Saving sends a professional email (HTML + text) with email & assigned password
+        # 2. Logging in with those credentials directly signs in (no OTP / password reset screen)
         mail.outbox.clear()
-        login_res = anon.post(
-            '/auth/login/',
-            {'email': owner_user.email, 'password': 'Password123!'},
-            format='json',
-        )
-        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
-        self.assertTrue(login_res.data['data']['requires_otp'])
-        self.assertTrue(login_res.data['data']['must_change_password'])
-        self.assertEqual(len(mail.outbox), 1)
-        otp_line = [ln for ln in mail.outbox[0].body.splitlines() if 'OTP code is:' in ln][0]
-        otp_code = otp_line.split(':')[-1].strip()
-
-        verify_res = anon.post(
-            '/auth/verify-otp/',
-            {'email': owner_user.email, 'otp': otp_code},
-            format='json',
-        )
-        self.assertEqual(verify_res.status_code, status.HTTP_200_OK)
-        reset_token = verify_res.data['data']['reset_token']
-        self.assertTrue(reset_token)
-
-        reset_res = anon.post(
-            '/auth/reset-password/',
+        eng_res = self.client.post(
+            '/engineers/',
             {
-                'email': owner_user.email,
-                'reset_token': reset_token,
-                'new_password': 'NewPassword123!',
-                'confirm_password': 'NewPassword123!',
+                'name': 'Usman Tariq',
+                'cnic': '35202-4444444-1',
+                'email': 'usman.eng@gmail.com',
+                'phone': '+923004444444',
+                'password': 'EngPassword123!',
+                'confirm_password': 'EngPassword123!',
+                'degree_16': 'Electrical Engineering',
+                'division': 'Lahore',
+                'assigned_district': 'Lahore',
             },
             format='json',
         )
-        self.assertEqual(reset_res.status_code, status.HTTP_200_OK)
-        self.assertTrue(reset_res.data['data']['access_token'])
-        self.assertFalse(reset_res.data['data']['must_change_password'])
-        self.assertEqual(reset_res.data['data']['role'], UserRole.HOUSE_OWNER)
+        self.assertEqual(eng_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(mail.outbox), 1)
+        eng_mail = mail.outbox[0]
+        self.assertEqual(eng_mail.to, ['usman.eng@gmail.com'])
+        self.assertIn('usman.eng@gmail.com', eng_mail.body)
+        self.assertIn('EngPassword123!', eng_mail.body)
+        self.assertTrue(any(alt[1] == 'text/html' and 'EngPassword123!' in alt[0] for alt in eng_mail.alternatives))
 
-        # Subsequent login skips onboarding OTP
-        relogin_res = anon.post(
+        anon = APIClient()
+        mail.outbox.clear()
+        eng_login = anon.post(
             '/auth/login/',
-            {'email': owner_user.email, 'password': 'NewPassword123!'},
+            {'email': 'usman.eng@gmail.com', 'password': 'EngPassword123!'},
             format='json',
         )
-        self.assertEqual(relogin_res.status_code, status.HTTP_200_OK)
-        self.assertFalse(relogin_res.data['data']['requires_otp'])
-        self.assertFalse(relogin_res.data['data']['must_change_password'])
+        self.assertEqual(eng_login.status_code, status.HTTP_200_OK)
+        self.assertFalse(eng_login.data['data']['requires_otp'])
+        self.assertFalse(eng_login.data['data']['must_change_password'])
+        self.assertTrue(eng_login.data['data']['access_token'])
+        self.assertEqual(eng_login.data['data']['role'], UserRole.FIELD_ENGINEER)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # House registration also emails owner credentials and allows direct mobile login
+        mail.outbox.clear()
+        proj_res = self.client.post(
+            '/projects/',
+            {
+                'owner_name': 'Valid Owner',
+                'owner_cnic': '35202-3333333-1',
+                'owner_phone': '+923003333333',
+                'owner_email': 'valid.owner@gmail.com',
+                'password': 'OwnerPassword123!',
+                'confirm_password': 'OwnerPassword123!',
+                'division': 'Lahore',
+                'district': 'Lahore',
+                'address': 'House 12, Lahore',
+                'project_type': 'UNDER_CONSTRUCTION',
+                'plot_size_marla': 5,
+                'covered_area_sqft': 750,
+            },
+            format='json',
+        )
+        self.assertEqual(proj_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(mail.outbox), 1)
+        owner_mail = mail.outbox[0]
+        self.assertEqual(owner_mail.to, ['valid.owner@gmail.com'])
+        self.assertIn('valid.owner@gmail.com', owner_mail.body)
+        self.assertIn('OwnerPassword123!', owner_mail.body)
+        self.assertTrue(any(alt[1] == 'text/html' and 'OwnerPassword123!' in alt[0] for alt in owner_mail.alternatives))
+
+        mail.outbox.clear()
+        owner_login = anon.post(
+            '/auth/login/',
+            {'email': 'valid.owner@gmail.com', 'password': 'OwnerPassword123!'},
+            format='json',
+        )
+        self.assertEqual(owner_login.status_code, status.HTTP_200_OK)
+        self.assertFalse(owner_login.data['data']['requires_otp'])
+        self.assertFalse(owner_login.data['data']['must_change_password'])
+        self.assertTrue(owner_login.data['data']['access_token'])
+        self.assertEqual(owner_login.data['data']['role'], UserRole.HOUSE_OWNER)
+        self.assertEqual(len(mail.outbox), 0)

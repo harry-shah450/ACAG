@@ -7,6 +7,7 @@ from rest_framework import serializers
 from apps.accounts.account_linking import (
     create_linked_mobile_user,
     normalize_email,
+    send_mobile_credentials_email,
     sync_supabase_mobile_account,
     validate_pak_phone_value,
     validate_real_email_value,
@@ -457,6 +458,15 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
             cnic=engineer.cnic,
             division=engineer.division,
             district=engineer.assigned_district or engineer.division,
+        )
+        send_mobile_credentials_email(
+            role=UserRole.FIELD_ENGINEER,
+            email=engineer.email,
+            password=password,
+            full_name=engineer.name,
+            division=engineer.division,
+            district=engineer.assigned_district or engineer.division,
+            employee_code=f'JE-{int(engineer.sr_no):04d}' if engineer.sr_no else '',
         )
         return engineer
 

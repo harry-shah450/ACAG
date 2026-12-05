@@ -6,6 +6,7 @@ from apps.accounts.account_linking import (
     compute_cnic_hash,
     create_linked_mobile_user,
     normalize_email,
+    send_mobile_credentials_email,
     sync_supabase_mobile_account,
     validate_pak_phone_value,
     validate_real_email_value,
@@ -582,6 +583,15 @@ class CreateProjectSerializer(serializers.ModelSerializer):
             longitude=project.longitude,
             project_type=project.project_type,
             assigned_engineer_email=assigned_eng_email,
+        )
+        send_mobile_credentials_email(
+            role=UserRole.HOUSE_OWNER,
+            email=clean_email,
+            password=password,
+            full_name=project.owner_name,
+            division=project.division,
+            district=project.district,
+            case_id=project.case_id,
         )
         return project
 
