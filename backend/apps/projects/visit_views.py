@@ -1,11 +1,18 @@
 from django.db.models import Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.accounts.account_linking import sync_supabase_visit_schedule
+from apps.accounts.mobile_ingest import (
+    fetch_mobile_project_image_bytes,
+    fetch_mobile_stage_media_bytes,
+    maybe_sync_mobile_ingest,
+    sync_mobile_supabase_ingest,
+)
 from apps.common.enums import AuditAction, NotificationPriority, NotificationType, UserRole
 from apps.common.responses import error_response, success_response
 from apps.common.utils import log_audit
@@ -27,6 +34,7 @@ class GlobalVisitListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        maybe_sync_mobile_ingest()
         user = request.user
         qs = Visit.objects.select_related(
             'project', 'engineer', 'assigned_junior_engineer'
@@ -248,3 +256,53 @@ class VisitReInspectView(APIView):
             sync_next_date=sync_next,
         )
         return success_response(data=VisitSerializer(visit).data, message='Re-inspection ordered successfully.')
+
+
+class MobileIngestSyncView(APIView):
+    """Manually trigger Mobile Supabase -> Dashboard ingest (Stages, Photos, AI Results, Visits)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.user.role not in (
+            UserRole.ADMIN,
+            UserRole.BACKEND_REVIEW_ENGINEER,
+            UserRole.FIELD_ENGINEER,
+        ) and not request.user.is_superuser:
+            return error_response(code='PERMISSION_DENIED', message='Permission denied.', status_code=403)
+
+        case_id = (
+            request.data.get('case_id')
+            or request.query_params.get('case_id')
+            or None
+        )
+        stats = sync_mobile_supabase_ingest(project_case_id=case_id)
+        if stats is None:
+            return error_response(
+                code='SUPABASE_SYNC_UNAVAILABLE',
+                message='Mobile Supabase sync is not configured or temporarily unavailable.',
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return success_response(data=stats, message='Mobile data synced into dashboard.')
+
+
+class MobileMediaView(APIView):
+    """Serve mobile-submitted base64 photos stored in Supabase without storing blobs in Django DB."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request, stage_id=None, index=0, image_id=None):
+        if stage_id is not None:
+            raw_bytes, mime = fetch_mobile_stage_media_bytes(stage_id, index=index)
+        elif image_id is not None:
+            raw_bytes, mime = fetch_mobile_project_image_bytes(image_id)
+        else:
+            raw_bytes, mime = None, None
+
+        if not raw_bytes:
+            return HttpResponse(status=404)
+
+        resp = HttpResponse(raw_bytes, content_type=mime or 'image/jpeg')
+        resp['Cache-Control'] = 'public, max-age=86400'
+        return resp

@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.accounts.account_linking import sync_supabase_safety_incident_alert
+from apps.accounts.mobile_ingest import build_mobile_media_url, maybe_sync_mobile_ingest
 from apps.common.enums import (
     AuditAction,
     ComplianceStatus,
@@ -521,6 +522,7 @@ class AIHazardListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        maybe_sync_mobile_ingest()
         total_photos = Photo.objects.count()
         ai_results = AIResult.objects.select_related('photo', 'photo__project').order_by('-processed_at')
         hazards = []
@@ -644,7 +646,7 @@ class AIHazardListView(APIView):
                 'status': hazard_status,
                 'engineerAssigned': proj.assigned_engineer_name or 'Unassigned',
                 'detectedAt': res.processed_at.strftime('%Y-%m-%d %H:%M') if res.processed_at else '',
-                'photoUrl': res.photo.image_ref or '',
+                'photoUrl': build_mobile_media_url(res.photo.image_ref, request=request),
                 'boundingBox': first_box,
                 'boundingBoxes': boxes,
                 'modelVersion': res.model_version,

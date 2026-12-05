@@ -10,6 +10,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.account_linking import sync_supabase_visit_schedule
+from apps.accounts.mobile_ingest import maybe_sync_mobile_ingest
 from apps.common.enums import AuditAction, UserRole
 from apps.common.pagination import StandardResultsSetPagination
 from apps.common.permissions import (
@@ -93,13 +94,14 @@ class ProjectViewSet(viewsets.ModelViewSet):
         tags=['Projects'],
     )
     def list(self, request, *args, **kwargs):
+        maybe_sync_mobile_ingest()
         queryset = self.filter_queryset(self.get_queryset())
         page = self.paginate_queryset(queryset)
         if page is not None:
-            serializer = ProjectListSerializer(page, many=True)
+            serializer = ProjectListSerializer(page, many=True, context={'request': request})
             return self.get_paginated_response(serializer.data)
 
-        serializer = ProjectListSerializer(queryset, many=True)
+        serializer = ProjectListSerializer(queryset, many=True, context={'request': request})
         return success_response(data=serializer.data)
 
     @swagger_auto_schema(
@@ -108,8 +110,9 @@ class ProjectViewSet(viewsets.ModelViewSet):
         tags=['Projects'],
     )
     def retrieve(self, request, *args, **kwargs):
+        maybe_sync_mobile_ingest()
         instance = self.get_object()
-        serializer = ProjectDetailSerializer(instance)
+        serializer = ProjectDetailSerializer(instance, context={'request': request})
         return success_response(data=serializer.data)
 
     @swagger_auto_schema(
@@ -297,7 +300,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
         if milestone_no:
             photos_qs = photos_qs.filter(milestone_no=milestone_no)
 
-        serializer = PhotoSerializer(photos_qs, many=True)
+        serializer = PhotoSerializer(photos_qs, many=True, context={'request': request})
         return success_response(data=serializer.data)
 
     @swagger_auto_schema(

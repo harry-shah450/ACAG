@@ -499,3 +499,246 @@ class VisitSupabaseSyncTestCase(TestCase):
                 'status': 'Scheduled',
             }, format='json')
             self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+
+
+class MobileIngestTestCase(TestCase):
+    def setUp(self):
+        from apps.accounts.models import JuniorEngineer
+
+        self.admin = User.objects.create_user(
+            username='ingest_admin',
+            email='ingest_admin@example.com',
+            password='password123',
+            role=UserRole.ADMIN,
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.fe_user = User.objects.create_user(
+            username='ingest_fe',
+            email='ingest.eng@example.com',
+            first_name='Hamza',
+            last_name='Ali',
+            password='password123',
+            role=UserRole.FIELD_ENGINEER,
+        )
+        self.je = JuniorEngineer.objects.create(
+            sr_no=9970,
+            user=self.fe_user,
+            name='Hamza Ali',
+            cnic='35202-9970001-1',
+            email='ingest.eng@example.com',
+            division='Lahore',
+        )
+        self.project = Project.objects.create(
+            case_id='ING-2026-01',
+            owner_name='Rashid Khan',
+            owner_phone='+923001234999',
+            owner_email='rashid.owner@example.com',
+            owner_cnic_hash='hash_ing_owner',
+            division='Lahore',
+            district='Lahore',
+            tehsil='Model Town',
+            latitude=31.5204,
+            longitude=74.3587,
+            project_type=ProjectType.UNDER_CONSTRUCTION,
+            plot_size_marla=5.0,
+            covered_area_sqft=1200.0,
+            loan_approved=2000000.0,
+            loan_disbursed=500000.0,
+            assigned_engineer=self.fe_user,
+            assigned_junior_engineer=self.je,
+            assigned_engineer_name='Hamza Ali',
+        )
+        for i in range(1, 16):
+            ProjectMilestone.objects.create(
+                project=self.project,
+                milestone_no=i,
+                status=MilestoneStatus.PENDING,
+            )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.admin)
+
+    def test_ingest_stages_ai_results_visits_and_media_serving(self):
+        import base64
+        import json
+        import os
+        from unittest.mock import patch
+        from apps.accounts.mobile_ingest import reset_mobile_ingest_throttle
+        from apps.review.models import AIResult
+
+        reset_mobile_ingest_throttle()
+        tiny_png_b64 = base64.b64encode(
+            b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde'
+        ).decode('ascii')
+
+        ai_payload = {
+            'schema_version': 'acag_ai_v1',
+            'hazards': ['Crack', 'Missing safety helmet / PPE (Advisory)'],
+            'labels': ['Crack', 'Worker'],
+            'severity': 'Critical',
+            'proposed_grade': 'NOT_SATISFACTORY',
+            'resolution_status': 'Pending Review',
+            'confidence_score': 92.4,
+            'stage_match_confidence': 88.5,
+            'blur_score': 142.0,
+            'is_blurred': False,
+            'stage_status': 'VERIFIED',
+            'defects_count': 1,
+            'crack_count': 1,
+            'spalling_count': 0,
+            'ppe_status': 'PPE_WARNING',
+            'workers_detected': 1,
+            'compliant_workers': 0,
+            'helmets_count': 0,
+            'vests_count': 0,
+            'missing_helmet_workers': 1,
+            'ppe_detections': [
+                {'class_name': 'no-helmet', 'bbox_normalized': [0.4, 0.1, 0.2, 0.25], 'confidence': 0.87}
+            ],
+            'model_version': 'YOLOv8m-Run6 + YOLOv8n-PPE + DINOv2',
+            'photos': [
+                {
+                    'photo_index': 0,
+                    'status': 'success',
+                    'defects_count': 1,
+                    'detections': [
+                        {'class_id': 0, 'class_name': 'Crack', 'bbox_normalized': [0.2, 0.3, 0.3, 0.2], 'confidence': 0.92}
+                    ],
+                },
+                {
+                    'photo_index': 1,
+                    'status': 'success',
+                    'defects_count': 0,
+                    'detections': [],
+                },
+            ],
+        }
+        stage_desc = '\n'.join([
+            'Layout pegs verified on site',
+            '[Visit: #1]',
+            '[GPS: 31.52150, 74.35980 ±4m · 15m from plot (Within 50m)]',
+            '[Checklist: 3/3 Passed]',
+            f'[AI Payload: {json.dumps(ai_payload)}]',
+        ])
+        stage_uuid = '11111111-1111-1111-1111-111111111111'
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            if path.startswith('/rest/v1/projects?'):
+                return [{
+                    'id': 'sb-proj-ing-1',
+                    'project_code': 'ING-2026-01',
+                    'status': 'in_progress',
+                    'current_phase': 'Site Layout & Excavation',
+                    'progress_percent': 2,
+                    'project_type': 'UNDER_CONSTRUCTION',
+                    'assigned_engineer_id': 'sb-eng-hamza',
+                }]
+            if path.startswith('/rest/v1/engineer_visits?'):
+                return [{
+                    'id': 'sb-visit-1',
+                    'project_id': 'sb-proj-ing-1',
+                    'engineer_id': 'sb-eng-hamza',
+                    'visited_at': '2026-12-05T09:30:00+00:00',
+                    'next_visit_at': '2026-12-12T09:30:00+00:00',
+                    'trigger_source': 'image_upload',
+                    'notes': '[Visit #1] Site photo uploaded',
+                    'created_at': '2026-12-05T09:30:00+00:00',
+                }]
+            if path.startswith('/rest/v1/module04_construction_stages?id=eq.'):
+                return [{
+                    'id': stage_uuid,
+                    'image_base64': tiny_png_b64,
+                    'images_json': [tiny_png_b64, tiny_png_b64],
+                }]
+            if path.startswith('/rest/v1/module04_construction_stages?'):
+                return [{
+                    'id': stage_uuid,
+                    'project_id': 'sb-proj-ing-1',
+                    'stage_no': 1,
+                    'stage_name': 'Site Layout / Excavation',
+                    'description': stage_desc,
+                    'completed_at': '2026-12-05T09:31:00+00:00',
+                    'completed_by': 'sb-eng-hamza',
+                }]
+            if path.startswith('/rest/v1/project_images?'):
+                return [{
+                    'id': '22222222-2222-2222-2222-222222222222',
+                    'project_id': 'sb-proj-ing-1',
+                    'image_url': None,
+                    'caption': 'Site Layout / Excavation — Layout pegs verified on site (1/2)',
+                    'uploaded_by': 'sb-eng-hamza',
+                    'created_at': '2026-12-05T09:31:10+00:00',
+                }]
+            if path.startswith('/rest/v1/profiles?id=eq.sb-eng-hamza'):
+                return [{'id': 'sb-eng-hamza', 'email': 'ingest.eng@example.com', 'full_name': 'Hamza Ali'}]
+            return []
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.mobile_ingest._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            res_sync = self.client.post('/sync/mobile-ingest/', {}, format='json')
+            self.assertEqual(res_sync.status_code, status.HTTP_200_OK)
+            sync_data = res_sync.data['data']
+            self.assertEqual(sync_data['projects_matched'], 1)
+            self.assertEqual(sync_data['visits_created'], 1)
+            self.assertEqual(sync_data['milestones_completed'], 1)
+            self.assertEqual(sync_data['photos_created'], 2)
+            self.assertEqual(sync_data['ai_results_synced'], 2)
+
+            # Idempotency check: second sync creates zero duplicates
+            res_sync_again = self.client.post('/sync/mobile-ingest/', {}, format='json')
+            self.assertEqual(res_sync_again.status_code, status.HTTP_200_OK)
+            self.assertEqual(res_sync_again.data['data']['visits_created'], 0)
+            self.assertEqual(res_sync_again.data['data']['photos_created'], 0)
+            self.assertEqual(res_sync_again.data['data']['ai_results_synced'], 0)
+
+            self.project.refresh_from_db()
+            self.assertEqual(self.project.overall_progress_pct, 2.0)
+            self.assertEqual(self.project.current_milestone_no, 1)
+            self.assertEqual(self.project.status, 'Under Construction')
+
+            visit = Visit.objects.get(project=self.project)
+            self.assertEqual(visit.visit_no, 'VST-1')
+            self.assertEqual(visit.status, 'Completed')
+            self.assertAlmostEqual(visit.latitude, 31.52150, places=4)
+            self.assertAlmostEqual(visit.longitude, 74.35980, places=4)
+
+            photos = list(Photo.objects.filter(project=self.project, milestone_no=1).order_by('image_ref'))
+            self.assertEqual(len(photos), 2)
+            self.assertAlmostEqual(photos[0].gps_accuracy_m, 4.0, places=1)
+            self.assertEqual(photos[0].visit_id, visit.id)
+
+            ai_0 = AIResult.objects.get(photo=photos[0])
+            self.assertEqual(ai_0.proposed_grade, 'NOT_SATISFACTORY')
+            self.assertAlmostEqual(ai_0.confidence_score, 92.4, places=1)
+            self.assertAlmostEqual(ai_0.stage_match_confidence, 88.5, places=1)
+            self.assertEqual(ai_0.defects_json['hazards'], ['Crack', 'Missing safety helmet / PPE (Advisory)'])
+
+            # Review queue, Review detail, and AI hazards see ingested data with absolute media URLs
+            q_res = self.client.get('/review/queue/')
+            self.assertEqual(q_res.status_code, status.HTTP_200_OK)
+            self.assertTrue(any(item['case_id'] == 'ING-2026-01' and item['milestone_no'] == 1 for item in q_res.data['data']['results']))
+
+            det_res = self.client.get(f'/review/{self.project.id}/1/')
+            self.assertEqual(det_res.status_code, status.HTTP_200_OK)
+            self.assertEqual(len(det_res.data['data']['photos']), 2)
+            self.assertTrue(det_res.data['data']['photos'][0]['image_ref'].startswith('http://testserver/projects/mobile-media/stage/'))
+
+            haz_res = self.client.get('/compliance/ai-hazards/')
+            self.assertEqual(haz_res.status_code, status.HTTP_200_OK)
+            self.assertTrue(any(
+                h['houseId'] == 'ING-2026-01' and h['photoUrl'].startswith('http://testserver/projects/mobile-media/stage/')
+                for h in haz_res.data['data']['results']
+            ))
+
+            # Media endpoint decodes base64 PNG cleanly without auth
+            anon = APIClient()
+            media_res = anon.get(f'/projects/mobile-media/stage/{stage_uuid}/0/')
+            self.assertEqual(media_res.status_code, status.HTTP_200_OK)
+            self.assertEqual(media_res['Content-Type'], 'image/png')
+            self.assertTrue(media_res.content.startswith(b'\x89PNG'))

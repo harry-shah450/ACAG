@@ -86,8 +86,9 @@ class ReviewService:
         return queue
 
     @classmethod
-    def get_review_detail(cls, project_id, milestone_no):
+    def get_review_detail(cls, project_id, milestone_no, request=None):
         """Retrieve project, milestone, and photos with AI results for review inspection."""
+        from apps.accounts.mobile_ingest import build_mobile_media_url
         project = Project.objects.get(pk=project_id)
         pm = ProjectMilestone.objects.filter(project=project, milestone_no=milestone_no).first()
         defn = MilestoneDefinition.objects.filter(milestone_no=milestone_no).first()
@@ -123,7 +124,7 @@ class ReviewService:
 
             photos_data.append({
                 'id': photo.id,
-                'image_ref': photo.image_ref,
+                'image_ref': build_mobile_media_url(photo.image_ref, request=request),
                 'latitude': photo.latitude,
                 'longitude': photo.longitude,
                 'gps_accuracy_m': photo.gps_accuracy_m,

@@ -152,6 +152,16 @@ class PhotoSerializer(serializers.ModelSerializer):
             return obj.uploaded_by.get_full_name() or obj.uploaded_by.username
         return None
 
+    def to_representation(self, instance):
+        from apps.accounts.mobile_ingest import build_mobile_media_url
+
+        data = super().to_representation(instance)
+        data['image_ref'] = build_mobile_media_url(
+            data.get('image_ref'),
+            request=self.context.get('request'),
+        )
+        return data
+
 
 class ProjectListSerializer(serializers.ModelSerializer):
     assigned_engineer_name = serializers.SerializerMethodField()

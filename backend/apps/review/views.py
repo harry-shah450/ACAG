@@ -7,6 +7,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
+from apps.accounts.mobile_ingest import maybe_sync_mobile_ingest
 from apps.common.enums import UserRole
 from apps.common.responses import error_response, success_response
 from apps.projects.models import Photo, Project
@@ -48,6 +49,7 @@ class ReviewQueueView(APIView):
         tags=['Review Queue'],
     )
     def get(self, request):
+        maybe_sync_mobile_ingest()
         filters = {
             'division': request.query_params.get('division'),
             'district': request.query_params.get('district'),
@@ -82,8 +84,9 @@ class ReviewDetailView(APIView):
         tags=['Review Queue'],
     )
     def get(self, request, projectId, milestoneNo):
+        maybe_sync_mobile_ingest()
         get_object_or_404(Project, pk=projectId)
-        detail = ReviewService.get_review_detail(projectId, milestoneNo)
+        detail = ReviewService.get_review_detail(projectId, milestoneNo, request=request)
         return success_response(data=detail)
 
     @swagger_auto_schema(
