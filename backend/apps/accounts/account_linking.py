@@ -579,7 +579,7 @@ def _find_project_by_code(supabase_url, service_key, project_code):
         supabase_url,
         service_key,
         'GET',
-        f'/rest/v1/projects?project_code=eq.{_eq_filter(code)}&select=id,project_code&limit=1',
+        f'/rest/v1/projects?project_code=eq.{_eq_filter(code)}&select=id,project_code,assigned_engineer_id,owner_user_id&limit=1',
     )
     return _first_row(rows)
 
@@ -892,3 +892,156 @@ def sync_supabase_mobile_project(project, *, password=None, clear_assigned_engin
         title=f"{getattr(project, 'case_id', '')} — {getattr(project, 'owner_name', '')}".strip(' —'),
         clear_assigned_engineer=no_engineer,
     )
+
+
+def _resolve_mobile_engineer_email(project, engineer_name=''):
+    """Resolve the target field engineer's email from incident/project assignment."""
+    from apps.accounts.models import JuniorEngineer
+
+    clean_name = (engineer_name or '').strip()
+    if clean_name and clean_name.lower() != 'unassigned':
+        assigned_junior = getattr(project, 'assigned_junior_engineer', None)
+        if assigned_junior and (getattr(assigned_junior, 'name', '') or '').strip().lower() == clean_name.lower():
+            if getattr(assigned_junior, 'email', None):
+                return normalize_email(assigned_junior.email)
+
+        assigned_user = getattr(project, 'assigned_engineer', None)
+        if assigned_user:
+            user_label = (assigned_user.get_full_name() or assigned_user.username or '').strip()
+            if user_label.lower() == clean_name.lower() and getattr(assigned_user, 'email', None):
+                return normalize_email(assigned_user.email)
+
+        je = JuniorEngineer.objects.filter(name__iexact=clean_name).select_related('user').first()
+        if je:
+            je_email = getattr(je, 'email', '') or (getattr(je.user, 'email', '') if je.user else '')
+            if je_email:
+                return normalize_email(je_email)
+
+        for candidate in User.objects.filter(role=UserRole.FIELD_ENGINEER, is_active=True).only(
+            'first_name', 'last_name', 'username', 'email'
+        ):
+            full_label = (candidate.get_full_name() or candidate.username or '').strip()
+            if full_label.lower() == clean_name.lower() and candidate.email:
+                return normalize_email(candidate.email)
+
+    assigned_user = getattr(project, 'assigned_engineer', None)
+    if assigned_user and getattr(assigned_user, 'email', None):
+        return normalize_email(assigned_user.email)
+
+    assigned_junior = getattr(project, 'assigned_junior_engineer', None)
+    if assigned_junior and getattr(assigned_junior, 'email', None):
+        return normalize_email(assigned_junior.email)
+
+    return ''
+
+
+def push_supabase_mobile_notification(
+    *,
+    user_id,
+    title,
+    body='',
+    notif_type='info',
+    category=None,
+    project_uuid=None,
+):
+    """Insert a notification row into the mobile app Supabase `notifications` table."""
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key or not user_id:
+        return None
+
+    clean_type = (notif_type or 'info').strip().lower()
+    if clean_type not in ('info', 'warning', 'success'):
+        clean_type = 'info'
+
+    payload = {
+        'user_id': str(user_id),
+        'title': (title or 'Notification').strip(),
+        'body': (body or '').strip() or None,
+        'type': clean_type,
+        'category': (category or clean_type).strip(),
+        'is_read': False,
+    }
+    if project_uuid:
+        payload['project_id'] = str(project_uuid)
+
+    payload = {k: v for k, v in payload.items() if v is not None}
+
+    try:
+        created = _supabase_request(
+            supabase_url,
+            service_key,
+            'POST',
+            '/rest/v1/notifications',
+            payload,
+            prefer='return=representation',
+        )
+        return _first_row(created)
+    except Exception as exc:
+        logger.warning('Supabase mobile notification push failed cleanly: %s', exc)
+        return None
+
+
+def sync_supabase_safety_incident_alert(incident, *, event='created'):
+    """
+    Push a safety incident / warning alert to the assigned field engineer's
+    mobile Supabase `notifications` feed. Safe when Supabase is unconfigured.
+    """
+    if incident is None or getattr(incident, 'project', None) is None:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    project = incident.project
+    try:
+        project_row = _find_project_by_code(supabase_url, service_key, getattr(project, 'case_id', ''))
+        project_uuid = (project_row or {}).get('id')
+
+        engineer_user_id = None
+        eng_email = _resolve_mobile_engineer_email(
+            project,
+            getattr(incident, 'assigned_engineer_name', '') or '',
+        )
+        if eng_email:
+            profile = _find_profile_by_email(supabase_url, service_key, eng_email)
+            engineer_user_id = (profile or {}).get('id')
+
+        if not engineer_user_id and project_row:
+            engineer_user_id = project_row.get('assigned_engineer_id')
+
+        if not engineer_user_id:
+            logger.warning(
+                'Supabase safety incident alert skipped for %s (%s): target engineer profile not resolved',
+                getattr(incident, 'incident_code', ''),
+                getattr(project, 'case_id', ''),
+            )
+            return None
+
+        severity = (getattr(incident, 'severity', '') or 'High').strip()
+        code = (getattr(incident, 'incident_code', '') or '').strip()
+        issue_type = (getattr(incident, 'issue_type', '') or 'Safety Issue').strip()
+        desc = (getattr(incident, 'description', '') or '').strip()
+        case_id = getattr(project, 'case_id', '') or 'Project'
+
+        if event == 'assigned':
+            title = f'Safety Incident Assigned ({severity}): {case_id}'
+            fallback_desc = 'Assigned to you for site rectification.'
+        else:
+            title = f'Safety Alert ({severity}): {case_id}'
+            fallback_desc = 'Requires site rectification.'
+
+        code_prefix = f'[{code}] ' if code else ''
+        body = f'{code_prefix}{issue_type} — {desc or fallback_desc}'
+
+        return push_supabase_mobile_notification(
+            user_id=engineer_user_id,
+            title=title,
+            body=body,
+            notif_type='warning',
+            category='safety_incident',
+            project_uuid=project_uuid,
+        )
+    except Exception as exc:
+        logger.warning('Supabase safety incident alert sync skipped/failed cleanly: %s', exc)
+        return None

@@ -281,3 +281,149 @@ class ComplianceAPITestCase(TestCase):
         box_labels = [b['label'] for b in bad_item['boundingBoxes']]
         self.assertIn('Crack', box_labels)
         self.assertIn('Missing safety helmet / PPE (Advisory)', box_labels)
+
+
+class SafetyIncidentSupabaseAlertTestCase(TestCase):
+    def setUp(self):
+        from apps.accounts.models import JuniorEngineer
+
+        self.admin = User.objects.create_user(
+            username='inc_admin',
+            email='inc_admin@example.com',
+            password='password123',
+            role=UserRole.ADMIN,
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.fe_user = User.objects.create_user(
+            username='inc_fe',
+            email='ali.eng@example.com',
+            first_name='Ali',
+            last_name='Raza',
+            password='password123',
+            role=UserRole.FIELD_ENGINEER,
+        )
+        self.other_je = JuniorEngineer.objects.create(
+            sr_no=9901,
+            name='Sara Khan',
+            cnic='35202-9901001-1',
+            email='sara.eng@example.com',
+            division='Lahore',
+        )
+        self.project = Project.objects.create(
+            case_id='HSE-2026-01',
+            owner_name='Tariq Mahmood',
+            owner_phone='+923001112233',
+            owner_cnic_hash='hash_hse_owner',
+            division='Lahore',
+            district='Lahore',
+            tehsil='Model Town',
+            latitude=31.5,
+            longitude=74.3,
+            project_type=ProjectType.UNDER_CONSTRUCTION,
+            plot_size_marla=5.0,
+            covered_area_sqft=1500.0,
+            loan_approved=3000000.0,
+            loan_disbursed=1000000.0,
+            assigned_engineer=self.fe_user,
+            assigned_engineer_name='Ali Raza',
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.admin)
+
+    def test_create_and_assign_incident_pushes_supabase_notifications(self):
+        import os
+        from unittest.mock import patch
+
+        calls = []
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            calls.append((method, path, payload))
+            if method == 'GET' and path.startswith('/rest/v1/projects?'):
+                return [{
+                    'id': 'sb-proj-uuid-1',
+                    'project_code': 'HSE-2026-01',
+                    'assigned_engineer_id': 'sb-eng-ali',
+                    'owner_user_id': 'sb-owner-1',
+                }]
+            if method == 'GET' and 'ali.eng%40example.com' in path:
+                return [{'id': 'sb-eng-ali', 'email': 'ali.eng@example.com', 'role': 'engineer'}]
+            if method == 'GET' and 'sara.eng%40example.com' in path:
+                return [{'id': 'sb-eng-sara', 'email': 'sara.eng@example.com', 'role': 'engineer'}]
+            if method == 'POST' and path == '/rest/v1/notifications':
+                return [{'id': 'notif-1', **(payload or {})}]
+            return None
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            res_create = self.client.post(
+                '/compliance/incidents/',
+                {
+                    'project_id': self.project.id,
+                    'issue_type': 'Missing safety helmet / PPE (Advisory)',
+                    'severity': 'High',
+                    'assigned_engineer': 'Ali Raza',
+                    'description': 'Workers observed without helmets on slab.',
+                },
+                format='json',
+            )
+            self.assertEqual(res_create.status_code, status.HTTP_201_CREATED)
+
+            post_calls = [c for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual(len(post_calls), 1)
+            notif = post_calls[0][2]
+            self.assertEqual(notif['user_id'], 'sb-eng-ali')
+            self.assertEqual(notif['project_id'], 'sb-proj-uuid-1')
+            self.assertEqual(notif['type'], 'warning')
+            self.assertEqual(notif['category'], 'safety_incident')
+            self.assertFalse(notif['is_read'])
+            self.assertIn('HSE-2026-01', notif['title'])
+            self.assertIn('Workers observed without helmets on slab.', notif['body'])
+
+            inc_pk = res_create.data['data']['pk']
+            calls.clear()
+            res_assign = self.client.post(
+                f'/compliance/incidents/{inc_pk}/assign/',
+                {'assigned_engineer': 'Sara Khan'},
+                format='json',
+            )
+            self.assertEqual(res_assign.status_code, status.HTTP_200_OK)
+
+            assign_posts = [c for c in calls if c[0] == 'POST' and c[1] == '/rest/v1/notifications']
+            self.assertEqual(len(assign_posts), 1)
+            assign_notif = assign_posts[0][2]
+            self.assertEqual(assign_notif['user_id'], 'sb-eng-sara')
+            self.assertEqual(assign_notif['project_id'], 'sb-proj-uuid-1')
+            self.assertEqual(assign_notif['type'], 'warning')
+            self.assertEqual(assign_notif['category'], 'safety_incident')
+            self.assertIn('Assigned', assign_notif['title'])
+
+    def test_incident_create_succeeds_even_when_supabase_fails(self):
+        import os
+        from unittest.mock import patch
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=RuntimeError('Supabase timeout'),
+        ):
+            res = self.client.post(
+                '/compliance/incidents/',
+                {
+                    'project_id': self.project.id,
+                    'issue_type': 'Structural Crack',
+                    'severity': 'Critical',
+                    'description': 'Wall crack detected.',
+                },
+                format='json',
+            )
+            self.assertEqual(res.status_code, status.HTTP_201_CREATED)

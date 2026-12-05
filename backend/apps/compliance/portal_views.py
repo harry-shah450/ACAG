@@ -10,6 +10,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
+from apps.accounts.account_linking import sync_supabase_safety_incident_alert
 from apps.common.enums import (
     AuditAction,
     ComplianceStatus,
@@ -154,6 +155,7 @@ class SafetyIncidentListCreateView(APIView):
             project=project,
             priority=NotificationPriority.HIGH if severity in ('Critical', 'High') else NotificationPriority.MEDIUM,
         )
+        sync_supabase_safety_incident_alert(inc, event='created')
 
         if severity == 'Critical' and SystemSettings.get_solo().email_on_critical_safety_hazard:
             User = get_user_model()
@@ -227,7 +229,10 @@ class SafetyIncidentAssignView(APIView):
     def post(self, request, id):
         if not _can_edit_compliance(request.user):
             return error_response(code='PERMISSION_DENIED', message='Permission denied.', status_code=403)
-        inc = SafetyIncident.objects.filter(pk=id).first() if str(id).isdigit() else SafetyIncident.objects.filter(incident_code__iexact=str(id)).first()
+        qs = SafetyIncident.objects.select_related(
+            'project', 'project__assigned_engineer', 'project__assigned_junior_engineer'
+        )
+        inc = qs.filter(pk=id).first() if str(id).isdigit() else qs.filter(incident_code__iexact=str(id)).first()
         if inc is None:
             return error_response(code='NOT_FOUND', message='Safety incident not found.', status_code=404)
 
@@ -243,6 +248,7 @@ class SafetyIncidentAssignView(APIView):
             after={'incident_code': inc.incident_code, 'assigned_engineer': eng_name},
             request=request,
         )
+        sync_supabase_safety_incident_alert(inc, event='assigned')
         return success_response(data=_format_incident(inc), message='Engineer assigned to incident.')
 
 
