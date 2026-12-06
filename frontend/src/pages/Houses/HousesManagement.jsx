@@ -44,6 +44,9 @@ import {
   FileSpreadsheet,
   Upload,
   FileDown,
+  FileText,
+  ExternalLink,
+  Layers,
 } from 'lucide-react';
 
 export const HousesManagement = () => {
@@ -77,6 +80,51 @@ export const HousesManagement = () => {
   }, [activeTab, searchQuery, districtFilter]);
 
   const [selectedHouse, setSelectedHouse] = useState(null);
+  const [mobileDetails, setMobileDetails] = useState(null);
+  const [loadingMobileDetails, setLoadingMobileDetails] = useState(false);
+  const [reviewingDocId, setReviewingDocId] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const dbId = selectedHouse?.dbId;
+    if (!dbId) {
+      setMobileDetails(null);
+      return undefined;
+    }
+    setLoadingMobileDetails(true);
+    projectsApi
+      .getMobileDetails(dbId)
+      .then((res) => {
+        if (active) setMobileDetails(res?.data || null);
+      })
+      .catch(() => {
+        if (active) setMobileDetails(null);
+      })
+      .finally(() => {
+        if (active) setLoadingMobileDetails(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedHouse?.dbId]);
+
+  const handleReviewMobileDoc = async (docId, decision) => {
+    if (!selectedHouse?.dbId || !docId) return;
+    setReviewingDocId(docId);
+    try {
+      await projectsApi.reviewMobileDocument(selectedHouse.dbId, docId, { decision });
+      const res = await projectsApi.getMobileDetails(selectedHouse.dbId);
+      setMobileDetails(res?.data || null);
+      if (decision === 'approved') {
+        await fetchBackendData();
+      }
+      showToast(`Document ${decision}.`);
+    } catch (err) {
+      showToast(err?.response?.data?.message || `Failed to ${decision} document.`, 'error');
+    } finally {
+      setReviewingDocId(null);
+    }
+  };
   const [assignEngineerModalHouse, setAssignEngineerModalHouse] = useState(null);
   const [selectedEngineerId, setSelectedEngineerId] = useState('');
 
@@ -1076,6 +1124,232 @@ export const HousesManagement = () => {
                   </button>
                 </div>
               </div>
+            </div>
+
+            {/* MODULE 01-03 PLANNING & BOQ SUMMARY + MOBILE DOCUMENTS + OWNER FEEDBACK */}
+            <div className="space-y-3">
+              {loadingMobileDetails ? (
+                <div className="p-3 rounded-xl bg-[#F0F3FF] border border-[#BFC9BE] text-xs text-[#3F4941]">
+                  Loading mobile Module 01–03 planning, BoQ &amp; documents...
+                </div>
+              ) : mobileDetails ? (
+                <>
+                  {/* Module 01-03 Planning, Structural & BoQ */}
+                  {(mobileDetails.module01?.plot ||
+                    mobileDetails.module01?.rooms ||
+                    mobileDetails.module01?.selected_floor_plan ||
+                    mobileDetails.module01?.selected_elevation ||
+                    mobileDetails.module02?.soil ||
+                    mobileDetails.module02?.foundation ||
+                    mobileDetails.module02?.structural_frame ||
+                    mobileDetails.module03) && (
+                    <div className="p-4 rounded-2xl bg-[#F0F3FF] border border-[#BFC9BE] space-y-3 text-xs">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-black text-[#00512C] flex items-center gap-1.5 uppercase tracking-wide text-[11px]">
+                          <Layers className="h-3.5 w-3.5" />
+                          Mobile App Planning, Structural &amp; BoQ (Modules 01–03)
+                        </h4>
+                        <span className="text-[11px] font-bold text-[#3F4941]">
+                          {mobileDetails.module02?.stories || selectedHouse.floors || 1}-Storey &bull;{' '}
+                          {mobileDetails.module01?.plot?.total_area || selectedHouse.coveredArea || 800} sq.ft
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        <div className="p-3 rounded-xl bg-white border border-[#E8EEFF] space-y-1">
+                          <div className="font-bold text-[#111C2D] mb-1">Module 01–02 Specs</div>
+                          {mobileDetails.module01?.plot && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[#6F7A70]">Plot Size:</span>
+                              <span className="font-semibold">
+                                {mobileDetails.module01.plot.length} &times; {mobileDetails.module01.plot.width}{' '}
+                                {mobileDetails.module01.plot.unit} ({mobileDetails.module01.plot.geographic_zone})
+                              </span>
+                            </div>
+                          )}
+                          {mobileDetails.module01?.rooms && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[#6F7A70]">Rooms:</span>
+                              <span className="font-semibold">
+                                {mobileDetails.module01.rooms.bedrooms || 0} Bed &bull;{' '}
+                                {mobileDetails.module01.rooms.bathrooms || 0} Bath &bull;{' '}
+                                {mobileDetails.module01.rooms.kitchens || 0} Kitchen
+                              </span>
+                            </div>
+                          )}
+                          {mobileDetails.module01?.selected_floor_plan && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[#6F7A70]">Floor Plan:</span>
+                              <span className="font-semibold">{mobileDetails.module01.selected_floor_plan.title}</span>
+                            </div>
+                          )}
+                          {mobileDetails.module01?.selected_elevation && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[#6F7A70]">Elevation Style:</span>
+                              <span className="font-semibold">{mobileDetails.module01.selected_elevation.title}</span>
+                            </div>
+                          )}
+                          {mobileDetails.module02?.soil && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[#6F7A70]">Soil Type:</span>
+                              <span className="font-semibold">
+                                {mobileDetails.module02.soil.soil_type || 'Tested'}
+                                {mobileDetails.module02.soil.bearing_capacity_kn_m2
+                                  ? ` (${mobileDetails.module02.soil.bearing_capacity_kn_m2} kN/m²)`
+                                  : ''}
+                              </span>
+                            </div>
+                          )}
+                          {mobileDetails.module02?.structural_frame && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[#6F7A70]">Structural Frame:</span>
+                              <span className="font-semibold">{mobileDetails.module02.structural_frame}</span>
+                            </div>
+                          )}
+                          {mobileDetails.module02?.foundation?.confirmed && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[#6F7A70]">Foundation Drawing:</span>
+                              <span className="font-bold text-[#0F6B3E]">Confirmed</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {mobileDetails.module03 && (
+                          <div className="p-3 rounded-xl bg-white border border-[#E8EEFF] space-y-1">
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="font-bold text-[#111C2D]">Module 03 — BoQ Estimate</span>
+                              <span className="font-extrabold text-[#00512C]">
+                                PKR {Number(mobileDetails.module03.estimated_total_pkr || 0).toLocaleString()}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-[#6F7A70]">Bricks:</span>
+                              <span className="font-semibold">
+                                {Number(mobileDetails.module03.bricks_qty || 0).toLocaleString()} Nos.
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-[#6F7A70]">Cement:</span>
+                              <span className="font-semibold">
+                                {Number(mobileDetails.module03.cement_bags || 0).toLocaleString()} Bags
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-[#6F7A70]">Steel (Sarya):</span>
+                              <span className="font-semibold">{mobileDetails.module03.steel_tons || 0} Tons</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-[#6F7A70]">Sand (Ravi):</span>
+                              <span className="font-semibold">
+                                {Number(mobileDetails.module03.sand_units || 0).toLocaleString()} Cft
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mobile Uploaded Documents */}
+                  {Array.isArray(mobileDetails.documents) && mobileDetails.documents.length > 0 && (
+                    <div className="p-4 rounded-2xl bg-[#F0F3FF] border border-[#BFC9BE] space-y-2 text-xs">
+                      <h4 className="font-black text-[#00512C] flex items-center gap-1.5 uppercase tracking-wide text-[11px]">
+                        <FileText className="h-3.5 w-3.5" />
+                        Mobile Submitted Documents ({mobileDetails.documents.length})
+                      </h4>
+                      <div className="space-y-1.5">
+                        {mobileDetails.documents.map((doc) => (
+                          <div
+                            key={doc.id}
+                            className="p-2.5 rounded-xl bg-white border border-[#E8EEFF] flex flex-wrap items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-[#111C2D] truncate">{doc.title}</span>
+                                <span
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                    doc.status === 'approved'
+                                      ? 'bg-[#A1F5BB] text-[#0F6B3E]'
+                                      : doc.status === 'rejected'
+                                      ? 'bg-[#FFDAD6] text-[#BA1A1A]'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}
+                                >
+                                  {doc.status}
+                                </span>
+                              </div>
+                              {doc.notes && <p className="text-[11px] text-[#3F4941] truncate mt-0.5">{doc.notes}</p>}
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {Array.isArray(doc.file_urls) &&
+                                doc.file_urls.map((url, fIdx) => (
+                                  <a
+                                    key={fIdx}
+                                    href={url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 rounded border border-[#BFC9BE] text-[#111C2D] hover:bg-[#F0F3FF] text-[10px] font-semibold inline-flex items-center gap-1"
+                                  >
+                                    <ExternalLink className="h-3 w-3" />
+                                    File {doc.file_urls.length > 1 ? fIdx + 1 : ''}
+                                  </a>
+                                ))}
+                              {doc.status !== 'approved' && (
+                                <button
+                                  type="button"
+                                  disabled={reviewingDocId === doc.id}
+                                  onClick={() => handleReviewMobileDoc(doc.id, 'approved')}
+                                  className="px-2 py-1 rounded bg-[#00512C] hover:bg-[#0F6B3E] text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Approve
+                                </button>
+                              )}
+                              {doc.status !== 'rejected' && (
+                                <button
+                                  type="button"
+                                  disabled={reviewingDocId === doc.id}
+                                  onClick={() => handleReviewMobileDoc(doc.id, 'rejected')}
+                                  className="px-2 py-1 rounded bg-[#BA1A1A] hover:bg-red-800 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Homeowner Written Feedback */}
+                  {mobileDetails.owner_feedback && (
+                    <div className="p-3.5 rounded-2xl bg-[#F0F3FF] border border-[#95E9B0] text-xs space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-black text-[#00512C] uppercase tracking-wide text-[11px]">
+                          Homeowner Feedback (Mobile App)
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {mobileDetails.owner_feedback.category && (
+                            <span className="px-2 py-0.5 rounded bg-white text-[#3F4941] font-semibold text-[10px]">
+                              {mobileDetails.owner_feedback.category}
+                            </span>
+                          )}
+                          {mobileDetails.owner_feedback.rating && (
+                            <span className="font-extrabold text-[#00512C]">
+                              ★ {mobileDetails.owner_feedback.rating} / 5
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {mobileDetails.owner_feedback.comments && (
+                        <p className="text-[#111C2D] leading-relaxed">
+                          &ldquo;{mobileDetails.owner_feedback.comments}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">

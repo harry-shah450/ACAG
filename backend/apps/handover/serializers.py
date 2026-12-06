@@ -7,6 +7,23 @@ from apps.handover.models import Handover
 class HandoverSerializer(serializers.ModelSerializer):
     beneficiary_signed_by_name = serializers.CharField(source='beneficiary_signed_by.get_full_name', read_only=True, default='')
     engineer_signed_by_name = serializers.CharField(source='engineer_signed_by.get_full_name', read_only=True, default='')
+    feedback_category = serializers.SerializerMethodField()
+    feedback_comments = serializers.SerializerMethodField()
+    feedback_created_at = serializers.SerializerMethodField()
+
+    def _fb(self, obj):
+        occ = obj.occupant_details if isinstance(obj.occupant_details, dict) else {}
+        fb = occ.get('owner_feedback')
+        return fb if isinstance(fb, dict) else {}
+
+    def get_feedback_category(self, obj):
+        return str(self._fb(obj).get('category') or '')
+
+    def get_feedback_comments(self, obj):
+        return str(self._fb(obj).get('comments') or '')
+
+    def get_feedback_created_at(self, obj):
+        return str(self._fb(obj).get('created_at') or '')
 
     class Meta:
         model = Handover
@@ -22,6 +39,9 @@ class HandoverSerializer(serializers.ModelSerializer):
             'drainage_connected',
             'water_supply_connected',
             'satisfaction_rating',
+            'feedback_category',
+            'feedback_comments',
+            'feedback_created_at',
             'front_elevation_ai',
             'beneficiary_signed_at',
             'beneficiary_signed_by',
@@ -73,6 +93,9 @@ class HandoverRecordSerializer(serializers.Serializer):
     beneficiary_signed = serializers.BooleanField()
     engineer_signed = serializers.BooleanField()
     satisfaction_rating = serializers.IntegerField(allow_null=True)
+    feedback_category = serializers.CharField(allow_blank=True, required=False, default='')
+    feedback_comments = serializers.CharField(allow_blank=True, required=False, default='')
+    feedback_created_at = serializers.CharField(allow_blank=True, required=False, default='')
     front_elevation_ai = serializers.DictField()
 
 

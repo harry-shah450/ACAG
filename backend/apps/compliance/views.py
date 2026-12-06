@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
+from apps.accounts.account_linking import sync_supabase_compliance_status
 from apps.common.enums import AuditAction, ComplianceStatus
 from apps.common.permissions import CanEditProject, CanViewProject, IsAdmin, IsFieldEngineer
 from apps.common.responses import error_response, success_response
@@ -285,20 +286,26 @@ class UpdateComplianceStatusView(APIView):
 
         valid_statuses = [ComplianceStatus.PENDING, ComplianceStatus.COMPLETED, 'PENDING', 'COMPLETED']
 
+        updated_keys = []
         if plans_status:
             if plans_status not in valid_statuses:
                 return error_response('INVALID_STATUS', 'Invalid plans_status value.')
             project.plans_status = plans_status
+            updated_keys.append('plans_status')
         if environment_status:
             if environment_status not in valid_statuses:
                 return error_response('INVALID_STATUS', 'Invalid environment_status value.')
             project.environment_status = environment_status
+            updated_keys.append('environment_status')
         if quality_status:
             if quality_status not in valid_statuses:
                 return error_response('INVALID_STATUS', 'Invalid quality_status value.')
             project.quality_status = quality_status
+            updated_keys.append('quality_status')
 
         project.save()
+        if updated_keys:
+            sync_supabase_compliance_status(project, updated_keys)
 
         log_audit(
             user=request.user,

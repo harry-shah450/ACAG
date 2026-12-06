@@ -23,7 +23,8 @@ import {
   HardHat,
   Star,
   ShieldCheck,
-  Home
+  Home,
+  FileText,
 } from 'lucide-react';
 
 export const HandoverDashboard = () => {
@@ -576,34 +577,64 @@ export const HandoverDashboard = () => {
                 </div>
 
                 {/* Satisfaction Rating (1-5) */}
-                <div className="p-3.5 rounded-lg bg-[#F0F3FF] border border-[#95E9B0] flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="text-[11px] font-bold text-[#00512C] block">
-                      {isRTL ? 'مالک مکان کا اطمینان (1 تا 5 ستارے)' : 'Beneficiary Satisfaction Rating (1–5)'}
-                    </span>
-                    <span className="text-[10px] text-[#3F4941]">
-                      {ratingVal ? `Selected Rating: ${ratingVal} / 5` : 'Click stars to set or verify rating'}
-                    </span>
+                <div className="p-3.5 rounded-lg bg-[#F0F3FF] border border-[#95E9B0] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[11px] font-bold text-[#00512C] block">
+                        {isRTL ? 'مالک مکان کا اطمینان (1 تا 5 ستارے)' : 'Beneficiary Satisfaction Rating (1–5)'}
+                      </span>
+                      <span className="text-[10px] text-[#3F4941]">
+                        {ratingVal ? `Selected Rating: ${ratingVal} / 5` : 'Click stars to set or verify rating'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((starVal) => (
+                        <button
+                          key={starVal}
+                          type="button"
+                          onClick={() => setChecklist({ ...checklist, satisfaction_rating: starVal })}
+                          className="p-1 rounded hover:bg-white transition cursor-pointer"
+                          title={`${starVal} / 5`}
+                        >
+                          <Star
+                            className={`h-5 w-5 ${
+                              starVal <= ratingVal
+                                ? 'fill-[#F59E0B] text-[#F59E0B]'
+                                : 'text-[#BFC9BE] hover:text-[#F59E0B]'
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((starVal) => (
-                      <button
-                        key={starVal}
-                        type="button"
-                        onClick={() => setChecklist({ ...checklist, satisfaction_rating: starVal })}
-                        className="p-1 rounded hover:bg-white transition cursor-pointer"
-                        title={`${starVal} / 5`}
-                      >
-                        <Star
-                          className={`h-5 w-5 ${
-                            starVal <= ratingVal
-                              ? 'fill-[#F59E0B] text-[#F59E0B]'
-                              : 'text-[#BFC9BE] hover:text-[#F59E0B]'
-                          }`}
-                        />
-                      </button>
-                    ))}
-                  </div>
+                  {(selectedHandover?.feedback_comments ||
+                    selectedHandover?.feedback_category ||
+                    selectedHandover?.occupant_details?.owner_feedback?.comments) && (
+                    <div className="p-2.5 rounded-md bg-white border border-[#E8EEFF] text-[11px] space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#00512C] flex items-center gap-1">
+                          <FileText className="h-3.5 w-3.5" />
+                          Mobile Owner Feedback
+                        </span>
+                        {(selectedHandover?.feedback_category ||
+                          selectedHandover?.occupant_details?.owner_feedback?.category) && (
+                          <span className="px-2 py-0.5 rounded bg-[#F0F3FF] text-[#3F4941] font-semibold text-[10px]">
+                            {selectedHandover?.feedback_category ||
+                              selectedHandover?.occupant_details?.owner_feedback?.category}
+                          </span>
+                        )}
+                      </div>
+                      {(selectedHandover?.feedback_comments ||
+                        selectedHandover?.occupant_details?.owner_feedback?.comments) && (
+                        <p className="text-[#111C2D] leading-relaxed">
+                          &ldquo;
+                          {selectedHandover?.feedback_comments ||
+                            selectedHandover?.occupant_details?.owner_feedback?.comments}
+                          &rdquo;
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             );

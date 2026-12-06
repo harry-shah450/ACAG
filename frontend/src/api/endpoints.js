@@ -46,6 +46,8 @@ export const projectsApi = {
   getPhotos: (id, milestoneNo) => api.get(`/projects/${id}/photos/`, { params: { milestone_no: milestoneNo } }),
   uploadPhotos: (id, data) => api.post(`/projects/${id}/photos/`, data),
   rateEngineer: (id, data) => api.post(`/projects/${id}/rate-engineer/`, data),
+  getMobileDetails: (id) => api.get(`/projects/${id}/mobile-details/`),
+  reviewMobileDocument: (id, docId, data) => api.post(`/projects/${id}/mobile-documents/${docId}/review/`, data),
   getCertificateUrl: (id) => `/projects/${id}/certificate/`,
   bulkImport: (data, isFormData = false) =>
     isFormData

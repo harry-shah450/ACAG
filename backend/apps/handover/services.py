@@ -397,6 +397,7 @@ class HandoverService:
                 stage = 'Finishing'
 
             occ = h.occupant_details if h and isinstance(h.occupant_details, dict) else {}
+            fb_meta = occ.get('owner_feedback') if isinstance(occ.get('owner_feedback'), dict) else {}
             sat_rating = h.satisfaction_rating if h and h.satisfaction_rating is not None else occ.get('satisfaction_rating')
             elev_ai = (h.front_elevation_ai if h and isinstance(h.front_elevation_ai, dict) and h.front_elevation_ai else None) or occ.get('front_elevation_ai') or occ.get('front_elevation') or {}
 
@@ -418,6 +419,9 @@ class HandoverService:
                 'beneficiary_signed': bool(h and h.beneficiary_signed_at),
                 'engineer_signed': bool(h and h.engineer_signed_at),
                 'satisfaction_rating': sat_rating,
+                'feedback_category': str(fb_meta.get('category') or ''),
+                'feedback_comments': str(fb_meta.get('comments') or ''),
+                'feedback_created_at': str(fb_meta.get('created_at') or ''),
                 'front_elevation_ai': elev_ai,
             })
 

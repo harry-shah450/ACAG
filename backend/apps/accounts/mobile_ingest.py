@@ -17,9 +17,11 @@ from django.utils.dateparse import parse_datetime
 from apps.accounts.account_linking import (
     _eq_filter,
     _first_row,
+    _resolve_supabase_project_and_parties,
     _supabase_request,
     get_mobile_supabase_credentials,
     normalize_email,
+    push_supabase_mobile_notification,
 )
 from apps.common.enums import (
     ComplianceStatus,
@@ -100,7 +102,7 @@ def decode_mobile_image_bytes(raw_value):
         header, text = text.split(',', 1)
         if ';base64' in header:
             mime_part = header[5:].split(';', 1)[0].strip()
-            if mime_part.startswith('image/'):
+            if mime_part.startswith('image/') or mime_part == 'application/pdf':
                 mime = mime_part
 
     try:
@@ -112,7 +114,9 @@ def decode_mobile_image_bytes(raw_value):
         return None, None
 
     if not mime:
-        if raw_bytes.startswith(b'\xff\xd8\xff'):
+        if raw_bytes.startswith(b'%PDF'):
+            mime = 'application/pdf'
+        elif raw_bytes.startswith(b'\xff\xd8\xff'):
             mime = 'image/jpeg'
         elif raw_bytes.startswith(b'\x89PNG\r\n\x1a\n'):
             mime = 'image/png'
@@ -213,6 +217,45 @@ def fetch_mobile_complaint_media_bytes(complaint_id):
         return decode_mobile_image_bytes(raw)
     except Exception as exc:
         logger.warning('Failed to fetch mobile complaint media %s: %s', complaint_id, exc)
+        return None, None
+
+
+def fetch_mobile_document_media_bytes(doc_id, index=0):
+    """Fetch and decode an uploaded document file from Supabase `project_documents.files_json`."""
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key or not doc_id:
+        return None, None
+
+    try:
+        rows = _supabase_request(
+            supabase_url,
+            service_key,
+            'GET',
+            f'/rest/v1/project_documents?id=eq.{_eq_filter(doc_id)}&select=id,files_json&limit=1',
+        )
+        row = _first_row(rows)
+        if not row:
+            return None, None
+
+        files_json = row.get('files_json')
+        if not isinstance(files_json, list) or not (0 <= index < len(files_json)):
+            return None, None
+
+        entry = files_json[index]
+        raw = None
+        if isinstance(entry, str):
+            raw = entry
+        elif isinstance(entry, dict):
+            raw = (
+                entry.get('data_url')
+                or entry.get('base64')
+                or entry.get('file_base64')
+                or entry.get('image_base64')
+                or entry.get('url')
+            )
+        return decode_mobile_image_bytes(raw)
+    except Exception as exc:
+        logger.warning('Failed to fetch mobile document media %s[%s]: %s', doc_id, index, exc)
         return None, None
 
 
@@ -657,6 +700,18 @@ def _ingest_project_stages(supabase_url, service_key, project, stage_rows, profi
                     existing_ai.model_version = model_ver
                     existing_ai.save()
 
+        if ai_payload:
+            _maybe_create_ppe_safety_incident(
+                project=project,
+                stage_id=stage_id,
+                stage_no=stage_no,
+                stage_name=stage_name,
+                parsed=parsed,
+                ai_payload=ai_payload,
+                completed_dt=completed_dt,
+                stats=stats,
+            )
+
     if stage_rows:
         progress_pct = ProjectService.calculate_progress(project)
         highest_completed = (
@@ -1046,20 +1101,34 @@ def _ingest_compliance_and_handover(
             project.site_risk_flag = bool(has_ess_risk)
             project.save(update_fields=['environment_status', 'site_risk_flag', 'updated_at'])
 
-    # F: Handover utilities, front elevation AI, and satisfaction rating
+    # F: Handover utilities, front elevation AI, satisfaction rating & full owner_feedback text
     latest_fb_rating = None
+    latest_fb_meta = None
     for fb in feedback_rows:
         r_val = fb.get('rating')
+        r_int = None
         if r_val is not None:
             try:
-                r_int = int(r_val)
-                if 1 <= r_int <= 5:
-                    latest_fb_rating = r_int
-                    break
+                parsed_r = int(r_val)
+                if 1 <= parsed_r <= 5:
+                    r_int = parsed_r
             except (TypeError, ValueError):
                 pass
+        cat_txt = str(fb.get('category') or '').strip()
+        comments_txt = str(fb.get('comments') or '').strip()
+        if latest_fb_rating is None and r_int is not None:
+            latest_fb_rating = r_int
+        if latest_fb_meta is None and (r_int is not None or cat_txt or comments_txt):
+            latest_fb_meta = {
+                'rating': r_int,
+                'category': cat_txt,
+                'comments': comments_txt,
+                'created_at': str(fb.get('created_at') or '').strip(),
+            }
+        if latest_fb_rating is not None and latest_fb_meta is not None:
+            break
 
-    if handover_payload is not None or latest_fb_rating is not None:
+    if handover_payload is not None or latest_fb_rating is not None or latest_fb_meta is not None:
         handover, _ = Handover.objects.get_or_create(project=project)
         changed = False
 
@@ -1123,9 +1192,88 @@ def _ingest_compliance_and_handover(
             handover.satisfaction_rating = latest_fb_rating
             changed = True
 
+        if latest_fb_meta is not None:
+            occ = dict(handover.occupant_details or {}) if isinstance(handover.occupant_details, dict) else {}
+            if occ.get('owner_feedback') != latest_fb_meta:
+                occ['owner_feedback'] = latest_fb_meta
+                handover.occupant_details = occ
+                changed = True
+
         if changed:
             handover.save()
             stats['handovers_synced'] += 1
+
+
+def _maybe_create_ppe_safety_incident(
+    *,
+    project,
+    stage_id,
+    stage_no,
+    stage_name,
+    parsed,
+    ai_payload,
+    completed_dt,
+    stats,
+):
+    """Auto-create an HSE SafetyIncident when Module 04 PPE AI flags missing helmet/PPE."""
+    from apps.common.enums import NotificationPriority, NotificationType
+    from apps.common.views import create_portal_notification
+    from apps.compliance.models import SafetyIncident
+
+    ppe_status = str(ai_payload.get('ppe_status') or '').strip().upper()
+    try:
+        missing_workers = int(ai_payload.get('missing_helmet_workers') or 0)
+    except (TypeError, ValueError):
+        missing_workers = 0
+
+    if ppe_status not in ('PPE_WARNING', 'PARTIAL_PPE') and missing_workers <= 0:
+        return
+
+    compact = str(stage_id or '').replace('-', '').strip().upper()
+    code = f'AIPPE-{compact[:24]}'
+    if SafetyIncident.objects.filter(incident_code=code).exists():
+        return
+
+    advisory = (parsed.get('ai_ppe_advisory') or '').strip()
+    label_stage = stage_name or f'Stage {stage_no}'
+    workers_detected = ai_payload.get('workers_detected') or 0
+    helmets = ai_payload.get('helmets_count') or 0
+    vests = ai_payload.get('vests_count') or 0
+    desc = (
+        advisory
+        or f'PPE AI ({ppe_status or "WARNING"}) detected {missing_workers} worker(s) without compliant safety gear '
+           f'during {label_stage} (Detected: {workers_detected}, Helmets: {helmets}, Vests: {vests}).'
+    )
+
+    inc = SafetyIncident.objects.create(
+        incident_code=code,
+        project=project,
+        issue_type='AI PPE Violation — Missing Helmet / Safety Gear',
+        severity='High',
+        status='Open',
+        assigned_engineer_name=project.assigned_engineer_name or '',
+        description=desc,
+        photo_path=f'/projects/mobile-media/stage/{stage_id}/0/',
+    )
+    SafetyIncident.objects.filter(pk=inc.pk).update(reported_date=completed_dt.date())
+
+    open_qs = SafetyIncident.objects.filter(project=project, status='Open')
+    open_cnt = open_qs.count()
+    project.open_safety_issues = open_cnt
+    if open_qs.filter(severity='Critical').exists():
+        project.safety_status = 'Critical'
+    elif open_cnt > 0:
+        project.safety_status = 'Alert'
+    project.save(update_fields=['open_safety_issues', 'safety_status', 'updated_at'])
+
+    create_portal_notification(
+        notif_type=NotificationType.QUALITY_ISSUE,
+        title=f'AI PPE Alert: {project.case_id}',
+        body=f'[{label_stage}] {desc}',
+        project=project,
+        priority=NotificationPriority.HIGH,
+    )
+    stats['ppe_incidents_created'] += 1
 
 
 def _ingest_plans_status(project, completed_module_nos, stats):
@@ -1135,6 +1283,156 @@ def _ingest_plans_status(project, completed_module_nos, stats):
             project.plans_status = ComplianceStatus.COMPLETED
             project.save(update_fields=['plans_status', 'updated_at'])
             stats['projects_updated'] += 1
+
+
+def _ingest_project_specs_from_mobile(project, sb_proj, stories_count, stats):
+    """Pull updated mobile `construction_area_sqft`, `plot_size_label`, and `stories_count` into Django."""
+    update_fields = []
+    area_raw = sb_proj.get('construction_area_sqft')
+    if area_raw is not None:
+        try:
+            area_val = float(area_raw)
+            if area_val > 0 and abs(area_val - float(project.covered_area_sqft or 0)) > 0.5:
+                project.covered_area_sqft = area_val
+                update_fields.append('covered_area_sqft')
+        except (TypeError, ValueError):
+            pass
+
+    plot_label = str(sb_proj.get('plot_size_label') or '').strip()
+    if plot_label:
+        marla_match = re.search(r'(\d+(?:\.\d+)?)\s*marla', plot_label, re.IGNORECASE)
+        if marla_match:
+            try:
+                marla_val = float(marla_match.group(1))
+                if marla_val > 0 and abs(marla_val - float(project.plot_size_marla or 0)) > 0.05:
+                    project.plot_size_marla = marla_val
+                    update_fields.append('plot_size_marla')
+            except (TypeError, ValueError):
+                pass
+
+    if stories_count is not None:
+        try:
+            s_int = int(stories_count)
+            if 1 <= s_int <= 5 and project.floors != s_int:
+                project.floors = s_int
+                update_fields.append('floors')
+        except (TypeError, ValueError):
+            pass
+
+    if update_fields:
+        update_fields.append('updated_at')
+        project.save(update_fields=update_fields)
+        stats['projects_updated'] += 1
+
+
+def _fetch_profile_safe(supabase_url, service_key, profile_id, profile_cache):
+    uid = str(profile_id or '').strip()
+    if not uid:
+        return None
+    if uid in profile_cache:
+        return profile_cache[uid]
+    rows = _safe_supabase_list(
+        supabase_url,
+        service_key,
+        f'/rest/v1/profiles?id=eq.{_eq_filter(uid)}&select=id,email,full_name,phone,cnic,city&limit=1',
+    )
+    prof = _first_row(rows)
+    profile_cache[uid] = prof
+    return prof
+
+
+def _create_django_project_from_supabase(supabase_url, service_key, sb_proj, profile_cache, stats):
+    """Initialize a new Django `Project` (plus 15 milestones + Handover) for mobile-originated houses."""
+    from apps.accounts.models import JuniorEngineer
+    from apps.handover.models import Handover
+    from apps.projects.models import Project, ProjectMilestone
+
+    code = (sb_proj.get('project_code') or '').strip()
+    if not code:
+        return None
+
+    owner_prof = _fetch_profile_safe(supabase_url, service_key, sb_proj.get('owner_user_id'), profile_cache) or {}
+    eng_prof = _fetch_profile_safe(supabase_url, service_key, sb_proj.get('assigned_engineer_id'), profile_cache) or {}
+
+    owner_name = (
+        str(sb_proj.get('owner_name') or '').strip()
+        or str(owner_prof.get('full_name') or '').strip()
+        or f'Beneficiary ({code})'
+    )
+    owner_phone = str(sb_proj.get('owner_phone') or owner_prof.get('phone') or '').strip()
+    owner_cnic = str(owner_prof.get('cnic') or '').strip()
+    owner_email = normalize_email(owner_prof.get('email') or '')
+
+    eng_email = normalize_email(eng_prof.get('email') or '')
+    eng_name = str(sb_proj.get('engineer_name') or eng_prof.get('full_name') or '').strip()
+    matched_eng = None
+    matched_junior = None
+    if eng_email:
+        matched_eng = User.objects.filter(email__iexact=eng_email, role=UserRole.FIELD_ENGINEER).first()
+        matched_junior = JuniorEngineer.objects.filter(email__iexact=eng_email).first()
+    if matched_junior is None and eng_name:
+        matched_junior = JuniorEngineer.objects.filter(name__iexact=eng_name).first()
+        if matched_junior and matched_eng is None:
+            matched_eng = matched_junior.user
+
+    raw_type = str(sb_proj.get('project_type') or '').strip().upper()
+    project_type = _HOUSE_TYPE_MAP.get(raw_type, ProjectType.UNDER_CONSTRUCTION)
+
+    district = str(sb_proj.get('district') or sb_proj.get('city') or owner_prof.get('city') or 'Lahore').strip() or 'Lahore'
+    tehsil = str(sb_proj.get('tehsil') or '').strip()
+    address = str(sb_proj.get('address') or sb_proj.get('title') or '').strip()
+
+    try:
+        lat = float(sb_proj.get('lat')) if sb_proj.get('lat') is not None else 31.5204
+    except (TypeError, ValueError):
+        lat = 31.5204
+    try:
+        lng = float(sb_proj.get('lng')) if sb_proj.get('lng') is not None else 74.3587
+    except (TypeError, ValueError):
+        lng = 74.3587
+
+    try:
+        covered_area = float(sb_proj.get('construction_area_sqft') or 800.0)
+        if covered_area <= 0:
+            covered_area = 800.0
+    except (TypeError, ValueError):
+        covered_area = 800.0
+
+    raw_status = str(sb_proj.get('status') or '').strip().lower()
+    if raw_status == 'completed':
+        dj_status = 'Completed'
+    elif raw_status in ('in_progress', 'active'):
+        dj_status = 'Under Construction'
+    else:
+        dj_status = 'Pending'
+
+    project = Project.objects.create(
+        case_id=code[:50],
+        owner_name=owner_name[:255],
+        owner_phone=owner_phone[:30],
+        owner_cnic=owner_cnic[:30],
+        owner_email=owner_email[:255],
+        division=district[:100],
+        district=district[:100],
+        tehsil=tehsil[:100],
+        address=address,
+        latitude=lat,
+        longitude=lng,
+        project_type=project_type,
+        covered_area_sqft=covered_area,
+        status=dj_status,
+        current_stage=str(sb_proj.get('current_phase') or 'Site Preparation')[:100],
+        assigned_engineer=matched_eng,
+        assigned_junior_engineer=matched_junior,
+        assigned_engineer_name=eng_name or (matched_junior.name if matched_junior else ''),
+    )
+    ProjectMilestone.objects.bulk_create([
+        ProjectMilestone(project=project, milestone_no=m_no, status=MilestoneStatus.PENDING)
+        for m_no in range(1, 16)
+    ])
+    Handover.objects.get_or_create(project=project)
+    stats['projects_created'] += 1
+    return project
 
 
 _COMPLAINT_PRIORITY_MAP = {
@@ -1269,6 +1567,7 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
 
     stats = {
         'projects_matched': 0,
+        'projects_created': 0,
         'projects_updated': 0,
         'visits_created': 0,
         'milestones_completed': 0,
@@ -1277,11 +1576,14 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
         'compliance_synced': 0,
         'handovers_synced': 0,
         'complaints_synced': 0,
+        'ppe_incidents_created': 0,
     }
 
     try:
         proj_query = (
-            '/rest/v1/projects?select=id,project_code,status,current_phase,progress_percent,project_type,assigned_engineer_id'
+            '/rest/v1/projects?select=id,project_code,title,status,current_phase,progress_percent,'
+            'project_type,assigned_engineer_id,owner_user_id,owner_name,owner_phone,'
+            'engineer_name,city,district,tehsil,address,lat,lng,plot_size_label,construction_area_sqft'
         )
         if project_case_id:
             proj_query += f'&project_code=eq.{_eq_filter(project_case_id)}&limit=1'
@@ -1290,6 +1592,7 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
         if not isinstance(sb_projects, list) or not sb_projects:
             return stats
 
+        profile_cache = {}
         sb_by_uuid = {}
         django_by_uuid = {}
         for sb_proj in sb_projects:
@@ -1303,7 +1606,13 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
                 .first()
             )
             if dj_proj is None:
-                continue
+                if code.upper() == 'ACAG-1' and not sb_proj.get('owner_user_id'):
+                    continue
+                dj_proj = _create_django_project_from_supabase(
+                    supabase_url, service_key, sb_proj, profile_cache, stats
+                )
+                if dj_proj is None:
+                    continue
             sb_by_uuid[pid] = sb_proj
             django_by_uuid[pid] = dj_proj
             stats['projects_matched'] += 1
@@ -1357,6 +1666,12 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
             f'/rest/v1/project_modules?project_id=in.({uuid_filter})'
             '&is_completed=eq.true&select=project_id,module_no',
         )
+        stories_rows = _safe_supabase_list(
+            supabase_url,
+            service_key,
+            f'/rest/v1/module02_stories?project_id=in.({uuid_filter})'
+            '&select=project_id,stories_count',
+        )
         complaint_rows = _safe_supabase_list(
             supabase_url,
             service_key,
@@ -1395,15 +1710,19 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
             if m_no > 0:
                 modules_by_proj.setdefault(pid_key, set()).add(m_no)
 
+        stories_by_proj = {}
+        for row in stories_rows:
+            stories_by_proj[str(row.get('project_id') or '')] = row.get('stories_count')
+
         complaints_by_proj = {}
         for row in complaint_rows:
             complaints_by_proj.setdefault(str(row.get('project_id') or ''), []).append(row)
 
-        profile_cache = {}
         for pid, dj_proj in django_by_uuid.items():
             sb_proj = sb_by_uuid[pid]
             _ingest_house_type(dj_proj, sb_proj, stats)
             _ingest_plans_status(dj_proj, modules_by_proj.get(pid, set()), stats)
+            _ingest_project_specs_from_mobile(dj_proj, sb_proj, stories_by_proj.get(pid), stats)
             _ingest_project_visits(
                 supabase_url,
                 service_key,
@@ -1449,6 +1768,288 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
     except Exception as exc:
         logger.warning('Mobile Supabase ingest skipped/failed cleanly: %s', exc)
         return None
+
+
+def _build_boq_summary(material_row, fallback_area_sqft=800.0):
+    """Compute ACAG standard grey-structure & finishing BoQ cost summary from mobile Module 03 row."""
+    if not isinstance(material_row, dict) or not material_row:
+        return None
+
+    def _num(val, default=0.0):
+        try:
+            return float(val) if val is not None else default
+        except (TypeError, ValueError):
+            return default
+
+    bricks = _num(material_row.get('bricks_qty'))
+    cement = _num(material_row.get('cement_bags'))
+    steel_tons = _num(material_row.get('steel_tons'))
+    sand = _num(material_row.get('sand_units'))
+    area = min(800.0, _num(material_row.get('based_on_plot_area') or fallback_area_sqft, 800.0))
+    stories = int(_num(material_row.get('based_on_stories'), 1) or 1)
+    crush = round(area * 1.0) if area > 0 else 0.0
+
+    # Standard ACAG rates matching mobile `material_estimation_screen.dart`
+    bricks_cost = round(bricks * 19.0)
+    cement_cost = round(cement * 1415.0)
+    steel_cost = round(steel_tons * 1000.0 * 230.0)
+    sand_cost = round(sand * 90.0)
+    crush_cost = round(crush * 250.0)
+    mep_finish_labour = round(area * (65.0 + 80.0 + 50.0 + 450.0)) if area > 0 else 0
+    total_pkr = bricks_cost + cement_cost + steel_cost + sand_cost + crush_cost + mep_finish_labour
+
+    return {
+        'based_on_area_sqft': area,
+        'based_on_stories': stories,
+        'bricks_qty': bricks,
+        'cement_bags': cement,
+        'steel_tons': steel_tons,
+        'sand_units': sand,
+        'crush_cft': crush,
+        'bricks_cost_pkr': bricks_cost,
+        'cement_cost_pkr': cement_cost,
+        'steel_cost_pkr': steel_cost,
+        'sand_cost_pkr': sand_cost,
+        'crush_cost_pkr': crush_cost,
+        'mep_finishing_labour_pkr': mep_finish_labour,
+        'estimated_total_pkr': total_pkr,
+        'saved_at': material_row.get('saved_at'),
+    }
+
+
+def fetch_mobile_project_details_bundle(project, request=None):
+    """
+    Fetch Module 01-03 planning/BoQ summary, mobile `project_documents`, and
+    `owner_feedback` for a given Django `Project`. Falls back cleanly offline.
+    """
+    handover = getattr(project, 'handover', None)
+    occ = handover.occupant_details if handover and isinstance(handover.occupant_details, dict) else {}
+    fallback_fb = occ.get('owner_feedback') if isinstance(occ.get('owner_feedback'), dict) else None
+    if fallback_fb is None and handover and handover.satisfaction_rating:
+        fallback_fb = {
+            'rating': handover.satisfaction_rating,
+            'category': '',
+            'comments': '',
+            'created_at': '',
+        }
+
+    bundle = {
+        'supabase_connected': False,
+        'module01': {
+            'plot': None,
+            'rooms': None,
+            'selected_floor_plan': None,
+            'selected_elevation': None,
+        },
+        'module02': {
+            'stories': project.floors,
+            'soil': None,
+            'foundation': None,
+            'structural_frame': None,
+        },
+        'module03': None,
+        'documents': [],
+        'owner_feedback': fallback_fb,
+    }
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key or not project or not project.case_id:
+        return bundle
+
+    try:
+        proj_rows = _safe_supabase_list(
+            supabase_url,
+            service_key,
+            f'/rest/v1/projects?project_code=eq.{_eq_filter(project.case_id)}'
+            '&select=id,construction_area_sqft,plot_size_label&limit=1',
+        )
+        sb_proj = _first_row(proj_rows)
+        if not sb_proj or not sb_proj.get('id'):
+            return bundle
+
+        pid = sb_proj['id']
+        bundle['supabase_connected'] = True
+
+        plot_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module01_plot_dimensions?project_id=eq.{_eq_filter(pid)}&limit=1',
+        ))
+        room_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module01_room_requirements?project_id=eq.{_eq_filter(pid)}&limit=1',
+        ))
+        fp_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module01_floor_plans?project_id=eq.{_eq_filter(pid)}&is_selected=eq.true&limit=1',
+        ))
+        elev_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module01_elevation_designs?project_id=eq.{_eq_filter(pid)}&is_selected=eq.true&limit=1',
+        ))
+
+        stories_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module02_stories?project_id=eq.{_eq_filter(pid)}&limit=1',
+        ))
+        soil_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module02_soil_analysis?project_id=eq.{_eq_filter(pid)}&limit=1',
+        ))
+        if soil_row and 'evidence_photo_base64' in soil_row:
+            soil_row = {k: v for k, v in soil_row.items() if k != 'evidence_photo_base64'}
+        foundation_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module02_foundation_drawing?project_id=eq.{_eq_filter(pid)}&limit=1',
+        ))
+        frame_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module02_structural_frame?project_id=eq.{_eq_filter(pid)}&limit=1',
+        ))
+        mat_row = _first_row(_safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/module03_material_estimates?project_id=eq.{_eq_filter(pid)}&limit=1',
+        ))
+        doc_rows = _safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/project_documents?project_id=eq.{_eq_filter(pid)}'
+            '&select=id,doc_type,title,status,notes,files_json,created_at,updated_at'
+            '&order=updated_at.desc',
+        )
+        fb_rows = _safe_supabase_list(
+            supabase_url, service_key,
+            f'/rest/v1/owner_feedback?project_id=eq.{_eq_filter(pid)}'
+            '&select=id,rating,category,comments,created_at&order=created_at.desc&limit=5',
+        )
+
+        bundle['module01'] = {
+            'plot': plot_row,
+            'rooms': room_row,
+            'selected_floor_plan': fp_row,
+            'selected_elevation': elev_row,
+        }
+        bundle['module02'] = {
+            'stories': (stories_row or {}).get('stories_count') or project.floors,
+            'soil': soil_row,
+            'foundation': foundation_row,
+            'structural_frame': (frame_row or {}).get('frame_type'),
+        }
+        bundle['module03'] = _build_boq_summary(
+            mat_row,
+            fallback_area_sqft=sb_proj.get('construction_area_sqft') or project.covered_area_sqft or 800.0,
+        )
+
+        formatted_docs = []
+        for d in doc_rows:
+            did = str(d.get('id') or '').strip()
+            files_json = d.get('files_json') if isinstance(d.get('files_json'), list) else []
+            file_urls = []
+            for idx, entry in enumerate(files_json):
+                if isinstance(entry, dict) and entry.get('kind') == 'module05_handover_v1':
+                    continue
+                if isinstance(entry, dict) and str(entry.get('url') or '').startswith(('http://', 'https://')):
+                    file_urls.append(entry['url'])
+                elif did:
+                    file_urls.append(
+                        build_mobile_media_url(f'/projects/mobile-media/document/{did}/{idx}/', request=request)
+                    )
+            formatted_docs.append({
+                'id': did,
+                'doc_type': d.get('doc_type') or 'other',
+                'title': d.get('title') or (d.get('doc_type') or 'Document').replace('_', ' ').title(),
+                'status': d.get('status') or 'pending',
+                'notes': d.get('notes') or '',
+                'file_urls': file_urls,
+                'file_count': len(file_urls),
+                'created_at': d.get('created_at'),
+                'updated_at': d.get('updated_at'),
+            })
+        bundle['documents'] = formatted_docs
+
+        if fb_rows:
+            top_fb = fb_rows[0]
+            bundle['owner_feedback'] = {
+                'rating': top_fb.get('rating'),
+                'category': (top_fb.get('category') or '').strip(),
+                'comments': (top_fb.get('comments') or '').strip(),
+                'created_at': top_fb.get('created_at'),
+            }
+
+        return bundle
+    except Exception as exc:
+        logger.warning('Failed to fetch mobile details bundle for %s: %s', project.case_id, exc)
+        return bundle
+
+
+def review_mobile_project_document(project, doc_id, decision, notes=''):
+    """
+    Approve or reject a submitted mobile `project_documents` row from Web Admin
+    and notify the homeowner + field engineer in mobile Supabase.
+    """
+    clean_decision = str(decision or '').strip().lower()
+    if clean_decision not in ('approved', 'rejected'):
+        raise ValueError('Decision must be "approved" or "rejected".')
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        raise RuntimeError('Mobile Supabase is not configured.')
+
+    rows = _supabase_request(
+        supabase_url,
+        service_key,
+        'GET',
+        f'/rest/v1/project_documents?id=eq.{_eq_filter(doc_id)}&select=id,project_id,doc_type,title,status&limit=1',
+    )
+    doc_row = _first_row(rows)
+    if not doc_row:
+        return None
+
+    now_iso = timezone.now().isoformat()
+    clean_notes = (notes or '').strip()
+    patch_payload = {
+        'status': clean_decision,
+        'updated_at': now_iso,
+    }
+    if clean_notes:
+        patch_payload['notes'] = clean_notes
+
+    updated = _supabase_request(
+        supabase_url,
+        service_key,
+        'PATCH',
+        f'/rest/v1/project_documents?id=eq.{_eq_filter(doc_id)}',
+        patch_payload,
+    )
+
+    doc_type = (doc_row.get('doc_type') or '').strip().lower()
+    if doc_type == 'plan' and clean_decision == 'approved' and project.plans_status != ComplianceStatus.COMPLETED:
+        project.plans_status = ComplianceStatus.COMPLETED
+        project.save(update_fields=['plans_status', 'updated_at'])
+
+    _, project_uuid, engineer_user_id, owner_user_id = _resolve_supabase_project_and_parties(
+        supabase_url, service_key, project
+    )
+    doc_title = doc_row.get('title') or doc_type.replace('_', ' ').title() or 'Document'
+    notif_title = f'Document {clean_decision.title()}: {project.case_id}'
+    notif_body = f'{doc_title} has been {clean_decision} by ACAG Administration.'
+    if clean_notes:
+        notif_body += f' Note: {clean_notes}'
+
+    recipients = []
+    if owner_user_id:
+        recipients.append(owner_user_id)
+    if engineer_user_id and engineer_user_id not in recipients:
+        recipients.append(engineer_user_id)
+    for uid in recipients:
+        push_supabase_mobile_notification(
+            user_id=uid,
+            title=notif_title,
+            body=notif_body,
+            notif_type='success' if clean_decision == 'approved' else 'warning',
+            category='document_review',
+            project_uuid=project_uuid,
+        )
+
+    return _first_row(updated) or {**doc_row, **patch_payload}
 
 
 def maybe_sync_mobile_ingest(*, cooldown_seconds=15):

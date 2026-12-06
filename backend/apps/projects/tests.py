@@ -1021,3 +1021,357 @@ class MobileIngestTestCase(TestCase):
             ]
             self.assertEqual(len(eng_notifs), 1)
             self.assertEqual(eng_notifs[0][2]['category'], 'safety_incident')
+
+    def test_mobile_details_boq_docs_feedback_and_ppe_safety_incident(self):
+        import json
+        import os
+        from unittest.mock import patch
+        from apps.accounts.mobile_ingest import reset_mobile_ingest_throttle
+        from apps.compliance.models import SafetyIncident
+
+        reset_mobile_ingest_throttle()
+        sample_png_b64 = (
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8'
+            '/w8AAgMBgJdN4k0AAAAASUVORK5CYII='
+        )
+        sb_calls = []
+        stage_ppe_id = 'ppe-stage-uuid-1'
+        stage_noworkers_id = 'ppe-stage-uuid-2'
+        doc_uuid = 'doc-plan-uuid-1'
+
+        ai_warning_payload = {
+            'schema_version': 'acag_ai_v1',
+            'hazards': ['Missing safety helmet / PPE (Advisory)'],
+            'severity': 'High',
+            'proposed_grade': 'SATISFACTORY',
+            'confidence_score': 78.0,
+            'stage_match_confidence': 78.0,
+            'stage_status': 'VERIFIED',
+            'ppe_status': 'PPE_WARNING',
+            'workers_detected': 2,
+            'compliant_workers': 0,
+            'helmets_count': 0,
+            'vests_count': 0,
+            'missing_helmet_workers': 2,
+            'photos': [{'photo_index': 0, 'status': 'VERIFIED', 'detections': []}],
+        }
+        ai_noworkers_payload = {
+            'schema_version': 'acag_ai_v1',
+            'hazards': [],
+            'severity': 'Low',
+            'proposed_grade': 'VERY_GOOD',
+            'confidence_score': 82.0,
+            'stage_match_confidence': 82.0,
+            'stage_status': 'VERIFIED',
+            'ppe_status': 'NO_WORKERS_IN_FRAME',
+            'workers_detected': 0,
+            'missing_helmet_workers': 0,
+            'photos': [{'photo_index': 0, 'status': 'VERIFIED', 'detections': []}],
+        }
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            sb_calls.append((method, path, payload))
+            if method == 'GET' and path.startswith('/rest/v1/projects?'):
+                return [{
+                    'id': 'sb-proj-ing-1',
+                    'project_code': 'ING-2026-01',
+                    'status': 'in_progress',
+                    'current_phase': 'Foundation',
+                    'progress_percent': 14,
+                    'project_type': 'UNDER_CONSTRUCTION',
+                    'assigned_engineer_id': 'sb-eng-hamza',
+                    'owner_user_id': 'sb-owner-1',
+                    'construction_area_sqft': 750,
+                    'plot_size_label': '5 Marla',
+                }]
+            if method == 'GET' and path.startswith('/rest/v1/module04_construction_stages?project_id='):
+                return [
+                    {
+                        'id': stage_ppe_id,
+                        'project_id': 'sb-proj-ing-1',
+                        'stage_no': 1,
+                        'stage_name': 'Site Preparation',
+                        'description': f'[AI PPE Advisory: PPE_WARNING]\n[AI Payload: {json.dumps(ai_warning_payload)}]',
+                        'completed_at': '2026-12-06T10:00:00+00:00',
+                        'completed_by': 'sb-eng-hamza',
+                    },
+                    {
+                        'id': stage_noworkers_id,
+                        'project_id': 'sb-proj-ing-1',
+                        'stage_no': 2,
+                        'stage_name': 'Excavation',
+                        'description': f'[AI PPE Advisory: NO_WORKERS_IN_FRAME]\n[AI Payload: {json.dumps(ai_noworkers_payload)}]',
+                        'completed_at': '2026-12-06T11:00:00+00:00',
+                        'completed_by': 'sb-eng-hamza',
+                    },
+                ]
+            if method == 'GET' and path.startswith('/rest/v1/owner_feedback?'):
+                return [{
+                    'id': 'fb-comment-1',
+                    'project_id': 'sb-proj-ing-1',
+                    'rating': 5,
+                    'category': 'Quality',
+                    'comments': 'Excellent supervision and timely completion.',
+                    'created_at': '2026-12-06T12:00:00+00:00',
+                }]
+            if method == 'GET' and path.startswith('/rest/v1/module01_plot_dimensions?'):
+                return [{'unit': 'Feet', 'length': 30, 'width': 25, 'total_area': 750, 'geographic_zone': 'Lahore'}]
+            if method == 'GET' and path.startswith('/rest/v1/module01_room_requirements?'):
+                return [{'bedrooms': 2, 'bathrooms': 2, 'toilets': 1, 'kitchens': 1}]
+            if method == 'GET' and path.startswith('/rest/v1/module01_floor_plans?'):
+                return [{'option_key': 'plan_a', 'title': 'Plan A — Compact Layout'}]
+            if method == 'GET' and path.startswith('/rest/v1/module01_elevation_designs?'):
+                return [{'style_key': 'modern', 'title': 'Modern'}]
+            if method == 'GET' and path.startswith('/rest/v1/module02_stories?'):
+                return [{'project_id': 'sb-proj-ing-1', 'stories_count': 1}]
+            if method == 'GET' and path.startswith('/rest/v1/module02_soil_analysis?'):
+                return [{'soil_type': 'Clayey Silt', 'bearing_capacity_kn_m2': 140}]
+            if method == 'GET' and path.startswith('/rest/v1/module02_foundation_drawing?'):
+                return [{'confirmed': True}]
+            if method == 'GET' and path.startswith('/rest/v1/module02_structural_frame?'):
+                return [{'frame_type': 'RCC Framed Structure'}]
+            if method == 'GET' and path.startswith('/rest/v1/module03_material_estimates?'):
+                return [{
+                    'based_on_plot_area': 750,
+                    'based_on_stories': 1,
+                    'bricks_qty': 6375,
+                    'cement_bags': 375,
+                    'steel_tons': 3.0,
+                    'sand_units': 1050,
+                }]
+            if method == 'GET' and f'/rest/v1/project_documents?id=eq.{doc_uuid}' in path:
+                return [{
+                    'id': doc_uuid,
+                    'project_id': 'sb-proj-ing-1',
+                    'doc_type': 'plan',
+                    'title': 'Approved Structural Plan',
+                    'status': 'submitted',
+                    'notes': 'Uploaded from mobile',
+                    'files_json': [f'data:image/png;base64,{sample_png_b64}'],
+                }]
+            if method == 'GET' and '/rest/v1/project_documents?' in path and 'doc_type=eq.completion_cert' not in path:
+                return [{
+                    'id': doc_uuid,
+                    'project_id': 'sb-proj-ing-1',
+                    'doc_type': 'plan',
+                    'title': 'Approved Structural Plan',
+                    'status': 'submitted',
+                    'notes': 'Uploaded from mobile',
+                    'files_json': [f'data:image/png;base64,{sample_png_b64}'],
+                    'created_at': '2026-12-06T09:30:00+00:00',
+                    'updated_at': '2026-12-06T09:30:00+00:00',
+                }]
+            if method == 'GET' and path.startswith('/rest/v1/profiles?id=eq.sb-eng-hamza'):
+                return [{'id': 'sb-eng-hamza', 'email': 'ingest.eng@example.com', 'full_name': 'Hamza Ali'}]
+            if method == 'PATCH' and path.startswith('/rest/v1/project_documents?'):
+                return [{'id': doc_uuid, **(payload or {})}]
+            if method == 'POST' and path.startswith('/rest/v1/notifications'):
+                return [{'id': 'notif-1', **(payload or {})}]
+            return []
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.mobile_ingest._supabase_request',
+            side_effect=fake_supabase,
+        ), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            res_sync = self.client.post('/sync/mobile-ingest/', {}, format='json')
+            self.assertEqual(res_sync.status_code, status.HTTP_200_OK)
+            self.assertEqual(res_sync.data['data']['ppe_incidents_created'], 1)
+
+            # Covered area synced from mobile, and PPE warning created exactly 1 SafetyIncident
+            self.project.refresh_from_db()
+            self.assertEqual(self.project.covered_area_sqft, 750.0)
+            self.assertEqual(SafetyIncident.objects.filter(project=self.project).count(), 1)
+            ppe_inc = SafetyIncident.objects.get(project=self.project)
+            self.assertTrue(ppe_inc.incident_code.startswith('AIPPE-'))
+            self.assertEqual(self.project.open_safety_issues, 1)
+
+            # Handover exposes feedback category and comments
+            ho_res = self.client.get('/handover/records/')
+            self.assertEqual(ho_res.status_code, status.HTTP_200_OK)
+            rec = next((r for r in ho_res.data['data']['results'] if r['case_id'] == 'ING-2026-01'), None)
+            self.assertIsNotNone(rec)
+            self.assertEqual(rec['feedback_category'], 'Quality')
+            self.assertEqual(rec['feedback_comments'], 'Excellent supervision and timely completion.')
+
+            # Mobile details endpoint exposes Module 01-03 + BoQ cost + documents + feedback
+            det_res = self.client.get(f'/projects/{self.project.id}/mobile-details/')
+            self.assertEqual(det_res.status_code, status.HTTP_200_OK)
+            det = det_res.data['data']
+            self.assertTrue(det['supabase_connected'])
+            self.assertGreater(det['module03']['estimated_total_pkr'], 0)
+            self.assertEqual(det['module02']['structural_frame'], 'RCC Framed Structure')
+            self.assertEqual(det['owner_feedback']['comments'], 'Excellent supervision and timely completion.')
+            self.assertEqual(len(det['documents']), 1)
+
+            # Document media proxy serves decoded PNG cleanly
+            anon = APIClient()
+            media_res = anon.get(f'/projects/mobile-media/document/{doc_uuid}/0/')
+            self.assertEqual(media_res.status_code, status.HTTP_200_OK)
+            self.assertEqual(media_res['Content-Type'], 'image/png')
+
+            # Approving a mobile plan document marks plans_status COMPLETED and notifies mobile users
+            rev_res = self.client.post(
+                f'/projects/{self.project.id}/mobile-documents/{doc_uuid}/review/',
+                {'decision': 'approved', 'notes': 'Structural drawings verified.'},
+                format='json',
+            )
+            self.assertEqual(rev_res.status_code, status.HTTP_200_OK)
+            self.project.refresh_from_db()
+            self.assertEqual(self.project.plans_status, 'COMPLETED')
+            self.assertTrue(any(c[0] == 'PATCH' and '/rest/v1/project_documents?' in c[1] for c in sb_calls))
+            self.assertTrue(any(c[0] == 'POST' and c[1] == '/rest/v1/notifications' and (c[2] or {}).get('category') == 'document_review' for c in sb_calls))
+
+    def test_mobile_created_house_ingest_and_lifecycle_reverse_syncs(self):
+        import os
+        from unittest.mock import patch
+        from apps.accounts.mobile_ingest import reset_mobile_ingest_throttle
+        from apps.projects.models import Photo, ProjectMilestone
+        from apps.review.models import AIResult
+
+        reset_mobile_ingest_throttle()
+        sb_calls = []
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            sb_calls.append((method, path, payload))
+            if method == 'GET' and path.startswith('/rest/v1/projects?project_code=eq.ING-2026-01'):
+                return [{
+                    'id': 'sb-proj-ing-1',
+                    'project_code': 'ING-2026-01',
+                    'assigned_engineer_id': 'sb-eng-hamza',
+                    'owner_user_id': 'sb-owner-1',
+                }]
+            if method == 'GET' and path.startswith('/rest/v1/projects?project_code=eq.MOB-2026-99'):
+                return [{
+                    'id': 'sb-proj-mob-99',
+                    'project_code': 'MOB-2026-99',
+                    'assigned_engineer_id': 'sb-eng-hamza',
+                    'owner_user_id': 'sb-owner-1',
+                }]
+            if method == 'GET' and path.startswith('/rest/v1/projects?'):
+                return [
+                    {
+                        'id': 'sb-proj-ing-1',
+                        'project_code': 'ING-2026-01',
+                        'status': 'in_progress',
+                        'current_phase': 'Site Preparation',
+                        'progress_percent': 0,
+                        'project_type': 'VACANT_PLOT',
+                        'assigned_engineer_id': 'sb-eng-hamza',
+                        'owner_user_id': 'sb-owner-1',
+                    },
+                    {
+                        'id': 'sb-proj-mob-99',
+                        'project_code': 'MOB-2026-99',
+                        'title': 'House #MOB-2026-99',
+                        'status': 'in_progress',
+                        'current_phase': 'Foundation',
+                        'progress_percent': 10,
+                        'project_type': 'UNDER_CONSTRUCTION',
+                        'assigned_engineer_id': 'sb-eng-hamza',
+                        'owner_user_id': 'sb-owner-99',
+                        'owner_name': 'Bilal Homeowner',
+                        'owner_phone': '+923001112233',
+                        'district': 'Multan',
+                        'city': 'Multan',
+                        'address': 'Plot 99, Multan',
+                        'lat': 30.1575,
+                        'lng': 71.5249,
+                        'construction_area_sqft': 720,
+                    },
+                ]
+            if method == 'GET' and 'id=eq.sb-eng-hamza' in path:
+                return [{'id': 'sb-eng-hamza', 'email': 'ingest.eng@example.com', 'full_name': 'Hamza Ali'}]
+            if method == 'GET' and 'id=eq.sb-owner-99' in path:
+                return [{'id': 'sb-owner-99', 'email': 'bilal.owner@gmail.com', 'full_name': 'Bilal Homeowner', 'cnic': '36302-1234567-1', 'city': 'Multan'}]
+            if method == 'GET' and 'email=eq.ingest.eng%40example.com' in path and '/rest/v1/profiles?' in path:
+                return [{'id': 'sb-eng-hamza', 'email': 'ingest.eng@example.com', 'role': 'engineer'}]
+            if method == 'GET' and path.startswith('/auth/v1/admin/users'):
+                return {'users': [{'id': 'sb-eng-hamza', 'email': 'ingest.eng@example.com'}]}
+            if method in ('PUT', 'PATCH', 'POST', 'DELETE'):
+                return [{'id': 'ok', **(payload or {})}]
+            return []
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.mobile_ingest._supabase_request',
+            side_effect=fake_supabase,
+        ), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            # 1. House created directly in mobile app auto-initializes in Django
+            res_sync = self.client.post('/sync/mobile-ingest/', {}, format='json')
+            self.assertEqual(res_sync.status_code, status.HTTP_200_OK)
+            self.assertEqual(res_sync.data['data']['projects_created'], 1)
+            mob_proj = Project.objects.get(case_id='MOB-2026-99')
+            self.assertEqual(mob_proj.owner_name, 'Bilal Homeowner')
+            self.assertEqual(mob_proj.district, 'Multan')
+            self.assertEqual(mob_proj.covered_area_sqft, 720.0)
+            self.assertEqual(ProjectMilestone.objects.filter(project=mob_proj).count(), 15)
+
+            # 2. Resolve AI Hazard -> notifies mobile field engineer
+            photo = Photo.objects.create(
+                project=self.project,
+                milestone_no=1,
+                image_ref='test/photo.jpg',
+                latitude=31.5204,
+                longitude=74.3587,
+                gps_accuracy_m=5.0,
+                captured_at=self.project.created_at,
+                uploaded_by=self.fe_user,
+            )
+            ai_res = AIResult.objects.create(
+                photo=photo,
+                defects_json={'hazards': ['Crack'], 'resolution_status': 'Pending Review'},
+            )
+            haz_res = self.client.post(f'/compliance/ai-hazards/{ai_res.id}/resolve/', {}, format='json')
+            self.assertEqual(haz_res.status_code, status.HTTP_200_OK)
+            self.assertTrue(any(
+                c[0] == 'POST' and c[1] == '/rest/v1/notifications' and (c[2] or {}).get('user_id') == 'sb-eng-hamza'
+                for c in sb_calls
+            ))
+
+            # 3. Manual Compliance Update -> syncs project_modules & notifies mobile users
+            comp_res = self.client.patch(
+                f'/compliance/projects/{self.project.id}/status/',
+                {'plans_status': 'COMPLETED'},
+                format='json',
+            )
+            self.assertEqual(comp_res.status_code, status.HTTP_200_OK)
+            self.assertTrue(any(
+                c[0] == 'PATCH' and '/rest/v1/project_modules?project_id=' in c[1] and (c[2] or {}).get('is_completed') is True
+                for c in sb_calls
+            ))
+
+            # 4. Deactivate & Reactivate User -> bans/unbans in Supabase Auth + updates profiles.is_active
+            deact_res = self.client.delete(f'/users/{self.fe_user.id}/')
+            self.assertEqual(deact_res.status_code, status.HTTP_200_OK)
+            self.assertTrue(any(
+                c[0] == 'PUT' and '/auth/v1/admin/users/sb-eng-hamza' in c[1] and (c[2] or {}).get('ban_duration') == '876000h'
+                for c in sb_calls
+            ))
+
+            act_res = self.client.post(f'/users/{self.fe_user.id}/activate/', {}, format='json')
+            self.assertEqual(act_res.status_code, status.HTTP_200_OK)
+            self.assertTrue(any(
+                c[0] == 'PUT' and '/auth/v1/admin/users/sb-eng-hamza' in c[1] and (c[2] or {}).get('ban_duration') == 'none'
+                for c in sb_calls
+            ))
+
+            # 5. Deleting a project in Django deletes matching project in Supabase
+            del_proj = self.client.delete(f'/projects/{mob_proj.id}/')
+            self.assertEqual(del_proj.status_code, status.HTTP_200_OK)
+            self.assertTrue(any(
+                c[0] == 'DELETE' and '/rest/v1/projects?id=eq.sb-proj-mob-99' in c[1]
+                for c in sb_calls
+            ))

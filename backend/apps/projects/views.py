@@ -9,8 +9,16 @@ from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 
-from apps.accounts.account_linking import sync_supabase_visit_schedule
-from apps.accounts.mobile_ingest import maybe_sync_mobile_ingest
+from apps.accounts.account_linking import (
+    sync_supabase_compliance_status,
+    sync_supabase_mobile_project_delete,
+    sync_supabase_visit_schedule,
+)
+from apps.accounts.mobile_ingest import (
+    fetch_mobile_project_details_bundle,
+    maybe_sync_mobile_ingest,
+    review_mobile_project_document,
+)
 from apps.common.enums import AuditAction, UserRole
 from apps.common.pagination import StandardResultsSetPagination
 from apps.common.permissions import (
@@ -44,7 +52,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
     filterset_class = ProjectFilter
 
     def get_permissions(self):
-        if self.action in ['list', 'retrieve', 'milestones', 'visits', 'photos', 'download_template']:
+        if self.action in ['list', 'retrieve', 'milestones', 'visits', 'photos', 'download_template', 'mobile_details']:
             return [IsAuthenticated(), CanViewProject()]
         elif self.action in ['create', 'update', 'partial_update', 'create_visit', 'upload_photos', 'preview_import', 'bulk_import']:
             return [IsAuthenticated(), CanEditProject()]
@@ -52,7 +60,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), IsAdmin()]
         elif self.action == 'complete_milestone':
             return [IsAuthenticated(), CanCompleteMilestone()]
-        elif self.action == 'compliance':
+        elif self.action in ['compliance', 'review_mobile_document']:
             return [IsAuthenticated(), IsAdmin()]
         return [IsAuthenticated()]
 
@@ -243,8 +251,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
         project = self.get_object()
         before = ProjectDetailSerializer(project).data
         project_id = project.id
+        case_id = project.case_id
 
         project.delete()
+        sync_supabase_mobile_project_delete(case_id)
 
         log_audit(
             user=request.user,
@@ -534,19 +544,20 @@ class ProjectViewSet(viewsets.ModelViewSet):
         environment_status = request.data.get('environment_status')
         quality_status = request.data.get('quality_status')
 
-        updated = False
+        updated_keys = []
         if plans_status:
             project.plans_status = plans_status
-            updated = True
+            updated_keys.append('plans_status')
         if environment_status:
             project.environment_status = environment_status
-            updated = True
+            updated_keys.append('environment_status')
         if quality_status:
             project.quality_status = quality_status
-            updated = True
+            updated_keys.append('quality_status')
 
-        if updated:
+        if updated_keys:
             project.save()
+            sync_supabase_compliance_status(project, updated_keys)
             log_audit(
                 user=request.user,
                 action=AuditAction.UPDATE,
@@ -812,5 +823,42 @@ class ProjectViewSet(viewsets.ModelViewSet):
             data=summary,
             message=f'Bulk import completed: {len(created_projects)} imported, {len(duplicate_records)} duplicate(s), {len(failed_records)} failed.',
             status_code=status.HTTP_201_CREATED if created_projects else status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=['get'], url_path='mobile-details')
+    def mobile_details(self, request, pk=None):
+        project = self.get_object()
+        bundle = fetch_mobile_project_details_bundle(project, request=request)
+        return success_response(data=bundle)
+
+    @action(
+        detail=True,
+        methods=['post'],
+        url_path=r'mobile-documents/(?P<doc_id>[^/.]+)/review',
+    )
+    def review_mobile_document(self, request, pk=None, doc_id=None):
+        project = self.get_object()
+        decision = request.data.get('decision') or request.data.get('status') or ''
+        notes = request.data.get('notes') or ''
+        try:
+            updated = review_mobile_project_document(project, doc_id, decision, notes=notes)
+        except ValueError as exc:
+            return error_response(code='VALIDATION_ERROR', message=str(exc), status_code=status.HTTP_400_BAD_REQUEST)
+        except RuntimeError as exc:
+            return error_response(code='SUPABASE_UNCONFIGURED', message=str(exc), status_code=status.HTTP_400_BAD_REQUEST)
+        if updated is None:
+            return error_response(code='NOT_FOUND', message='Mobile document not found.', status_code=status.HTTP_404_NOT_FOUND)
+
+        log_audit(
+            user=request.user,
+            action=AuditAction.UPDATE,
+            entity_type='mobile_document_review',
+            entity_id=project.id,
+            after={'doc_id': doc_id, 'decision': str(decision).lower(), 'notes': notes},
+            request=request,
+        )
+        return success_response(
+            data=updated,
+            message=f'Document marked {str(decision).lower()}.',
         )
 

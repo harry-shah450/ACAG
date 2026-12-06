@@ -11,6 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.accounts.account_linking import (
+    sync_supabase_ai_hazard_resolution,
     sync_supabase_safety_incident_alert,
     sync_supabase_safety_incident_resolution,
 )
@@ -682,4 +683,5 @@ class AIHazardResolveView(APIView):
         defects['resolved_by'] = request.user.username
         res.defects_json = defects
         res.save(update_fields=['defects_json'])
+        sync_supabase_ai_hazard_resolution(res, resolved_by=request.user)
         return success_response(data={'id': f'AI-{res.id}', 'status': 'Resolved'}, message='AI hazard marked resolved.')

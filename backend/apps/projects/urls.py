@@ -34,4 +34,9 @@ urlpatterns = [
         MobileMediaView.as_view(),
         name='mobile-complaint-media',
     ),
+    path(
+        'projects/mobile-media/document/<str:doc_id>/<int:index>/',
+        MobileMediaView.as_view(),
+        name='mobile-document-media',
+    ),
 ] + router.urls

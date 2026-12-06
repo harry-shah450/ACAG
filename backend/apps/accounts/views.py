@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import JuniorEngineer, PasswordResetOTP, User
+from apps.accounts.account_linking import sync_supabase_mobile_project, sync_supabase_mobile_user_status
 from apps.accounts.serializers import (
     ForgotPasswordRequestSerializer,
     JuniorEngineerSerializer,
@@ -416,7 +417,15 @@ class UserDetailView(APIView):
                 )
             before = UserSerializer(user).data
             deleted_id = user.id
+            deleted_email = user.email
+            deleted_role = user.role
             user.delete()
+            if deleted_role in (UserRole.FIELD_ENGINEER, UserRole.HOUSE_OWNER):
+                sync_supabase_mobile_user_status(
+                    email=deleted_email,
+                    is_active=False,
+                    delete_account=True,
+                )
             log_audit(
                 user=request.user,
                 action=AuditAction.DELETE,
@@ -430,6 +439,8 @@ class UserDetailView(APIView):
         before = UserSerializer(user).data
         user.is_active = False
         user.save(update_fields=['is_active'])
+        if user.role in (UserRole.FIELD_ENGINEER, UserRole.HOUSE_OWNER):
+            sync_supabase_mobile_user_status(email=user.email, is_active=False)
 
         log_audit(
             user=request.user,
@@ -454,6 +465,8 @@ class UserActivateView(APIView):
         user.failed_login_attempts = 0
         user.locked_until = None
         user.save(update_fields=['is_active', 'failed_login_attempts', 'locked_until'])
+        if user.role in (UserRole.FIELD_ENGINEER, UserRole.HOUSE_OWNER):
+            sync_supabase_mobile_user_status(email=user.email, is_active=True)
 
         log_audit(
             user=request.user,
@@ -590,15 +603,25 @@ class JuniorEngineerDetailView(APIView):
 
         engineer = get_object_or_404(JuniorEngineer, pk=id)
         before = {'id': engineer.id, 'name': engineer.name, 'cnic': engineer.cnic, 'division': engineer.division}
+        affected_projects = list(Project.objects.filter(assigned_junior_engineer=engineer))
         Project.objects.filter(assigned_junior_engineer=engineer).update(
             assigned_engineer=None,
+            assigned_junior_engineer=None,
             assigned_engineer_name='Unassigned',
         )
         linked_user = engineer.user
+        eng_email = engineer.email or (linked_user.email if linked_user else '')
         deleted_id = engineer.id
         engineer.delete()
         if linked_user and not linked_user.is_superuser and linked_user.role == UserRole.FIELD_ENGINEER:
             linked_user.delete()
+        for proj in affected_projects:
+            proj.assigned_engineer = None
+            proj.assigned_junior_engineer = None
+            proj.assigned_engineer_name = 'Unassigned'
+            sync_supabase_mobile_project(proj, clear_assigned_engineer=True)
+        if eng_email:
+            sync_supabase_mobile_user_status(email=eng_email, is_active=False, delete_account=True)
         log_audit(
             user=request.user if request.user.is_authenticated else None,
             action=AuditAction.DELETE,

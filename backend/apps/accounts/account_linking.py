@@ -1662,3 +1662,210 @@ def sync_supabase_safety_incident_resolution(incident):
     except Exception as exc:
         logger.warning('Supabase safety incident resolution sync skipped/failed cleanly: %s', exc)
         return None
+
+
+def sync_supabase_mobile_user_status(*, email, is_active=True, delete_account=False):
+    """
+    Synchronize user deactivation, reactivation, or permanent deletion with mobile Supabase
+    Auth + `profiles.is_active`. Safe and idempotent when Supabase is unconfigured.
+    """
+    clean_email = normalize_email(email)
+    if not clean_email:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    try:
+        profile = _find_profile_by_email(supabase_url, service_key, clean_email)
+        auth_uid = _find_auth_user_id_by_email(supabase_url, service_key, clean_email) or (
+            (profile or {}).get('id')
+        )
+
+        if delete_account and auth_uid:
+            try:
+                _supabase_request(
+                    supabase_url,
+                    service_key,
+                    'DELETE',
+                    f'/auth/v1/admin/users/{auth_uid}',
+                )
+            except Exception as exc:
+                logger.warning('Supabase Auth delete fallback to ban for %s: %s', clean_email, exc)
+                _supabase_request(
+                    supabase_url,
+                    service_key,
+                    'PUT',
+                    f'/auth/v1/admin/users/{auth_uid}',
+                    {'ban_duration': '876000h'},
+                )
+        elif auth_uid:
+            _supabase_request(
+                supabase_url,
+                service_key,
+                'PUT',
+                f'/auth/v1/admin/users/{auth_uid}',
+                {'ban_duration': 'none' if is_active else '876000h'},
+            )
+
+        if profile and profile.get('id'):
+            _supabase_request(
+                supabase_url,
+                service_key,
+                'PATCH',
+                f'/rest/v1/profiles?id=eq.{_eq_filter(profile["id"])}',
+                {'is_active': False if delete_account else bool(is_active)},
+            )
+
+        return True if (auth_uid or profile) else None
+    except Exception as exc:
+        logger.warning('Supabase user status sync skipped/failed cleanly (%s): %s', clean_email, exc)
+        return None
+
+
+def sync_supabase_mobile_project_delete(case_id):
+    """Delete a project row in mobile Supabase `projects` when removed from Django."""
+    clean_code = (case_id or '').strip()
+    if not clean_code:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    try:
+        sb_proj = _find_project_by_code(supabase_url, service_key, clean_code)
+        if not sb_proj or not sb_proj.get('id'):
+            return None
+        _supabase_request(
+            supabase_url,
+            service_key,
+            'DELETE',
+            f'/rest/v1/projects?id=eq.{_eq_filter(sb_proj["id"])}',
+        )
+        return True
+    except Exception as exc:
+        logger.warning('Supabase project delete sync skipped/failed cleanly (%s): %s', clean_code, exc)
+        return None
+
+
+def sync_supabase_ai_hazard_resolution(ai_result, *, resolved_by=None):
+    """Notify the assigned mobile field engineer when Admin resolves an AI hazard."""
+    photo = getattr(ai_result, 'photo', None)
+    project = getattr(photo, 'project', None) if photo else None
+    if project is None:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    try:
+        _, project_uuid, engineer_user_id, _ = _resolve_supabase_project_and_parties(
+            supabase_url, service_key, project
+        )
+        if not engineer_user_id:
+            return None
+
+        case_id = getattr(project, 'case_id', '') or 'Project'
+        stage_no = getattr(photo, 'milestone_no', None)
+        defects = getattr(ai_result, 'defects_json', None) or {}
+        hazards = defects.get('hazards') if isinstance(defects.get('hazards'), list) else []
+        hazard_label = ', '.join(str(h) for h in hazards[:2]) or 'AI Hazard'
+        resolver = ''
+        if resolved_by is not None:
+            resolver = (resolved_by.get_full_name() or resolved_by.username or '').strip()
+
+        stage_label = f'Stage {stage_no}' if stage_no else 'Site inspection'
+        by_suffix = f' by {resolver}' if resolver else ''
+        return push_supabase_mobile_notification(
+            user_id=engineer_user_id,
+            title=f'AI Hazard Resolved: {case_id}',
+            body=f'[AI-{ai_result.id}] {hazard_label} ({stage_label}) marked resolved{by_suffix}.',
+            notif_type='success',
+            category='safety_incident',
+            project_uuid=project_uuid,
+        )
+    except Exception as exc:
+        logger.warning('Supabase AI hazard resolution sync skipped/failed cleanly: %s', exc)
+        return None
+
+
+def sync_supabase_compliance_status(project, updated_keys=None):
+    """
+    Sync manual Web Admin compliance overrides (`P`, `E`, `Q`) to mobile Supabase
+    `project_modules` and push a notification to engineer & owner.
+    """
+    if project is None:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    from django.utils import timezone
+
+    try:
+        _, project_uuid, engineer_user_id, owner_user_id = _resolve_supabase_project_and_parties(
+            supabase_url, service_key, project
+        )
+        if not project_uuid:
+            return None
+
+        keys = set(updated_keys or [])
+        now_iso = timezone.now().isoformat()
+        target_modules = set()
+        if 'plans_status' in keys and project.plans_status == 'COMPLETED':
+            target_modules.update([1, 2])
+        if ('environment_status' in keys and project.environment_status == 'COMPLETED') or (
+            'quality_status' in keys and project.quality_status == 'COMPLETED'
+        ):
+            target_modules.add(5)
+
+        for mod_no in sorted(target_modules):
+            try:
+                _supabase_request(
+                    supabase_url,
+                    service_key,
+                    'PATCH',
+                    f'/rest/v1/project_modules?project_id=eq.{_eq_filter(project_uuid)}&module_no=eq.{mod_no}',
+                    {'is_completed': True, 'completed_at': now_iso},
+                )
+            except Exception as exc:
+                logger.debug('Supabase project_modules compliance patch notice: %s', exc)
+
+        labels = []
+        if 'plans_status' in keys:
+            labels.append(f'Plans (P): {project.plans_status}')
+        if 'environment_status' in keys:
+            labels.append(f'Environment (E): {project.environment_status}')
+        if 'quality_status' in keys:
+            labels.append(f'Quality (Q): {project.quality_status}')
+        if not labels:
+            return None
+
+        case_id = getattr(project, 'case_id', '') or 'Project'
+        body = ', '.join(labels)
+        pushed = []
+        recipients = []
+        if engineer_user_id:
+            recipients.append(engineer_user_id)
+        if owner_user_id and owner_user_id not in recipients:
+            recipients.append(owner_user_id)
+
+        for uid in recipients:
+            res = push_supabase_mobile_notification(
+                user_id=uid,
+                title=f'Compliance Updated: {case_id}',
+                body=f'Admin updated project compliance — {body}.',
+                notif_type='info',
+                category='compliance_updated',
+                project_uuid=project_uuid,
+            )
+            if res is not None:
+                pushed.append(res)
+        return pushed or True
+    except Exception as exc:
+        logger.warning('Supabase compliance status sync skipped/failed cleanly: %s', exc)
+        return None
