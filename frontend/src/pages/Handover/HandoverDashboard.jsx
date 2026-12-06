@@ -40,6 +40,7 @@ export const HandoverDashboard = () => {
   const [selectedHandover, setSelectedHandover] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [eligibility, setEligibility] = useState(null);
   const [checklist, setChecklist] = useState({
     electricity_connected: false,
     gas_connected: false,
@@ -70,8 +71,9 @@ export const HandoverDashboard = () => {
 
   const getProjectId = (h) => h?.project_id || h?.project?.id || h?.id;
 
-  const handleOpenManage = (h) => {
+  const handleOpenManage = async (h) => {
     setSelectedHandover(h);
+    setEligibility(null);
     const sat = h.satisfaction_rating !== undefined && h.satisfaction_rating !== null
       ? h.satisfaction_rating
       : (h.occupant_details?.satisfaction_rating !== undefined ? h.occupant_details.satisfaction_rating : null);
@@ -83,6 +85,16 @@ export const HandoverDashboard = () => {
       satisfaction_rating: sat,
     });
     setModalOpen(true);
+
+    const pid = getProjectId(h);
+    if (pid) {
+      try {
+        const res = await handoverApi.checkEligibility(pid);
+        setEligibility(res?.data || null);
+      } catch (_) {
+        setEligibility(null);
+      }
+    }
   };
 
   const handleSaveChecklist = async () => {
@@ -92,10 +104,29 @@ export const HandoverDashboard = () => {
     try {
       await handoverApi.updateUtilities(pid, checklist);
       setModalOpen(false);
-      showToast('Handover utilities checklist updated.');
+      showToast('Handover utilities and rating saved. Complete both signatures (or Finalize Handover once eligible) to complete handover.');
       fetchData();
     } catch (e) {
       showToast(e?.response?.data?.message || 'Failed to update utilities', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFinalizeHandover = async () => {
+    const pid = getProjectId(selectedHandover);
+    if (!pid) return;
+    setSaving(true);
+    try {
+      await handoverApi.updateUtilities(pid, {
+        ...checklist,
+        handover_status: 'HANDED_OVER',
+      });
+      setModalOpen(false);
+      showToast('Handover approved and completion certificate synced!');
+      fetchData();
+    } catch (e) {
+      showToast(e?.response?.data?.message || 'Handover is not eligible yet.', 'error');
     } finally {
       setSaving(false);
     }
@@ -106,12 +137,20 @@ export const HandoverDashboard = () => {
     if (!pid) return;
     setSaving(true);
     try {
-      if (type === 'BENEFICIARY') {
-        await handoverApi.signBeneficiary(pid);
-        showToast('Beneficiary signature recorded.');
+      const res = type === 'BENEFICIARY'
+        ? await handoverApi.signBeneficiary(pid)
+        : await handoverApi.signEngineer(pid);
+      const updated = res?.data || {};
+      const bothSigned = Boolean(updated.beneficiary_signed_at && updated.engineer_signed_at);
+      if (updated.handover_status === 'HANDED_OVER') {
+        showToast('Handover approved & completion certificate issued!');
+      } else if (bothSigned && eligibility && !eligibility.eligible) {
+        showToast(
+          `Signatures recorded, but handover stayed Pending: ${(eligibility.reasons || [])[0] || 'Eligibility prerequisites incomplete.'}`,
+          'warning'
+        );
       } else {
-        await handoverApi.signEngineer(pid);
-        showToast('Engineer signature recorded.');
+        showToast(type === 'BENEFICIARY' ? 'Beneficiary signature recorded.' : 'Engineer signature recorded.');
       }
       setModalOpen(false);
       fetchData();
@@ -385,6 +424,30 @@ export const HandoverDashboard = () => {
             </div>
           )}
 
+          {/* Eligibility Status Banner */}
+          {eligibility && (
+            <div
+              className={`p-3 rounded-lg border text-xs ${
+                eligibility.eligible
+                  ? 'bg-[#A1F5BB]/35 border-[#0F6B3E]/40 text-[#00512C]'
+                  : 'bg-[#FFDCBD]/50 border-[#895000]/40 text-[#895000]'
+              }`}
+            >
+              <div className="font-bold">
+                {eligibility.eligible
+                  ? 'Eligible for Final Handover — sign below or click Approve & Finalize Handover.'
+                  : 'Not Eligible for Final Handover yet (stays Pending Handover until completed):'}
+              </div>
+              {!eligibility.eligible && Array.isArray(eligibility.reasons) && eligibility.reasons.length > 0 && (
+                <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
+                  {eligibility.reasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
           {/* Utilities Checklist */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -596,6 +659,20 @@ export const HandoverDashboard = () => {
                 );
               })()}
             </div>
+
+            {selectedHandover?.handover_status !== 'HANDED_OVER' && (
+              <button
+                type="button"
+                onClick={handleFinalizeHandover}
+                disabled={saving || (eligibility && !eligibility.eligible)}
+                className="w-full py-2.5 px-4 bg-[#0F6B3E] hover:bg-[#00512C] text-white font-bold rounded-lg shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                <FileCheck className="h-4 w-4" />
+                <span>
+                  {isRTL ? 'حوالگی منظور کریں اور سرٹیفکیٹ جاری کریں' : 'Approve & Finalize Handover'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </Modal>

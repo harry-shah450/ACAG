@@ -108,6 +108,7 @@ export const handoverApi = {
   getSummary: () => api.get('/handover/summary/'),
   getHandovers: (params) => api.get('/handover/records/', { params }),
   getProjectHandover: (id) => api.get(`/projects/${id}/handover/`),
+  checkEligibility: (id) => api.get(`/projects/${id}/handover/eligible/`),
   updateUtilities: (id, data) => api.patch(`/projects/${id}/handover/`, data),
   signBeneficiary: (id, data = {}) => api.post(`/projects/${id}/handover/sign/`, { role: 'beneficiary', ...data }),
   signEngineer: (id, data = {}) => api.post(`/projects/${id}/handover/sign/`, { role: 'engineer', ...data }),
