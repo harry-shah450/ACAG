@@ -1,6 +1,17 @@
+from datetime import timezone as dt_timezone
 import json
 from django.core.serializers.json import DjangoJSONEncoder
+from django.utils import timezone
 from apps.common.models import AuditLog
+
+
+def format_local_dt(dt, fmt='%Y-%m-%d %I:%M %p'):
+    """Convert a datetime to configured local TIME_ZONE (Asia/Karachi) and format it."""
+    if not dt:
+        return ''
+    if timezone.is_naive(dt):
+        dt = timezone.make_aware(dt, dt_timezone.utc)
+    return timezone.localtime(dt).strftime(fmt)
 
 
 def _to_json_safe(payload):

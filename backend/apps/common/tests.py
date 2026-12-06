@@ -238,3 +238,36 @@ class SystemSettingsAndEnforcementTestCase(TestCase):
             type=NotificationType.AI_VALIDATION_COMPLETE,
         ).count()
         self.assertGreater(after_enabled, after_disabled)
+
+    def test_timestamps_converted_to_pakistan_local_time(self):
+        from datetime import datetime, timezone as dt_timezone
+
+        utc_dt = datetime(2026, 12, 5, 16, 40, 15, tzinfo=dt_timezone.utc)
+        notif = Notification.objects.create(
+            user=self.admin,
+            type=NotificationType.AI_VALIDATION_COMPLETE,
+            title='TZ Check Notification',
+            body='Verify PKT conversion',
+            related_project=self.project,
+        )
+        Notification.objects.filter(pk=notif.pk).update(created_at=utc_dt)
+
+        log = AuditLog.objects.create(
+            user=self.admin,
+            action='UPDATE',
+            entity_type='project',
+            entity_id=self.project.id,
+        )
+        AuditLog.objects.filter(pk=log.pk).update(created_at=utc_dt)
+
+        self.client.force_authenticate(user=self.admin)
+        res_notif = self.client.get('/notifications/')
+        self.assertEqual(res_notif.status_code, status.HTTP_200_OK)
+        matched_notif = [r for r in res_notif.data['data']['results'] if r['id'] == notif.id][0]
+        self.assertEqual(matched_notif['time'], '2026-12-05 09:40 PM')
+        self.assertTrue(matched_notif['created_at'].endswith('+05:00'))
+
+        res_audit = self.client.get('/audit-logs/')
+        self.assertEqual(res_audit.status_code, status.HTTP_200_OK)
+        matched_log = [r for r in res_audit.data['data']['results'] if r['id'] == log.id][0]
+        self.assertEqual(matched_log['timestamp'], '2026-12-05 09:40:15 PM')

@@ -1102,7 +1102,8 @@ def _parse_visit_datetime(raw_value):
     if timezone.is_naive(dt_val):
         dt_val = timezone.make_aware(dt_val, dt_timezone.utc)
 
-    return dt_val, dt_val.isoformat(), dt_val.strftime('%d %b %Y')
+    local_dt = timezone.localtime(dt_val)
+    return local_dt, local_dt.isoformat(), local_dt.strftime('%d %b %Y')
 
 
 def sync_supabase_visit_schedule(visit, *, event='scheduled', reason='', sync_next_date=True):

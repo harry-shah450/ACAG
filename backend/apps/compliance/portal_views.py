@@ -21,7 +21,7 @@ from apps.common.enums import (
 )
 from apps.common.models import SystemSettings
 from apps.common.responses import error_response, success_response
-from apps.common.utils import log_audit
+from apps.common.utils import format_local_dt, log_audit
 from apps.common.views import create_portal_notification
 from apps.compliance.models import ESSInspection, SafetyIncident
 from apps.projects.models import Photo, Project
@@ -646,7 +646,7 @@ class AIHazardListView(APIView):
                 'severity': severity,
                 'status': hazard_status,
                 'engineerAssigned': proj.assigned_engineer_name or 'Unassigned',
-                'detectedAt': res.processed_at.strftime('%Y-%m-%d %H:%M') if res.processed_at else '',
+                'detectedAt': format_local_dt(res.processed_at, '%Y-%m-%d %I:%M %p'),
                 'photoUrl': build_mobile_media_url(res.photo.image_ref, request=request),
                 'boundingBox': first_box,
                 'boundingBoxes': boxes,
