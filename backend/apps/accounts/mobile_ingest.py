@@ -1354,9 +1354,13 @@ def _create_django_project_from_supabase(supabase_url, service_key, sb_proj, pro
     owner_prof = _fetch_profile_safe(supabase_url, service_key, sb_proj.get('owner_user_id'), profile_cache) or {}
     eng_prof = _fetch_profile_safe(supabase_url, service_key, sb_proj.get('assigned_engineer_id'), profile_cache) or {}
 
+    title_str = str(sb_proj.get('title') or '').strip()
+    title_owner = ''
+    if '—' in title_str:
+        title_owner = title_str.split('—', 1)[1].strip()
     owner_name = (
-        str(sb_proj.get('owner_name') or '').strip()
-        or str(owner_prof.get('full_name') or '').strip()
+        str(owner_prof.get('full_name') or '').strip()
+        or title_owner
         or f'Beneficiary ({code})'
     )
     owner_phone = str(sb_proj.get('owner_phone') or owner_prof.get('phone') or '').strip()
@@ -1364,7 +1368,7 @@ def _create_django_project_from_supabase(supabase_url, service_key, sb_proj, pro
     owner_email = normalize_email(owner_prof.get('email') or '')
 
     eng_email = normalize_email(eng_prof.get('email') or '')
-    eng_name = str(sb_proj.get('engineer_name') or eng_prof.get('full_name') or '').strip()
+    eng_name = str(eng_prof.get('full_name') or '').strip()
     matched_eng = None
     matched_junior = None
     if eng_email:
@@ -1582,8 +1586,8 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
     try:
         proj_query = (
             '/rest/v1/projects?select=id,project_code,title,status,current_phase,progress_percent,'
-            'project_type,assigned_engineer_id,owner_user_id,owner_name,owner_phone,'
-            'engineer_name,city,district,tehsil,address,lat,lng,plot_size_label,construction_area_sqft'
+            'project_type,assigned_engineer_id,owner_user_id,owner_phone,'
+            'city,district,tehsil,address,lat,lng,plot_size_label,construction_area_sqft'
         )
         if project_case_id:
             proj_query += f'&project_code=eq.{_eq_filter(project_case_id)}&limit=1'
@@ -1606,7 +1610,8 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
                 .first()
             )
             if dj_proj is None:
-                if code.upper() == 'ACAG-1' and not sb_proj.get('owner_user_id'):
+                # Skip legacy mobile-only demo seed rows (`ACAG-1`..`ACAG-8`).
+                if re.match(r'^ACAG-\d{1,2}$', code, re.IGNORECASE):
                     continue
                 dj_proj = _create_django_project_from_supabase(
                     supabase_url, service_key, sb_proj, profile_cache, stats
