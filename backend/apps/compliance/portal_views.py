@@ -10,7 +10,10 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
-from apps.accounts.account_linking import sync_supabase_safety_incident_alert
+from apps.accounts.account_linking import (
+    sync_supabase_safety_incident_alert,
+    sync_supabase_safety_incident_resolution,
+)
 from apps.accounts.mobile_ingest import build_mobile_media_url, maybe_sync_mobile_ingest
 from apps.common.enums import (
     AuditAction,
@@ -34,7 +37,7 @@ def _can_edit_compliance(user):
     return user.role in (UserRole.ADMIN, UserRole.FIELD_ENGINEER) or user.is_superuser
 
 
-def _format_incident(inc):
+def _format_incident(inc, request=None):
     return {
         'id': inc.incident_code,
         'pk': inc.id,
@@ -47,7 +50,7 @@ def _format_incident(inc):
         'assignedEngineer': inc.assigned_engineer_name or inc.project.assigned_engineer_name or 'Unassigned',
         'description': inc.description,
         'resolutionNotes': inc.resolution_notes,
-        'photoUrl': inc.photo_path,
+        'photoUrl': build_mobile_media_url(inc.photo_path, request=request),
         'reportedDate': inc.reported_date.isoformat() if hasattr(inc.reported_date, 'isoformat') else (str(inc.reported_date) if inc.reported_date else ''),
         'resolvedAt': inc.resolved_at.isoformat() if inc.resolved_at else None,
         'createdAt': inc.created_at.isoformat() if inc.created_at else '',
@@ -84,8 +87,9 @@ class SafetyIncidentListCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        maybe_sync_mobile_ingest()
         incidents = SafetyIncident.objects.select_related('project').order_by('-created_at')
-        data = [_format_incident(inc) for inc in incidents]
+        data = [_format_incident(inc, request=request) for inc in incidents]
         return success_response(data={'results': data, 'count': len(data)})
 
     def post(self, request):
@@ -187,7 +191,7 @@ class SafetyIncidentListCreateView(APIView):
                 except Exception as exc:
                     logging.getLogger(__name__).warning('Critical hazard email dispatch failed cleanly: %s', exc)
 
-        return success_response(data=_format_incident(inc), message='Safety incident logged.', status_code=201)
+        return success_response(data=_format_incident(inc, request=request), message='Safety incident logged.', status_code=201)
 
 
 class SafetyIncidentResolveView(APIView):
@@ -196,7 +200,10 @@ class SafetyIncidentResolveView(APIView):
     def post(self, request, id):
         if not _can_edit_compliance(request.user):
             return error_response(code='PERMISSION_DENIED', message='Permission denied.', status_code=403)
-        inc = SafetyIncident.objects.filter(pk=id).first() if str(id).isdigit() else SafetyIncident.objects.filter(incident_code__iexact=str(id)).first()
+        qs = SafetyIncident.objects.select_related(
+            'project', 'project__assigned_engineer', 'project__assigned_junior_engineer'
+        )
+        inc = qs.filter(pk=id).first() if str(id).isdigit() else qs.filter(incident_code__iexact=str(id)).first()
         if inc is None:
             return error_response(code='NOT_FOUND', message='Safety incident not found.', status_code=404)
 
@@ -221,7 +228,8 @@ class SafetyIncidentResolveView(APIView):
             after={'incident_code': inc.incident_code, 'case_id': project.case_id},
             request=request,
         )
-        return success_response(data=_format_incident(inc), message='Safety incident resolved.')
+        sync_supabase_safety_incident_resolution(inc)
+        return success_response(data=_format_incident(inc, request=request), message='Safety incident resolved.')
 
 
 class SafetyIncidentAssignView(APIView):
@@ -250,7 +258,7 @@ class SafetyIncidentAssignView(APIView):
             request=request,
         )
         sync_supabase_safety_incident_alert(inc, event='assigned')
-        return success_response(data=_format_incident(inc), message='Engineer assigned to incident.')
+        return success_response(data=_format_incident(inc, request=request), message='Engineer assigned to incident.')
 
 
 class ESSInspectionListCreateView(APIView):

@@ -1569,3 +1569,96 @@ def sync_supabase_handover_completion(project, handover):
     except Exception as exc:
         logger.warning('Supabase handover sync skipped/failed cleanly: %s', exc)
         return None
+
+
+def sync_supabase_safety_incident_resolution(incident):
+    """
+    Sync an admin-resolved SafetyIncident back to mobile Supabase:
+    - If `CMP-...` (ingested from `complaints`): patch `complaints` row to
+      `status='resolved'`, `response_text`, `responded_at`, `updated_at`, and notify
+      the homeowner (`raised_by` or resolved project owner).
+    - If `INC-...`: notify the assigned field engineer in Supabase `notifications`.
+    """
+    if incident is None or getattr(incident, 'project', None) is None:
+        return None
+
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key:
+        return None
+
+    from django.utils import timezone
+
+    project = incident.project
+    code = (getattr(incident, 'incident_code', '') or '').strip()
+    notes = (getattr(incident, 'resolution_notes', '') or '').strip() or 'Resolved by administrator.'
+    case_id = getattr(project, 'case_id', '') or 'Project'
+    issue_type = (getattr(incident, 'issue_type', '') or 'Safety Issue').strip()
+
+    try:
+        _, project_uuid, engineer_user_id, owner_user_id = _resolve_supabase_project_and_parties(
+            supabase_url,
+            service_key,
+            project,
+            engineer_name=getattr(incident, 'assigned_engineer_name', '') or '',
+        )
+        if not project_uuid:
+            return None
+
+        resolved_dt = getattr(incident, 'resolved_at', None) or timezone.now()
+        resolved_iso = resolved_dt.isoformat()
+
+        if code.upper().startswith('CMP-'):
+            prefix = code[4:].lower()
+            rows = _supabase_request(
+                supabase_url,
+                service_key,
+                'GET',
+                f'/rest/v1/complaints?project_id=eq.{_eq_filter(project_uuid)}'
+                '&select=id,raised_by,category,status',
+            )
+            matched = None
+            for row in rows if isinstance(rows, list) else []:
+                compact = str(row.get('id') or '').replace('-', '').lower()
+                if prefix and compact.startswith(prefix):
+                    matched = row
+                    break
+
+            target_owner_id = (matched or {}).get('raised_by') or owner_user_id
+            if matched and matched.get('id'):
+                _supabase_request(
+                    supabase_url,
+                    service_key,
+                    'PATCH',
+                    f'/rest/v1/complaints?id=eq.{_eq_filter(matched["id"])}',
+                    {
+                        'status': 'resolved',
+                        'response_text': notes,
+                        'responded_at': resolved_iso,
+                        'updated_at': resolved_iso,
+                    },
+                )
+
+            if target_owner_id:
+                return push_supabase_mobile_notification(
+                    user_id=target_owner_id,
+                    title=f'Complaint Resolved: {case_id}',
+                    body=f'[{code}] {issue_type} — {notes}',
+                    notif_type='success',
+                    category='complaint_resolved',
+                    project_uuid=project_uuid,
+                )
+            return True if matched else None
+
+        if engineer_user_id:
+            return push_supabase_mobile_notification(
+                user_id=engineer_user_id,
+                title=f'Safety Incident Resolved: {case_id}',
+                body=f'[{code}] {issue_type} — {notes}',
+                notif_type='success',
+                category='safety_incident',
+                project_uuid=project_uuid,
+            )
+        return None
+    except Exception as exc:
+        logger.warning('Supabase safety incident resolution sync skipped/failed cleanly: %s', exc)
+        return None

@@ -29,4 +29,9 @@ urlpatterns = [
         MobileMediaView.as_view(),
         name='mobile-project-image-media',
     ),
+    path(
+        'projects/mobile-media/complaint/<str:complaint_id>/',
+        MobileMediaView.as_view(),
+        name='mobile-complaint-media',
+    ),
 ] + router.urls

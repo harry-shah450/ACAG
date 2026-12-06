@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.account_linking import sync_supabase_visit_schedule
 from apps.accounts.mobile_ingest import (
+    fetch_mobile_complaint_media_bytes,
     fetch_mobile_project_image_bytes,
     fetch_mobile_stage_media_bytes,
     maybe_sync_mobile_ingest,
@@ -292,11 +293,13 @@ class MobileMediaView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    def get(self, request, stage_id=None, index=0, image_id=None):
+    def get(self, request, stage_id=None, index=0, image_id=None, complaint_id=None):
         if stage_id is not None:
             raw_bytes, mime = fetch_mobile_stage_media_bytes(stage_id, index=index)
         elif image_id is not None:
             raw_bytes, mime = fetch_mobile_project_image_bytes(image_id)
+        elif complaint_id is not None:
+            raw_bytes, mime = fetch_mobile_complaint_media_bytes(complaint_id)
         else:
             raw_bytes, mime = None, None
 

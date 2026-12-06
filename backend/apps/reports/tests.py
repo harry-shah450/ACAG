@@ -68,14 +68,14 @@ class ReportsAPITestCase(TestCase):
             'Case ID',
             'Applicant Name',
             'Contact',
+            'Division',
+            'District',
             'Tehsil',
             'GPS Coordinates',
-            'Loan Approved',
-            'Loan Disbursed',
+            'Assigned Engineer',
             'Visit Date',
             'Overall Work Progress %',
             'Current Status',
-            'Overall Engineer Rating',
             'Remarks',
         ]
 

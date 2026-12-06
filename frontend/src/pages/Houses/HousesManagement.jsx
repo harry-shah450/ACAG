@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
-import { projectsApi, usersApi } from '../../api/endpoints';
+import { complianceApi, projectsApi, usersApi } from '../../api/endpoints';
 import { formatPakPhoneInput, isValidPakPhone, PAK_PHONE_ERROR } from '../../utils/phone';
 import { generateDomainPdf } from '../../utils/pdfGenerator';
 import { TablePagination, paginateItems, DEFAULT_PAGE_SIZE } from '../../components/common/TablePagination';
@@ -1022,9 +1022,29 @@ export const HousesManagement = () => {
                     <span className="text-[#6F7A70]">GPS Coordinates:</span>
                     <span className="font-mono font-bold text-[#00512C]">{selectedHouse.lat}, {selectedHouse.lng}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between items-center gap-2">
                     <span className="text-slate-500">Plans / Env / Quality:</span>
-                    <span className="font-bold">{selectedHouse.plansStatus} / {selectedHouse.environmentStatus} / {selectedHouse.qualityStatus}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold">{selectedHouse.plansStatus} / {selectedHouse.environmentStatus} / {selectedHouse.qualityStatus}</span>
+                      {selectedHouse.plansStatus !== 'COMPLETED' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await complianceApi.updateStatus(selectedHouse.dbId, { plans_status: 'COMPLETED' });
+                              setSelectedHouse({ ...selectedHouse, plansStatus: 'COMPLETED' });
+                              await fetchBackendData();
+                              showToast(`Plans approved (P) for ${selectedHouse.id}.`);
+                            } catch (err) {
+                              showToast(err?.response?.data?.message || 'Failed to approve plans.', 'error');
+                            }
+                          }}
+                          className="px-2 py-0.5 rounded bg-[#00512C] hover:bg-[#0F6B3E] text-white text-[10px] font-bold transition cursor-pointer"
+                        >
+                          Approve Plans (P)
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 

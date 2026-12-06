@@ -103,17 +103,19 @@ class ProjectsAPITestCase(TestCase):
             'progress_pct_reported': 5.0,
             'engineer_remarks': 'First visit',
         }
-        # Attempting visit 2 first should fail
-        with self.assertRaises(Exception):
-            ProjectService.create_visit(self.project, self.field_engineer, visit_no='2', data=data)
-
-        # Visit 1 should succeed
-        v1 = ProjectService.create_visit(self.project, self.field_engineer, visit_no='1', data=data)
+        # Auto-numbered first visit succeeds as VST-1 when visit_no is blank/None
+        v1 = ProjectService.create_visit(self.project, self.field_engineer, visit_no=None, data=data)
         self.assertIsNotNone(v1.id)
+        self.assertEqual(v1.visit_no, 'VST-1')
 
-        # Creating another Visit 1 should fail (sequence expects 2)
-        with self.assertRaises(Exception):
-            ProjectService.create_visit(self.project, self.field_engineer, visit_no='1', data=data)
+        # Explicit visit numbers (including out-of-order or repeated labels) are accepted cleanly
+        v2 = ProjectService.create_visit(self.project, self.field_engineer, visit_no='2', data=data)
+        self.assertIsNotNone(v2.id)
+        self.assertEqual(v2.visit_no, '2')
+
+        v3 = ProjectService.create_visit(self.project, self.field_engineer, visit_no='1', data=data)
+        self.assertIsNotNone(v3.id)
+        self.assertEqual(v3.visit_no, '1')
 
     def test_create_project_engineer_role_validation(self):
         self.client.force_authenticate(user=self.admin)
@@ -257,11 +259,18 @@ class ProjectsAPITestCase(TestCase):
         owner_user = User.objects.get(email='jawad.owner@gmail.com')
         self.assertEqual(owner_user.role, UserRole.HOUSE_OWNER)
 
-        # Owner logs in and sees their project
+        # Owner cannot log into web portal without portal='mobile', and succeeds with portal='mobile'
         owner_client = APIClient()
+        blocked_login = owner_client.post('/auth/login/', {
+            'email': 'jawad.owner@gmail.com',
+            'password': 'Password123!',
+        }, format='json')
+        self.assertEqual(blocked_login.status_code, status.HTTP_403_FORBIDDEN)
+
         login_owner = owner_client.post('/auth/login/', {
             'email': 'jawad.owner@gmail.com',
             'password': 'Password123!',
+            'portal': 'mobile',
         }, format='json')
         self.assertEqual(login_owner.status_code, status.HTTP_200_OK)
         owner_client.force_authenticate(user=owner_user)
@@ -803,6 +812,11 @@ class MobileIngestTestCase(TestCase):
                 }]
             if path.startswith('/rest/v1/owner_feedback?'):
                 return [{'id': 'fb-1', 'project_id': 'sb-proj-ing-1', 'rating': 5, 'created_at': '2026-12-05T14:05:00+00:00'}]
+            if path.startswith('/rest/v1/project_modules?'):
+                return [
+                    {'project_id': 'sb-proj-ing-1', 'module_no': 1},
+                    {'project_id': 'sb-proj-ing-1', 'module_no': 2},
+                ]
             if path.startswith('/rest/v1/profiles?id=eq.sb-eng-hamza'):
                 return [{'id': 'sb-eng-hamza', 'email': 'ingest.eng@example.com', 'full_name': 'Hamza Ali'}]
             return []
@@ -818,13 +832,14 @@ class MobileIngestTestCase(TestCase):
             res_sync = self.client.post('/sync/mobile-ingest/', {}, format='json')
             self.assertEqual(res_sync.status_code, status.HTTP_200_OK)
             sync_data = res_sync.data['data']
-            self.assertEqual(sync_data['projects_updated'], 1)
+            self.assertEqual(sync_data['projects_updated'], 2)
             self.assertEqual(sync_data['compliance_synced'], 1)
             self.assertEqual(sync_data['handovers_synced'], 1)
 
             self.project.refresh_from_db()
-            # D: House type updated
+            # D: House type updated & Plans status updated from Module 01+02
             self.assertEqual(self.project.project_type, ProjectType.COMPLETED_HOME)
+            self.assertEqual(self.project.plans_status, 'COMPLETED')
             # E: Compliance & site risk flag updated
             self.assertTrue(self.project.site_risk_flag)
             self.assertEqual(self.project.environment_status, 'PENDING')
@@ -864,3 +879,145 @@ class MobileIngestTestCase(TestCase):
             self.assertIsNotNone(rec)
             self.assertEqual(rec['handover_status'], 'PENDING_HANDOVER')
             self.assertEqual(rec['satisfaction_rating'], 4)
+
+    def test_ingest_owner_complaints_media_and_resolution_sync(self):
+        import os
+        from unittest.mock import patch
+        from apps.accounts.mobile_ingest import complaint_incident_code, reset_mobile_ingest_throttle
+        from apps.compliance.models import SafetyIncident
+
+        reset_mobile_ingest_throttle()
+        sample_png_b64 = (
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8'
+            '/w8AAgMBgJdN4k0AAAAASUVORK5CYII='
+        )
+        complaint_uuid = 'a1b2c3d4-e5f6-4789-9012-3456789abcde'
+        sb_calls = []
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            sb_calls.append((method, path, payload))
+            if method == 'GET' and path.startswith('/rest/v1/projects?'):
+                return [{
+                    'id': 'sb-proj-ing-1',
+                    'project_code': 'ING-2026-01',
+                    'status': 'in_progress',
+                    'current_phase': 'Foundation',
+                    'progress_percent': 25,
+                    'project_type': 'NEW_CONSTRUCTION',
+                    'assigned_engineer_id': 'sb-eng-hamza',
+                    'owner_id': 'sb-owner-1',
+                }]
+            if method == 'GET' and path.startswith('/rest/v1/complaints?'):
+                return [{
+                    'id': complaint_uuid,
+                    'project_id': 'sb-proj-ing-1',
+                    'raised_by': 'sb-owner-1',
+                    'category': 'water_leakage',
+                    'description': 'Dampness along kitchen wall',
+                    'location_text': 'Kitchen North Wall',
+                    'priority': 'high',
+                    'status': 'submitted',
+                    'photo_base64': f'data:image/png;base64,{sample_png_b64}',
+                    'photos_json': [],
+                    'created_at': '2026-12-06T09:00:00+00:00',
+                    'updated_at': '2026-12-06T09:00:00+00:00',
+                }]
+            if method == 'GET' and path.startswith('/rest/v1/profiles?id=eq.sb-eng-hamza'):
+                return [{'id': 'sb-eng-hamza', 'email': 'ingest.eng@example.com', 'full_name': 'Hamza Ali'}]
+            if method == 'PATCH' and path.startswith('/rest/v1/complaints?'):
+                return [{'id': complaint_uuid, **(payload or {})}]
+            if method == 'POST' and path.startswith('/rest/v1/notifications'):
+                return [{'id': 'notif-1', **(payload or {})}]
+            return []
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.mobile_ingest._supabase_request',
+            side_effect=fake_supabase,
+        ), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            res_sync = self.client.post('/sync/mobile-ingest/', {}, format='json')
+            self.assertEqual(res_sync.status_code, status.HTTP_200_OK)
+            self.assertEqual(res_sync.data['data']['complaints_synced'], 1)
+
+            expected_code = complaint_incident_code(complaint_uuid)
+            self.assertLessEqual(len(expected_code), 30)
+            inc = SafetyIncident.objects.get(incident_code=expected_code)
+            self.assertEqual(inc.status, 'Open')
+            self.assertEqual(inc.severity, 'High')
+            self.assertIn('Water Leakage', inc.issue_type)
+            self.assertIn('Kitchen North Wall', inc.description)
+
+            self.project.refresh_from_db()
+            self.assertEqual(self.project.open_safety_issues, 1)
+            self.assertEqual(self.project.safety_status, 'Alert')
+
+            list_res = self.client.get('/compliance/incidents/')
+            self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+            matched_item = next(
+                (item for item in list_res.data['data']['results'] if item['id'] == expected_code),
+                None,
+            )
+            self.assertIsNotNone(matched_item)
+            self.assertEqual(
+                matched_item['photoUrl'],
+                f'http://testserver/projects/mobile-media/complaint/{complaint_uuid}/',
+            )
+
+            anon = APIClient()
+            media_res = anon.get(f'/projects/mobile-media/complaint/{complaint_uuid}/')
+            self.assertEqual(media_res.status_code, status.HTTP_200_OK)
+            self.assertEqual(media_res['Content-Type'], 'image/png')
+            self.assertTrue(media_res.content.startswith(b'\x89PNG'))
+
+            # Admin resolves complaint -> patches Supabase `complaints` and notifies owner
+            res_resolve = self.client.post(
+                f'/compliance/incidents/{expected_code}/resolve/',
+                {'resolution_notes': 'Waterproofing membrane applied and tested.'},
+                format='json',
+            )
+            self.assertEqual(res_resolve.status_code, status.HTTP_200_OK)
+            self.assertEqual(res_resolve.data['data']['status'], 'Resolved')
+
+            self.project.refresh_from_db()
+            self.assertEqual(self.project.open_safety_issues, 0)
+            self.assertEqual(self.project.safety_status, 'Safe')
+
+            patch_calls = [c for c in sb_calls if c[0] == 'PATCH' and '/rest/v1/complaints?' in c[1]]
+            self.assertEqual(len(patch_calls), 1)
+            self.assertEqual(patch_calls[0][2]['status'], 'resolved')
+            self.assertIn('Waterproofing membrane', patch_calls[0][2]['response_text'])
+
+            owner_notifs = [
+                c for c in sb_calls
+                if c[0] == 'POST' and c[1] == '/rest/v1/notifications' and (c[2] or {}).get('user_id') == 'sb-owner-1'
+            ]
+            self.assertEqual(len(owner_notifs), 1)
+            self.assertEqual(owner_notifs[0][2]['category'], 'complaint_resolved')
+
+            # Normal HSE incident resolved -> notifies assigned engineer
+            std_inc = SafetyIncident.objects.create(
+                incident_code='INC-9001',
+                project=self.project,
+                issue_type='Missing Guardrail',
+                severity='High',
+                status='Open',
+                assigned_engineer_name='Hamza Ali',
+            )
+            res_std = self.client.post(
+                f'/compliance/incidents/{std_inc.incident_code}/resolve/',
+                {'resolution_notes': 'Guardrail installed.'},
+                format='json',
+            )
+            self.assertEqual(res_std.status_code, status.HTTP_200_OK)
+            eng_notifs = [
+                c for c in sb_calls
+                if c[0] == 'POST' and c[1] == '/rest/v1/notifications' and (c[2] or {}).get('user_id') == 'sb-eng-hamza'
+            ]
+            self.assertEqual(len(eng_notifs), 1)
+            self.assertEqual(eng_notifs[0][2]['category'], 'safety_incident')

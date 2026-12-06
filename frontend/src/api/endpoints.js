@@ -99,9 +99,9 @@ export const reviewApi = {
   getQueue: (params) => api.get('/review/queue/', { params }),
   getDetail: (projectId, milestoneNo) => api.get(`/review/${projectId}/${milestoneNo}/`),
   submitReview: (projectId, milestoneNo, data) => api.post(`/review/${projectId}/${milestoneNo}/submit/`, data),
-  getHistory: (projectId) => api.get(`/review/${projectId}/history/`),
-  getAIStats: () => api.get('/ai/stats/'),
-  analyzePhoto: (data) => api.post('/ai/analyze/', data),
+  getHistory: (projectId) => api.get(`/review/projects/${projectId}/history/`),
+  getAIStats: () => api.get('/compliance/ai-hazards/'),
+  analyzePhoto: (data) => api.post('/ai/analyze-photo/', data),
 };
 
 export const handoverApi = {

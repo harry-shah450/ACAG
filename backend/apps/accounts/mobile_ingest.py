@@ -182,6 +182,40 @@ def fetch_mobile_project_image_bytes(image_id):
         return None, None
 
 
+def fetch_mobile_complaint_media_bytes(complaint_id):
+    """Fetch and decode a homeowner complaint photo from Supabase `complaints`."""
+    supabase_url, service_key = get_mobile_supabase_credentials()
+    if not supabase_url or not service_key or not complaint_id:
+        return None, None
+
+    try:
+        rows = _supabase_request(
+            supabase_url,
+            service_key,
+            'GET',
+            f'/rest/v1/complaints?id=eq.{_eq_filter(complaint_id)}&select=id,photo_base64,photos_json&limit=1',
+        )
+        row = _first_row(rows)
+        if not row:
+            return None, None
+
+        raw = row.get('photo_base64')
+        if not raw and isinstance(row.get('photos_json'), list):
+            for entry in row.get('photos_json') or []:
+                if isinstance(entry, str) and entry.strip():
+                    raw = entry
+                    break
+                if isinstance(entry, dict):
+                    candidate = entry.get('base64') or entry.get('image_base64') or entry.get('url')
+                    if isinstance(candidate, str) and candidate.strip():
+                        raw = candidate
+                        break
+        return decode_mobile_image_bytes(raw)
+    except Exception as exc:
+        logger.warning('Failed to fetch mobile complaint media %s: %s', complaint_id, exc)
+        return None, None
+
+
 def _parse_iso_datetime(raw_value, fallback=None):
     if not raw_value:
         return fallback or timezone.now()
@@ -1094,6 +1128,133 @@ def _ingest_compliance_and_handover(
             stats['handovers_synced'] += 1
 
 
+def _ingest_plans_status(project, completed_module_nos, stats):
+    """Mark `plans_status = COMPLETED` once mobile Module 01 & Module 02 are completed."""
+    if 1 in completed_module_nos and 2 in completed_module_nos:
+        if project.plans_status != ComplianceStatus.COMPLETED:
+            project.plans_status = ComplianceStatus.COMPLETED
+            project.save(update_fields=['plans_status', 'updated_at'])
+            stats['projects_updated'] += 1
+
+
+_COMPLAINT_PRIORITY_MAP = {
+    'critical': 'Critical',
+    'urgent': 'Critical',
+    'high': 'High',
+    'medium': 'Medium',
+    'normal': 'Medium',
+    'low': 'Low',
+}
+
+
+def complaint_incident_code(complaint_id):
+    """Build deterministic <=30-char SafetyIncident code from a Supabase complaint UUID."""
+    compact = str(complaint_id or '').replace('-', '').strip().upper()
+    return f'CMP-{compact[:26]}'
+
+
+def _ingest_project_complaints(project, complaint_rows, stats):
+    """Ingest homeowner `complaints` from mobile Supabase into Django `SafetyIncident`."""
+    if not complaint_rows:
+        return
+
+    from apps.common.enums import NotificationPriority, NotificationType
+    from apps.common.views import create_portal_notification
+    from apps.compliance.models import SafetyIncident
+
+    recompute_safety = False
+    for row in complaint_rows:
+        cid = str(row.get('id') or '').strip()
+        if not cid:
+            continue
+
+        code = complaint_incident_code(cid)
+        cat_raw = str(row.get('category') or 'General').strip() or 'General'
+        cat_label = cat_raw.replace('_', ' ').strip().title()
+        issue_type = f'Owner Complaint — {cat_label}'[:255]
+
+        priority_raw = str(row.get('priority') or 'medium').strip().lower()
+        severity = _COMPLAINT_PRIORITY_MAP.get(priority_raw, 'Medium')
+
+        desc = str(row.get('description') or '').strip()
+        loc = str(row.get('location_text') or '').strip()
+        if loc and f'Location: {loc}' not in desc:
+            desc = f'{desc} (Location: {loc})'.strip() if desc else f'Location: {loc}'
+
+        has_photo = bool((row.get('photo_base64') or '').strip())
+        if not has_photo and isinstance(row.get('photos_json'), list):
+            has_photo = any(bool(entry) for entry in row.get('photos_json') or [])
+        photo_ref = f'/projects/mobile-media/complaint/{cid}/' if has_photo else ''
+
+        sb_status = str(row.get('status') or 'submitted').strip().lower()
+        is_resolved = sb_status in ('resolved', 'closed')
+        resp_text = str(row.get('response_text') or '').strip()
+        resolved_at = (
+            _parse_iso_datetime(row.get('responded_at') or row.get('updated_at'))
+            if is_resolved
+            else None
+        )
+
+        existing = SafetyIncident.objects.filter(incident_code=code).first()
+        if existing is None:
+            inc = SafetyIncident.objects.create(
+                incident_code=code,
+                project=project,
+                issue_type=issue_type,
+                severity=severity,
+                status='Resolved' if is_resolved else 'Open',
+                assigned_engineer_name=project.assigned_engineer_name or '',
+                description=desc,
+                resolution_notes=resp_text if is_resolved else '',
+                photo_path=photo_ref,
+                resolved_at=resolved_at,
+            )
+            if row.get('created_at'):
+                created_dt = _parse_iso_datetime(row.get('created_at'))
+                SafetyIncident.objects.filter(pk=inc.pk).update(reported_date=created_dt.date())
+
+            stats['complaints_synced'] += 1
+            if not is_resolved:
+                recompute_safety = True
+                create_portal_notification(
+                    notif_type=NotificationType.QUALITY_ISSUE,
+                    title=f'Homeowner Complaint ({severity}): {project.case_id}',
+                    body=f'{issue_type} — {desc or "Requires site follow-up."}',
+                    project=project,
+                    priority=NotificationPriority.HIGH if severity in ('Critical', 'High') else NotificationPriority.MEDIUM,
+                )
+            continue
+
+        # Update existing ingested record idempotently without overriding Django's Resolved state
+        changed_fields = []
+        if photo_ref and existing.photo_path != photo_ref:
+            existing.photo_path = photo_ref
+            changed_fields.append('photo_path')
+        if is_resolved and existing.status != 'Resolved':
+            existing.status = 'Resolved'
+            existing.resolution_notes = resp_text or existing.resolution_notes or 'Resolved via mobile app.'
+            existing.resolved_at = resolved_at or timezone.now()
+            changed_fields.extend(['status', 'resolution_notes', 'resolved_at'])
+            recompute_safety = True
+
+        if changed_fields:
+            existing.save(update_fields=changed_fields)
+            stats['complaints_synced'] += 1
+
+    if recompute_safety:
+        open_qs = SafetyIncident.objects.filter(project=project, status='Open')
+        open_cnt = open_qs.count()
+        project.open_safety_issues = open_cnt
+        if open_cnt == 0:
+            project.safety_status = 'Safe'
+        elif open_qs.filter(severity='Critical').exists():
+            project.safety_status = 'Critical'
+        else:
+            project.safety_status = 'Alert'
+        project.save(update_fields=['open_safety_issues', 'safety_status', 'updated_at'])
+        stats['projects_updated'] += 1
+
+
 def sync_mobile_supabase_ingest(*, project_case_id=None):
     """
     Pull mobile app submissions (visits, completed stages, photos, AI payloads,
@@ -1115,6 +1276,7 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
         'ai_results_synced': 0,
         'compliance_synced': 0,
         'handovers_synced': 0,
+        'complaints_synced': 0,
     }
 
     try:
@@ -1189,6 +1351,19 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
             '&select=id,project_id,rating,category,comments,created_at'
             '&order=created_at.desc',
         )
+        module_rows = _safe_supabase_list(
+            supabase_url,
+            service_key,
+            f'/rest/v1/project_modules?project_id=in.({uuid_filter})'
+            '&is_completed=eq.true&select=project_id,module_no',
+        )
+        complaint_rows = _safe_supabase_list(
+            supabase_url,
+            service_key,
+            f'/rest/v1/complaints?project_id=in.({uuid_filter})'
+            '&select=id,project_id,raised_by,category,description,location_text,priority,status,response_text,responded_at,photo_base64,photos_json,created_at,updated_at'
+            '&order=created_at.asc',
+        )
 
         visits_by_proj = {}
         for row in visit_rows if isinstance(visit_rows, list) else []:
@@ -1210,10 +1385,25 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
         for row in feedback_rows:
             feedback_by_proj.setdefault(str(row.get('project_id') or ''), []).append(row)
 
+        modules_by_proj = {}
+        for row in module_rows:
+            pid_key = str(row.get('project_id') or '')
+            try:
+                m_no = int(row.get('module_no') or 0)
+            except (TypeError, ValueError):
+                m_no = 0
+            if m_no > 0:
+                modules_by_proj.setdefault(pid_key, set()).add(m_no)
+
+        complaints_by_proj = {}
+        for row in complaint_rows:
+            complaints_by_proj.setdefault(str(row.get('project_id') or ''), []).append(row)
+
         profile_cache = {}
         for pid, dj_proj in django_by_uuid.items():
             sb_proj = sb_by_uuid[pid]
             _ingest_house_type(dj_proj, sb_proj, stats)
+            _ingest_plans_status(dj_proj, modules_by_proj.get(pid, set()), stats)
             _ingest_project_visits(
                 supabase_url,
                 service_key,
@@ -1247,6 +1437,11 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
                 docs_by_proj.get(pid, []),
                 feedback_by_proj.get(pid, []),
                 profile_cache,
+                stats,
+            )
+            _ingest_project_complaints(
+                dj_proj,
+                complaints_by_proj.get(pid, []),
                 stats,
             )
 
