@@ -145,6 +145,19 @@ export const SafetyManagement = () => {
   const totalReports = safetyIssues.length;
   const complianceRate = totalReports > 0 ? Math.round((resolvedCount / totalReports) * 100) : 0;
 
+  const formatCompactIncidentId = (val) => {
+    const raw = String(val || '').trim();
+    if (!raw) return 'INC';
+    if (raw.length <= 16) return raw;
+    const dashIdx = raw.indexOf('-');
+    if (dashIdx > 0 && dashIdx < 8) {
+      const prefix = raw.slice(0, dashIdx + 1);
+      const rest = raw.slice(dashIdx + 1);
+      return `${prefix}${rest.slice(0, 8)}`;
+    }
+    return `${raw.slice(0, 12)}…`;
+  };
+
   const formatIncidentDate = (val) => {
     if (!val) return '—';
     const raw = String(val).trim();
@@ -482,21 +495,25 @@ export const SafetyManagement = () => {
               <div
                 key={issue.id}
                 onClick={() => setSelectedIssueDetail(issue)}
-                className={`bg-white rounded-[8px] p-4 border shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex flex-col justify-between space-y-3 hover:border-[#00512C] transition duration-150 cursor-pointer ${
+                className={`bg-white rounded-[8px] p-4 border shadow-[0_4px_12px_rgba(0,0,0,0.05)] flex flex-col justify-between space-y-3 hover:border-[#00512C] transition duration-150 cursor-pointer min-w-0 overflow-hidden ${
                   issue.severity === 'Critical' && issue.status === 'Open'
                     ? 'border-[#BA1A1A]/35 ring-1 ring-[#BA1A1A]'
                     : 'border-[#BFC9BE]'
                 }`}
               >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#111C2D] bg-[#F0F3FF] px-2 py-0.5 rounded border border-[#BFC9BE] ltr-isolate">
-                      {issue.id}
+                <div className="space-y-2.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <span
+                      dir="ltr"
+                      title={issue.id}
+                      className="text-[11px] font-mono font-bold text-[#111C2D] bg-[#F0F3FF] px-2 py-0.5 rounded border border-[#BFC9BE] truncate min-w-0"
+                    >
+                      {formatCompactIncidentId(issue.id)}
                     </span>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase border ${
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase border whitespace-nowrap ${
                           issue.severity === 'Critical'
                             ? 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35'
                             : issue.severity === 'High'
@@ -508,7 +525,7 @@ export const SafetyManagement = () => {
                       </span>
 
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border whitespace-nowrap ${
                           issue.status === 'Resolved'
                             ? 'bg-[#A1F5BB] text-[#00512C] border-[#95E9B0]'
                             : 'bg-[#FFDAD6] text-[#BA1A1A] border-[#BA1A1A]/35'
@@ -520,8 +537,8 @@ export const SafetyManagement = () => {
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-bold text-[#111C2D] leading-snug">{issue.issueType}</h3>
-                    <div className="text-xs font-semibold text-[#3F4941] mt-0.5 flex items-center gap-1">
+                    <h3 className="text-sm font-bold text-[#111C2D] leading-snug break-words">{issue.issueType}</h3>
+                    <div className="text-xs font-semibold text-[#3F4941] mt-0.5 flex items-center gap-1 min-w-0">
                       <MapPin className="h-3.5 w-3.5 text-[#BA1A1A] shrink-0" />
                       <span className="truncate" title={`${issue.houseId} — ${issue.houseAddress}`}>
                         {issue.houseId} — {issue.houseAddress}
@@ -529,7 +546,7 @@ export const SafetyManagement = () => {
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#3F4941] line-clamp-2 leading-relaxed">{issue.description || 'No description provided.'}</p>
+                  <p className="text-xs text-[#3F4941] line-clamp-2 leading-relaxed break-words">{issue.description || 'No description provided.'}</p>
 
                   {issue.photoUrl && (
                     <div
@@ -902,7 +919,7 @@ export const SafetyManagement = () => {
             <div className="flex items-start justify-between px-5 py-3.5 bg-[#00512C] text-white border-b border-[#0F6B3E] shrink-0">
               <div className="flex-1 pr-3 min-w-0">
                 <div className="flex items-center flex-wrap gap-2 mb-1">
-                  <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#0F6B3E] text-white border border-white/20 ltr-isolate">
+                  <span dir="ltr" className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-[#0F6B3E] text-white border border-white/20 break-all">
                     {selectedIssueDetail.id}
                   </span>
                   <span
