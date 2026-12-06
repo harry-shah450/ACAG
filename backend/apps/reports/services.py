@@ -161,7 +161,7 @@ class ReportService:
         reports_dir = os.path.join(settings.MEDIA_ROOT, 'reports')
         os.makedirs(reports_dir, exist_ok=True)
 
-        timestamp = timezone.now().strftime('%Y%m%d_%H%M%S')
+        timestamp = timezone.localtime(timezone.now()).strftime('%Y%m%d_%H%M%S')
         filename = f'district_excel_{timestamp}.xlsx'
         file_path = os.path.join(reports_dir, filename)
 
@@ -254,7 +254,7 @@ class ReportService:
         reports_dir = os.path.join(settings.MEDIA_ROOT, 'reports')
         os.makedirs(reports_dir, exist_ok=True)
 
-        timestamp = timezone.now().strftime('%Y%m%d_%H%M%S')
+        timestamp = timezone.localtime(timezone.now()).strftime('%Y%m%d_%H%M%S')
         filename = f'handover_summary_{timestamp}.pdf'
         file_path = os.path.join(reports_dir, filename)
 

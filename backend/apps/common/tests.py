@@ -114,10 +114,17 @@ class SystemSettingsAndEnforcementTestCase(TestCase):
         cfg.max_failed_login_attempts = 2
         cfg.save()
 
+        portal_admin2 = User.objects.create_user(
+            username='sec_admin_2',
+            email='sec.admin2@gmail.com',
+            password='Admin2Password123!',
+            role=UserRole.ADMIN,
+        )
+
         anon = APIClient()
         res_1 = anon.post(
             '/auth/login/',
-            {'email': self.engineer.email, 'password': 'WrongPassword1!'},
+            {'email': portal_admin2.email, 'password': 'WrongPassword1!'},
             format='json',
         )
         self.assertEqual(res_1.status_code, status.HTTP_401_UNAUTHORIZED)
@@ -125,7 +132,7 @@ class SystemSettingsAndEnforcementTestCase(TestCase):
 
         res_2 = anon.post(
             '/auth/login/',
-            {'email': self.engineer.email, 'password': 'WrongPassword1!'},
+            {'email': portal_admin2.email, 'password': 'WrongPassword1!'},
             format='json',
         )
         self.assertEqual(res_2.status_code, 423)
@@ -133,19 +140,19 @@ class SystemSettingsAndEnforcementTestCase(TestCase):
         # Even correct password is blocked while locked
         res_locked = anon.post(
             '/auth/login/',
-            {'email': self.engineer.email, 'password': 'EngPassword123!'},
+            {'email': portal_admin2.email, 'password': 'Admin2Password123!'},
             format='json',
         )
         self.assertEqual(res_locked.status_code, 423)
 
         # Admin activation unlocks account cleanly
         self.client.force_authenticate(user=self.admin)
-        unlock_res = self.client.post(f'/users/{self.engineer.id}/activate/')
+        unlock_res = self.client.post(f'/users/{portal_admin2.id}/activate/')
         self.assertEqual(unlock_res.status_code, status.HTTP_200_OK)
 
         res_ok = anon.post(
             '/auth/login/',
-            {'email': self.engineer.email, 'password': 'EngPassword123!'},
+            {'email': portal_admin2.email, 'password': 'Admin2Password123!'},
             format='json',
         )
         self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
@@ -231,3 +238,36 @@ class SystemSettingsAndEnforcementTestCase(TestCase):
             type=NotificationType.AI_VALIDATION_COMPLETE,
         ).count()
         self.assertGreater(after_enabled, after_disabled)
+
+    def test_timestamps_converted_to_pakistan_local_time(self):
+        from datetime import datetime, timezone as dt_timezone
+
+        utc_dt = datetime(2026, 12, 5, 16, 40, 15, tzinfo=dt_timezone.utc)
+        notif = Notification.objects.create(
+            user=self.admin,
+            type=NotificationType.AI_VALIDATION_COMPLETE,
+            title='TZ Check Notification',
+            body='Verify PKT conversion',
+            related_project=self.project,
+        )
+        Notification.objects.filter(pk=notif.pk).update(created_at=utc_dt)
+
+        log = AuditLog.objects.create(
+            user=self.admin,
+            action='UPDATE',
+            entity_type='project',
+            entity_id=self.project.id,
+        )
+        AuditLog.objects.filter(pk=log.pk).update(created_at=utc_dt)
+
+        self.client.force_authenticate(user=self.admin)
+        res_notif = self.client.get('/notifications/')
+        self.assertEqual(res_notif.status_code, status.HTTP_200_OK)
+        matched_notif = [r for r in res_notif.data['data']['results'] if r['id'] == notif.id][0]
+        self.assertEqual(matched_notif['time'], '2026-12-05 09:40 PM')
+        self.assertTrue(matched_notif['created_at'].endswith('+05:00'))
+
+        res_audit = self.client.get('/audit-logs/')
+        self.assertEqual(res_audit.status_code, status.HTTP_200_OK)
+        matched_log = [r for r in res_audit.data['data']['results'] if r['id'] == log.id][0]
+        self.assertEqual(matched_log['timestamp'], '2026-12-05 09:40:15 PM')

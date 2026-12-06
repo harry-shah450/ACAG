@@ -134,6 +134,8 @@ export const DashboardDataProvider = ({ children }) => {
       remarks: p.remarks || '',
       reInspectionRequired: p.status === 'Re-Visit',
       revisitReason: p.revisit_reason || '',
+      createdAt: p.created_at ? String(p.created_at) : '',
+      updatedAt: p.updated_at ? String(p.updated_at) : '',
       photos,
     };
   }, []);
@@ -161,6 +163,7 @@ export const DashboardDataProvider = ({ children }) => {
       assignedHousesCount: Number(e.assigned_houses_count || 0),
       completedVisits: Number(e.completed_visits || 0),
       pendingVisits: Number(e.pending_visits || 0),
+      createdAt: e.created_at ? String(e.created_at) : '',
     };
   }, []);
 

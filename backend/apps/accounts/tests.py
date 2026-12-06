@@ -226,13 +226,20 @@ class AdminRegistrationAPITestCase(TestCase):
         self.assertEqual(eng.user.email, 'bilal.eng@gmail.com')
         self.assertTrue(EngineerProfile.objects.filter(user=eng.user).exists())
 
-        res_login = APIClient().post(
+        res_portal_block = APIClient().post(
             '/auth/login/',
             {'email': 'bilal.eng@gmail.com', 'password': 'Password123!'},
             format='json',
         )
-        self.assertEqual(res_login.status_code, status.HTTP_200_OK)
-        self.assertEqual(res_login.data['data']['user']['role'], UserRole.FIELD_ENGINEER)
+        self.assertEqual(res_portal_block.status_code, status.HTTP_403_FORBIDDEN)
+
+        res_mobile_login = APIClient().post(
+            '/auth/login/',
+            {'email': 'bilal.eng@gmail.com', 'password': 'Password123!', 'portal': 'mobile'},
+            format='json',
+        )
+        self.assertEqual(res_mobile_login.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_mobile_login.data['data']['user']['role'], UserRole.FIELD_ENGINEER)
 
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     def test_engineer_and_owner_email_otp_direct_login_and_valid_email_check(self):
@@ -309,9 +316,18 @@ class AdminRegistrationAPITestCase(TestCase):
 
         anon = APIClient()
         mail.outbox.clear()
+        # Web portal login blocks Engineer credentials
+        eng_portal_block = anon.post(
+            '/auth/login/',
+            {'email': 'usman.eng@gmail.com', 'password': 'EngPassword123!', 'portal': 'admin'},
+            format='json',
+        )
+        self.assertEqual(eng_portal_block.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Mobile login with assigned credentials succeeds directly
         eng_login = anon.post(
             '/auth/login/',
-            {'email': 'usman.eng@gmail.com', 'password': 'EngPassword123!'},
+            {'email': 'usman.eng@gmail.com', 'password': 'EngPassword123!', 'portal': 'mobile'},
             format='json',
         )
         self.assertEqual(eng_login.status_code, status.HTTP_200_OK)
@@ -350,9 +366,17 @@ class AdminRegistrationAPITestCase(TestCase):
         self.assertTrue(any(alt[1] == 'text/html' and 'OwnerPassword123!' in alt[0] for alt in owner_mail.alternatives))
 
         mail.outbox.clear()
+        # Web portal login blocks House Owner credentials
+        owner_portal_block = anon.post(
+            '/auth/login/',
+            {'email': 'valid.owner@gmail.com', 'password': 'OwnerPassword123!', 'portal': 'admin'},
+            format='json',
+        )
+        self.assertEqual(owner_portal_block.status_code, status.HTTP_403_FORBIDDEN)
+
         owner_login = anon.post(
             '/auth/login/',
-            {'email': 'valid.owner@gmail.com', 'password': 'OwnerPassword123!'},
+            {'email': 'valid.owner@gmail.com', 'password': 'OwnerPassword123!', 'portal': 'mobile'},
             format='json',
         )
         self.assertEqual(owner_login.status_code, status.HTTP_200_OK)

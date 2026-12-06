@@ -1,12 +1,13 @@
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.common.enums import AuditAction, NotificationPriority, NotificationType, UserRole
 from apps.common.models import AuditLog, Notification, SystemSettings
 from apps.common.responses import error_response, success_response
-from apps.common.utils import log_audit
+from apps.common.utils import format_local_dt, log_audit
 
 
 def create_portal_notification(
@@ -56,8 +57,8 @@ def _format_notification(n):
         'priority': n.priority,
         'unread': not n.is_read,
         'is_read': n.is_read,
-        'created_at': n.created_at.isoformat() if n.created_at else '',
-        'time': n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at else '',
+        'created_at': timezone.localtime(n.created_at).isoformat() if n.created_at else '',
+        'time': format_local_dt(n.created_at, '%Y-%m-%d %I:%M %p'),
     }
 
 
@@ -77,7 +78,7 @@ class NotificationListView(APIView):
         seen = set()
         results = []
         for n in qs[:100]:
-            dedup_key = (n.title, n.body, n.related_project_id, n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at else '')
+            dedup_key = (n.title, n.body, n.related_project_id, format_local_dt(n.created_at, '%Y-%m-%d %H:%M'))
             if dedup_key in seen:
                 continue
             seen.add(dedup_key)
@@ -148,7 +149,7 @@ class AuditLogListView(APIView):
                 'action': log.action,
                 'module': log.entity_type.replace('_', ' ').title(),
                 'houseId': target_ref,
-                'timestamp': log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '',
+                'timestamp': format_local_dt(log.created_at, '%Y-%m-%d %I:%M:%S %p'),
                 'status': 'Recorded',
             })
         return success_response(data={'results': results, 'count': len(results)})

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import L from 'leaflet';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useDashboardData } from '../context/DashboardDataContext';
-import { ACAG_PHASES, getHousePhase } from '../constants/acag';
+import { ACAG_PHASES, getHousePhase, resolveHouseCoords } from '../constants/acag';
 import { generateDprPdf } from '../utils/pdfGenerator';
 import {
   Building2,
@@ -124,6 +125,104 @@ export const Dashboard = () => {
 
   const [selectedMapHouse, setSelectedMapHouse] = useState(null);
   const [openTabs, setOpenTabs] = useState({});
+  const [dashMapStyle, setDashMapStyle] = useState('HYBRID');
+  const dashMapContainerRef = useRef(null);
+  const dashMapRef = useRef(null);
+  const dashMarkersRef = useRef(null);
+  const dashTileRef = useRef(null);
+
+  useEffect(() => {
+    if (!openTabs.gis) {
+      if (dashMapRef.current) {
+        dashMapRef.current.remove();
+        dashMapRef.current = null;
+        dashMarkersRef.current = null;
+        dashTileRef.current = null;
+      }
+      return undefined;
+    }
+
+    const container = dashMapContainerRef.current;
+    if (!container) return undefined;
+
+    if (!dashMapRef.current) {
+      if (container._leaflet_id) {
+        delete container._leaflet_id;
+      }
+      const map = L.map(container, {
+        center: [31.1704, 72.7097],
+        zoom: 7,
+        minZoom: 5,
+        maxZoom: 20,
+        zoomControl: false,
+      });
+      L.control.zoom({ position: 'topright' }).addTo(map);
+      dashMarkersRef.current = L.layerGroup().addTo(map);
+      dashMapRef.current = map;
+      window.setTimeout(() => {
+        if (dashMapRef.current) dashMapRef.current.invalidateSize();
+      }, 150);
+    }
+
+    const map = dashMapRef.current;
+    if (dashTileRef.current) {
+      map.removeLayer(dashTileRef.current);
+    }
+    const tileUrl =
+      dashMapStyle === 'STREET'
+        ? 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}'
+        : 'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}';
+    dashTileRef.current = L.tileLayer(tileUrl, {
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      maxZoom: 20,
+      attribution: '&copy; Google Maps',
+    }).addTo(map);
+
+    const layerGroup = dashMarkersRef.current;
+    layerGroup.clearLayers();
+    const bounds = [];
+
+    houses.forEach((h) => {
+      const { lat, lng } = resolveHouseCoords(h);
+      bounds.push([lat, lng]);
+
+      const isCritical = h.safetyIssuesCount > 0 || h.environmentalRisk === 'Critical' || h.safetyStatus === 'Critical';
+      const isCompleted = h.status === 'Completed' || h.progressPct === 100;
+      const isUnderConst = h.status === 'Under Construction';
+      const bgHex = isCritical ? '#BA1A1A' : isCompleted ? '#0F6B3E' : isUnderConst ? '#2563EB' : '#F59E0B';
+
+      const icon = L.divIcon({
+        className: 'dash-gis-marker',
+        html: `<div style="height:26px;min-width:26px;padding:0 5px;border-radius:9999px;background:${bgHex};border:2px solid #FFFFFF;color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,0.35);cursor:pointer;">${h.progressPct || 0}%</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+
+      const marker = L.marker([lat, lng], { icon });
+      marker.bindTooltip(`${h.id} • ${h.district} (${h.progressPct || 0}%)`, { direction: 'top', offset: [0, -10] });
+      marker.on('click', () => {
+        setSelectedMapHouse(h);
+        map.flyTo([lat, lng], Math.max(map.getZoom(), 11), { duration: 0.8 });
+      });
+      marker.addTo(layerGroup);
+    });
+
+    if (bounds.length === 1) {
+      map.flyTo(bounds[0], 13, { duration: 0.8 });
+    } else if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [35, 35], maxZoom: 11 });
+    }
+    return undefined;
+  }, [openTabs.gis, houses, dashMapStyle]);
+
+  useEffect(() => {
+    return () => {
+      if (dashMapRef.current) {
+        dashMapRef.current.remove();
+        dashMapRef.current = null;
+      }
+    };
+  }, []);
 
   const toggleTab = (id) => {
     setOpenTabs((prev) => ({
@@ -692,71 +791,54 @@ export const Dashboard = () => {
         onToggle={toggleTab}
         isRTL={isRTL}
       >
-        <div className="bg-white rounded-xl p-4 border border-slate-200/70">
-          <div className="flex justify-end mb-3">
+        <div className="bg-white rounded-[12px] p-4 border border-[#BFC9BE]/60 shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center bg-[#F0F3FF] p-0.5 rounded-md border border-[#BFC9BE] text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setDashMapStyle('HYBRID')}
+                className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                  dashMapStyle === 'HYBRID' ? 'bg-[#00512C] text-white' : 'text-[#3F4941] hover:text-[#111C2D]'
+                }`}
+              >
+                {isRTL ? 'سیٹلائٹ' : 'Satellite'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDashMapStyle('STREET')}
+                className={`px-2.5 py-1 rounded transition cursor-pointer ${
+                  dashMapStyle === 'STREET' ? 'bg-[#00512C] text-white' : 'text-[#3F4941] hover:text-[#111C2D]'
+                }`}
+              >
+                {isRTL ? 'سڑکوں کا نقشہ' : 'Streets'}
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => navigate('/gis-map')}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
             >
               <Maximize2 className="h-3.5 w-3.5" />
               <span>{isRTL ? 'مکمل نقشہ' : 'Full GIS Map'}</span>
             </button>
           </div>
 
-          <div className="relative bg-slate-900 rounded-xl p-4 min-h-[250px] border border-slate-800 overflow-hidden flex items-center justify-center">
-            <div className="absolute inset-0 opacity-25 bg-[radial-gradient(#6F7A70_1px,transparent_1px)] [background-size:20px_20px]" />
-
-            <div className="relative w-full max-w-lg h-52">
-              {houses.slice(0, 7).map((h, i) => {
-                const posStyles = [
-                  { top: '16%', left: '42%' },
-                  { top: '34%', left: '65%' },
-                  { top: '46%', left: '76%' },
-                  { top: '48%', left: '46%' },
-                  { top: '72%', left: '32%' },
-                  { top: '82%', left: '44%' },
-                  { top: '26%', left: '26%' },
-                ][i] || { top: '50%', left: '50%' };
-
-                const isSelected = selectedMapHouse?.id === h.id;
-
-                return (
-                  <div
-                    key={h.id}
-                    style={posStyles}
-                    onClick={() => setSelectedMapHouse(isSelected ? null : h)}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group z-20"
-                    title={`${h.district} (${h.id})`}
-                  >
-                    <span className="absolute -inset-1 rounded-full bg-emerald-500/30 animate-ping opacity-75" />
-                    <div
-                      className={`relative h-7 w-7 rounded-full text-white text-[10px] font-bold flex items-center justify-center shadow-lg border-2 border-white transition-all duration-200 group-hover:scale-125 ${getMarkerColor(
-                        h
-                      )} ${isSelected ? 'scale-125 ring-4 ring-emerald-400' : ''}`}
-                    >
-                      <span className="ltr-isolate">{h.progressPct}%</span>
-                    </div>
-                    <span className="text-[10px] font-semibold bg-slate-900/90 text-white px-2 py-0.5 rounded-md border border-slate-700 mt-1 block whitespace-nowrap text-center shadow-md">
-                      {h.district}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+          <div className="relative rounded-[12px] h-[340px] sm:h-[380px] border border-[#BFC9BE] overflow-hidden bg-[#F0F3FF]">
+            <div ref={dashMapContainerRef} className="w-full h-full z-0" />
 
             {selectedMapHouse && (
-              <div className="absolute bottom-3 left-3 right-3 bg-slate-900/95 backdrop-blur-md p-3 rounded-xl border border-slate-700/80 shadow-2xl z-30 flex items-center justify-between gap-3 text-white">
+              <div className="absolute bottom-3 left-3 right-3 bg-[#111C2D]/95 backdrop-blur-md p-3 rounded-xl border border-[#BFC9BE]/30 shadow-xl z-[450] flex items-center justify-between gap-3 text-white">
                 <div className="flex items-center gap-3 overflow-hidden">
-                  <div className="h-9 w-9 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center justify-center shrink-0">
+                  <div className="h-9 w-9 rounded-lg bg-[#0F6B3E]/30 text-[#95E9B0] border border-[#95E9B0]/40 flex items-center justify-center shrink-0">
                     <Home className="h-4 w-4" />
                   </div>
                   <div className="truncate">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-emerald-300 ltr-isolate">
+                      <span className="text-xs font-bold text-[#95E9B0] ltr-isolate">
                         {selectedMapHouse.id}
                       </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-white/10 text-slate-200">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-white/10 text-white">
                         {selectedMapHouse.stage}
                       </span>
                     </div>
@@ -770,14 +852,14 @@ export const Dashboard = () => {
                   <button
                     type="button"
                     onClick={() => navigate(`/houses?highlight=${selectedMapHouse.id}`)}
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition cursor-pointer"
+                    className="px-3 py-1.5 bg-[#0F6B3E] hover:bg-[#00512C] text-white text-xs font-bold rounded-lg transition cursor-pointer"
                   >
                     {isRTL ? 'تفصیلات دیکھیں ←' : 'View Details →'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedMapHouse(null)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
+                    className="p-1 rounded-lg text-[#BFC9BE] hover:text-white transition cursor-pointer"
                     title={isRTL ? 'بند کریں' : 'Close'}
                   >
                     <X className="h-4 w-4" />
@@ -787,18 +869,18 @@ export const Dashboard = () => {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 text-xs font-semibold text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-[#E8EEFF] text-xs font-semibold text-[#3F4941]">
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-600" /> {isRTL ? 'مکمل شدہ' : 'Completed'}
+              <span className="h-2.5 w-2.5 rounded-full bg-[#0F6B3E]" /> {isRTL ? 'مکمل شدہ' : 'Completed'}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-blue-600" /> {isRTL ? 'زیر تعمیر' : 'Under Construction'}
+              <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" /> {isRTL ? 'زیر تعمیر' : 'Under Construction'}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-500" /> {isRTL ? 'زیر التواء منظوری' : 'Pending Approval'}
+              <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" /> {isRTL ? 'زیر التواء منظوری' : 'Pending Approval'}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-rose-600" /> {isRTL ? 'زیادہ سیفٹی خطرہ' : 'High Safety Risk'}
+              <span className="h-2.5 w-2.5 rounded-full bg-[#BA1A1A]" /> {isRTL ? 'زیادہ سیفٹی خطرہ' : 'High Safety Risk'}
             </span>
           </div>
         </div>

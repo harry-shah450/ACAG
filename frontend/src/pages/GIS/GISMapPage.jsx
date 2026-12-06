@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import L from 'leaflet';
 import { useLanguage } from '../../context/LanguageContext';
 import { useDashboardData } from '../../context/DashboardDataContext';
+import { resolveHouseCoords } from '../../constants/acag';
 import {
   MapPin,
   Layers,
@@ -76,8 +77,13 @@ export const PUNJAB_DISTRICT_COORDS = {
   'Lodhran': { lat: 29.5405, lng: 71.6336, zoom: 12 },
   'Bahawalnagar': { lat: 29.9984, lng: 73.2536, zoom: 12 },
   'Muzaffargarh': { lat: 30.0744, lng: 71.1847, zoom: 12 },
+  'Kot Addu': { lat: 30.4691, lng: 70.9670, zoom: 12 },
   'Layyah': { lat: 30.9613, lng: 70.9398, zoom: 12 },
   'Rajanpur': { lat: 29.1035, lng: 70.3250, zoom: 12 },
+  'Murree': { lat: 33.9070, lng: 73.3943, zoom: 12 },
+  'Talagang': { lat: 32.9277, lng: 72.4150, zoom: 12 },
+  'Taunsa': { lat: 30.7036, lng: 70.6505, zoom: 12 },
+  'Wazirabad': { lat: 32.4432, lng: 74.1190, zoom: 12 },
 };
 
 const ACAG_STAGES = [
@@ -118,7 +124,6 @@ const TILE_LAYERS = {
   SATELLITE: {
     name: '🌍 Esri Satellite',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    subdomains: ['server', 'services'],
     maxNativeZoom: 19,
     maxZoom: 22,
     attribution: 'Tiles &copy; Esri World Imagery',
@@ -170,8 +175,8 @@ export const GISMapPage = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isLocating, setIsLocating] = useState(false);
-  const [mapCenter, setMapCenter] = useState([31.5083, 74.3086]); // Default Sheikh Zayed Hospital / Muslim Town, Lahore
-  const [mapZoom, setMapZoom] = useState(17);
+  const [mapCenter, setMapCenter] = useState([31.1704, 72.7097]); // Punjab Province center
+  const [mapZoom, setMapZoom] = useState(7);
 
   // Refs for Leaflet
   const mapContainerRef = useRef(null);
@@ -350,10 +355,7 @@ export const GISMapPage = () => {
     const bounds = [];
 
     filteredHouses.forEach((house) => {
-      const lat = parseFloat(house.lat || house.latitude);
-      const lng = parseFloat(house.lng || house.longitude);
-
-      if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return;
+      const { lat, lng, isApproximate } = resolveHouseCoords(house);
 
       bounds.push([lat, lng]);
 
@@ -361,23 +363,26 @@ export const GISMapPage = () => {
       const isCritical = house.safetyStatus === 'Critical' || house.safetyStatus === 'Critical Issue' || house.safetyIssuesCount > 0;
       const isCompleted = house.status === 'Completed' || house.progressPct === 100;
       const isRevisit = house.status === 'Re-Visit' || house.reInspectionRequired;
-      const isUnderConst = house.status === 'Under Construction' || (!isCompleted && !isRevisit);
 
-      let pinColor = 'bg-blue-600 border-blue-200 text-white shadow-blue-500/30';
-      let statusBadge = 'bg-blue-100 text-blue-800';
+      let pinBg = '#2563EB';
+      let pinBorder = '#D7E3F9';
+      let statusBadge = 'bg-[#D7E3F9] text-[#535F71]';
       let iconHtml = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>`;
 
       if (isCritical) {
-        pinColor = 'bg-rose-600 border-rose-200 text-white shadow-rose-600/40 animate-pulse';
-        statusBadge = 'bg-rose-100 text-rose-800';
+        pinBg = '#BA1A1A';
+        pinBorder = '#FFDAD6';
+        statusBadge = 'bg-[#FFDAD6] text-[#BA1A1A]';
         iconHtml = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>`;
       } else if (isCompleted) {
-        pinColor = 'bg-emerald-600 border-emerald-200 text-white shadow-emerald-500/30';
-        statusBadge = 'bg-emerald-100 text-emerald-800';
+        pinBg = '#0F6B3E';
+        pinBorder = '#A1F5BB';
+        statusBadge = 'bg-[#A1F5BB] text-[#00512C]';
         iconHtml = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>`;
       } else if (isRevisit) {
-        pinColor = 'bg-amber-500 border-amber-200 text-white shadow-amber-500/30';
-        statusBadge = 'bg-amber-100 text-amber-800';
+        pinBg = '#F59E0B';
+        pinBorder = '#FFDCBD';
+        statusBadge = 'bg-[#FFDCBD] text-[#895000]';
         iconHtml = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>`;
       }
 
@@ -385,11 +390,11 @@ export const GISMapPage = () => {
       const customDivIcon = L.divIcon({
         className: 'custom-gis-marker',
         html: `
-          <div class="relative group cursor-pointer transform hover:scale-125 transition-transform duration-200">
-            <div class="h-8 w-8 rounded-full ${pinColor} border-2 flex items-center justify-center shadow-lg">
+          <div style="position:relative;cursor:pointer;transition:transform 0.2s;" onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">
+            <div style="height:32px;width:32px;border-radius:9999px;background:${pinBg};border:2px solid ${pinBorder};color:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.35);">
               ${iconHtml}
             </div>
-            <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-slate-900 rotate-45 opacity-60"></div>
+            <div style="position:absolute;bottom:-4px;left:50%;transform:translateX(-50%) rotate(45deg);width:8px;height:8px;background:${pinBg};border-right:1px solid ${pinBorder};border-bottom:1px solid ${pinBorder};"></div>
           </div>
         `,
         iconSize: [32, 32],
@@ -402,8 +407,8 @@ export const GISMapPage = () => {
       // Interactive Popup Content
       const progressValue = house.progressPct !== undefined ? house.progressPct : (house.overallProgressPct || 0);
       const popupHtml = `
-        <div class="p-3.5 min-w-[260px] max-w-[300px] text-slate-800 font-sans space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div class="p-3.5 min-w-[260px] max-w-[300px] text-[#111C2D] font-sans space-y-2.5">
+          <div class="flex items-center justify-between pb-2 border-b border-[#E8EEFF]">
             <span class="font-mono font-bold text-xs text-[#00512C] bg-[#F0F3FF] px-2 py-0.5 rounded-md border border-[#95E9B0]">
               ${house.id || house.caseId}
             </span>
@@ -413,42 +418,43 @@ export const GISMapPage = () => {
           </div>
 
           <div>
-            <h4 class="font-black text-sm text-slate-900">${house.ownerName || 'House Owner'}</h4>
-            <p class="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+            <h4 class="font-black text-sm text-[#111C2D]">${house.ownerName || 'House Owner'}</h4>
+            <p class="text-[11px] text-[#6F7A70] flex items-center gap-1 mt-0.5">
               <span>📍 ${house.district || 'Punjab'}</span>
               ${house.tehsil ? `<span>• ${house.tehsil}</span>` : ''}
             </p>
+            ${isApproximate ? '<p class="text-[10px] text-[#895000] font-semibold mt-0.5">District centroid (original GPS out of Punjab bounds)</p>' : ''}
           </div>
 
-          <div class="space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs">
+          <div class="space-y-1 bg-[#F0F3FF] p-2.5 rounded-xl border border-[#E8EEFF] text-xs">
             <div class="flex justify-between items-center text-[11px]">
-              <span class="text-slate-500 font-medium">Stage:</span>
-              <span class="font-bold text-slate-800">${house.stage || 'Site Preparation'}</span>
+              <span class="text-[#6F7A70] font-medium">Stage:</span>
+              <span class="font-bold text-[#111C2D]">${house.stage || 'Site Preparation'}</span>
             </div>
             <div class="flex justify-between items-center text-[11px]">
-              <span class="text-slate-500 font-medium">Progress:</span>
-              <span class="font-black text-emerald-700">${progressValue}%</span>
+              <span class="text-[#6F7A70] font-medium">Progress:</span>
+              <span class="font-black text-[#0F6B3E]">${progressValue}%</span>
             </div>
-            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mt-1">
-              <div class="bg-emerald-600 h-full rounded-full" style="width: ${progressValue}%"></div>
+            <div class="w-full bg-[#E8EEFF] h-1.5 rounded-full overflow-hidden mt-1">
+              <div class="bg-[#0F6B3E] h-full rounded-full" style="width: ${progressValue}%"></div>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-1.5 text-[10px] text-slate-600">
-            <div class="bg-slate-100/70 p-1.5 rounded-lg">
-              <span class="block text-slate-400 font-medium">Engineer</span>
-              <span class="font-bold text-slate-800 truncate block">${house.engineerName || 'Unassigned'}</span>
+          <div class="grid grid-cols-2 gap-1.5 text-[10px] text-[#3F4941]">
+            <div class="bg-[#FBF9F8] p-1.5 rounded-lg border border-[#E8EEFF]">
+              <span class="block text-[#6F7A70] font-medium">Engineer</span>
+              <span class="font-bold text-[#111C2D] truncate block">${house.engineerName || 'Unassigned'}</span>
             </div>
-            <div class="bg-slate-100/70 p-1.5 rounded-lg">
-              <span class="block text-slate-400 font-medium">Safety</span>
-              <span class="font-bold ${isCritical ? 'text-rose-600' : 'text-emerald-700'} block">${house.safetyStatus || 'Safe'}</span>
+            <div class="bg-[#FBF9F8] p-1.5 rounded-lg border border-[#E8EEFF]">
+              <span class="block text-[#6F7A70] font-medium">Safety</span>
+              <span class="font-bold ${isCritical ? 'text-[#BA1A1A]' : 'text-[#0F6B3E]'} block">${house.safetyStatus || 'Safe'}</span>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2 mt-2">
             <button
               id="zoom-house-btn-${house.id}"
-              class="py-2 px-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-black shadow-sm flex items-center justify-center gap-1 transition cursor-pointer"
+              class="py-2 px-2 bg-[#111C2D] hover:bg-black text-white rounded-lg text-xs font-bold shadow-sm flex items-center justify-center gap-1 transition cursor-pointer"
             >
               <span>🔍 Rooftop HD</span>
             </button>
@@ -483,19 +489,25 @@ export const GISMapPage = () => {
       marker.addTo(layerGroup);
     });
 
-    // Auto-center / pan to house
+    // Auto-center / pan to house or Punjab bounds
     if (targetHouseId) {
       const target = filteredHouses.find((h) => h.id === targetHouseId || h.caseId === targetHouseId);
-      if (target && target.lat && target.lng) {
-        map.flyTo([target.lat, target.lng], 19, { duration: 1.5 });
+      if (target) {
+        const { lat, lng } = resolveHouseCoords(target);
+        map.flyTo([lat, lng], 19, { duration: 1.5 });
         setSelectedHouse(target);
       }
     } else if (bounds.length === 1) {
-      map.flyTo(bounds[0], 18, { duration: 1.2 });
+      map.flyTo(bounds[0], 17, { duration: 1.0 });
     } else if (bounds.length > 1) {
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 17 });
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 13 });
+    } else if (districtFilter !== 'ALL' && PUNJAB_DISTRICT_COORDS[districtFilter]) {
+      const { lat, lng, zoom } = PUNJAB_DISTRICT_COORDS[districtFilter];
+      map.flyTo([lat, lng], zoom || 12, { duration: 1.2 });
+    } else {
+      map.flyTo([31.1704, 72.7097], 7, { duration: 1.0 });
     }
-  }, [filteredHouses, targetHouseId]);
+  }, [filteredHouses, targetHouseId, districtFilter]);
 
   // Handle District Jump
   const handleDistrictJump = (districtName) => {
@@ -520,11 +532,8 @@ export const GISMapPage = () => {
   // Fly to specific house from sidebar list (HD Rooftop Zoom 19)
   const flyToHouse = (house) => {
     if (!mapInstanceRef.current) return;
-    const lat = parseFloat(house.lat || house.latitude);
-    const lng = parseFloat(house.lng || house.longitude);
-    if (isNaN(lat) || isNaN(lng)) return;
-
-    mapInstanceRef.current.flyTo([lat, lng], 19, { duration: 1.2 });
+    const { lat, lng } = resolveHouseCoords(house);
+    mapInstanceRef.current.flyTo([lat, lng], 18, { duration: 1.2 });
     setSelectedHouse(house);
   };
 
@@ -567,12 +576,13 @@ export const GISMapPage = () => {
   // Fit all mapped points to screen
   const handleFitAllBounds = () => {
     if (!mapInstanceRef.current || filteredHouses.length === 0) return;
-    const validCoords = filteredHouses
-      .map((h) => [parseFloat(h.lat || h.latitude), parseFloat(h.lng || h.longitude)])
-      .filter(([lat, lng]) => !isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0);
+    const validCoords = filteredHouses.map((h) => {
+      const { lat, lng } = resolveHouseCoords(h);
+      return [lat, lng];
+    });
 
     if (validCoords.length > 0) {
-      mapInstanceRef.current.fitBounds(validCoords, { padding: [40, 40], maxZoom: 14 });
+      mapInstanceRef.current.fitBounds(validCoords, { padding: [45, 45], maxZoom: 13 });
     }
   };
 
@@ -842,7 +852,7 @@ export const GISMapPage = () => {
           <div ref={mapContainerRef} className="w-full h-full z-0" />
 
           {/* Quick District Jump Floating Bar */}
-          <div className="absolute top-3 left-3 z-10 hidden sm:flex items-center gap-1 bg-white p-1.5 rounded-lg border border-[#BFC9BE] shadow-sm">
+          <div className="absolute top-3 left-3 z-[450] hidden sm:flex items-center gap-1 bg-white p-1.5 rounded-lg border border-[#BFC9BE] shadow-sm">
             <span className="text-[10px] font-bold uppercase text-[#6F7A70] px-2">District Jump:</span>
             {['Lahore', 'Rawalpindi', 'Faisalabad', 'Multan', 'Gujranwala', 'Sargodha', 'Bahawalpur'].map((dist) => (
               <button
@@ -859,7 +869,7 @@ export const GISMapPage = () => {
           </div>
 
           {/* Quick Zoom Preset Buttons Floating Bar */}
-          <div className="absolute bottom-4 left-4 z-10 hidden sm:flex items-center gap-1 bg-white p-1.5 rounded-lg border border-[#BFC9BE] shadow-sm">
+          <div className="absolute bottom-4 left-4 z-[450] hidden sm:flex items-center gap-1 bg-white p-1.5 rounded-lg border border-[#BFC9BE] shadow-sm">
             <span className="text-[10px] font-bold uppercase text-[#6F7A70] px-2 flex items-center gap-1">
               <span>Zoom:</span>
             </span>
@@ -885,7 +895,7 @@ export const GISMapPage = () => {
           <button
             type="button"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="absolute bottom-4 right-4 z-10 px-3.5 py-2 rounded-lg bg-white text-[#111C2D] text-xs font-bold border border-[#BFC9BE] shadow-sm hover:bg-[#F0F3FF] hover:border-[#00512C] transition flex items-center gap-1.5 cursor-pointer"
+            className="absolute bottom-4 right-4 z-[450] px-3.5 py-2 rounded-lg bg-white text-[#111C2D] text-xs font-bold border border-[#BFC9BE] shadow-sm hover:bg-[#F0F3FF] hover:border-[#00512C] transition flex items-center gap-1.5 cursor-pointer"
           >
             <Sliders className="h-4 w-4 text-[#00512C]" />
             <span>{isSidebarOpen ? 'Hide House List' : 'Show House List'}</span>
@@ -1110,23 +1120,28 @@ export const GISMapPage = () => {
               )}
 
               {/* TAB 3: GIS */}
-              {drawerTab === 'GIS' && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3.5">
-                    <div className="p-3 bg-blue-50/50 rounded-2xl border border-blue-100">
-                      <span className="text-blue-700 font-bold block text-[10px] uppercase">Latitude Coordinate (عرض بلد)</span>
-                      <span className="text-base font-mono font-black text-blue-950">{selectedHouse.lat || 31.5204}</span>
+              {drawerTab === 'GIS' && (() => {
+                const resolved = resolveHouseCoords(selectedHouse);
+                return (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3.5">
+                      <div className="p-3 bg-[#D7E3F9]/50 rounded-xl border border-[#D7E3F9]">
+                        <span className="text-[#2563EB] font-bold block text-[10px] uppercase">Latitude Coordinate (عرض بلد)</span>
+                        <span className="text-base font-mono font-bold text-[#111C2D]">{resolved.lat}</span>
+                      </div>
+                      <div className="p-3 bg-[#D7E3F9]/50 rounded-xl border border-[#D7E3F9]">
+                        <span className="text-[#2563EB] font-bold block text-[10px] uppercase">Longitude Coordinate (طول بلد)</span>
+                        <span className="text-base font-mono font-bold text-[#111C2D]">{resolved.lng}</span>
+                      </div>
                     </div>
-                    <div className="p-3 bg-blue-50/50 rounded-2xl border border-blue-100">
-                      <span className="text-blue-700 font-bold block text-[10px] uppercase">Longitude Coordinate (طول بلد)</span>
-                      <span className="text-base font-mono font-black text-blue-950">{selectedHouse.lng || 74.3587}</span>
-                    </div>
+                    <p className="text-[11px] text-[#6F7A70]">
+                      {resolved.isApproximate
+                        ? `Stored GPS (${selectedHouse.lat}, ${selectedHouse.lng}) fell outside Punjab bounds — mapped using ${selectedHouse.district} district centroid.`
+                        : 'Coordinates are GPS-verified and mapped directly into the ACAG Geographic Information System.'}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-500">
-                    Coordinates are GPS-verified and mapped directly into the ACAG Geographic Information System.
-                  </p>
-                </div>
-              )}
+                );
+              })()}
 
               {/* TAB 4: PROGRESS */}
               {drawerTab === 'PROGRESS' && (

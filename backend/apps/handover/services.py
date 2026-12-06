@@ -17,7 +17,7 @@ from apps.common.enums import (
     NotificationType,
 )
 from apps.common.models import SystemSettings
-from apps.common.utils import log_audit
+from apps.common.utils import format_local_dt, log_audit
 from apps.common.views import create_portal_notification
 from apps.compliance.models import ESSCheck, ESSInspection, HSECheck
 from apps.compliance.services import ComplianceService
@@ -203,7 +203,7 @@ class HandoverService:
         hse_label = f'{hse_score_val}%' if hse_score_val is not None else 'N/A'
         ess_label = f'{ess_score_val}%' if ess_score_val is not None else 'N/A'
         details_data = [
-            ['Case ID:', project.case_id, 'Handover Date:', handover.handover_date.strftime('%Y-%m-%d') if handover.handover_date else 'N/A'],
+            ['Case ID:', project.case_id, 'Handover Date:', format_local_dt(handover.handover_date, '%Y-%m-%d') or 'N/A'],
             ['Owner Name:', project.owner_name, 'Division:', project.division],
             ['District:', project.district, 'Tehsil:', project.tehsil],
             ['HSE Score:', hse_label, 'ESS Score:', ess_label],
@@ -245,8 +245,8 @@ class HandoverService:
         elements.append(Spacer(1, 20))
 
         # Signatures
-        ben_sig = f"Signed by {handover.beneficiary_signed_by.get_full_name()} on {handover.beneficiary_signed_at.strftime('%Y-%m-%d')}" if handover.beneficiary_signed_at else "Pending Signature"
-        eng_sig = f"Signed by {handover.engineer_signed_by.get_full_name()} on {handover.engineer_signed_at.strftime('%Y-%m-%d')}" if handover.engineer_signed_at else "Pending Signature"
+        ben_sig = f"Signed by {handover.beneficiary_signed_by.get_full_name()} on {format_local_dt(handover.beneficiary_signed_at, '%Y-%m-%d')}" if handover.beneficiary_signed_at else "Pending Signature"
+        eng_sig = f"Signed by {handover.engineer_signed_by.get_full_name()} on {format_local_dt(handover.engineer_signed_at, '%Y-%m-%d')}" if handover.engineer_signed_at else "Pending Signature"
 
         sig_data = [
             ['Beneficiary Signature', 'Field Engineer Signature'],
