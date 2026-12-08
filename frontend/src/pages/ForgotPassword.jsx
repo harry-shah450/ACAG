@@ -203,9 +203,16 @@ export const ForgotPassword = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] transition disabled:opacity-50 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] transition disabled:opacity-75 cursor-pointer"
                 >
-                  {loading ? <Spinner size="sm" /> : t('sendOtp')}
+                  {loading ? (
+                    <>
+                      <Spinner size="sm" className="text-white" />
+                      <span>{isRTL ? 'او ٹی پی بھیجا جا رہا ہے...' : 'Sending OTP...'}</span>
+                    </>
+                  ) : (
+                    t('sendOtp')
+                  )}
                 </button>
               </form>
             )}
@@ -235,9 +242,16 @@ export const ForgotPassword = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] transition disabled:opacity-50 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] transition disabled:opacity-75 cursor-pointer"
                 >
-                  {loading ? <Spinner size="sm" /> : t('verifyOtp')}
+                  {loading ? (
+                    <>
+                      <Spinner size="sm" className="text-white" />
+                      <span>{isRTL ? 'تصدیق ہو رہی ہے...' : 'Verifying OTP...'}</span>
+                    </>
+                  ) : (
+                    t('verifyOtp')
+                  )}
                 </button>
 
                 <div className="flex justify-center">
@@ -310,9 +324,16 @@ export const ForgotPassword = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] transition disabled:opacity-50 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] transition disabled:opacity-75 cursor-pointer"
                 >
-                  {loading ? <Spinner size="sm" /> : t('savePassword')}
+                  {loading ? (
+                    <>
+                      <Spinner size="sm" className="text-white" />
+                      <span>{isRTL ? 'پاس ورڈ محفوظ ہو رہا ہے...' : 'Saving Password...'}</span>
+                    </>
+                  ) : (
+                    t('savePassword')
+                  )}
                 </button>
               </form>
             )}

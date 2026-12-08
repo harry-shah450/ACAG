@@ -268,14 +268,38 @@ export const Dashboard = () => {
     ? Math.round(houses.reduce((acc, h) => acc + (h.progressPct || 0), 0) / houses.length)
     : 0;
 
+  const isRevisitHouse = (h) => h.status === 'Re-Visit' || Boolean(h.reInspectionRequired);
   const statusCounts = {
-    pending: houses.filter((h) => h.status === 'Pending').length,
-    approved: houses.filter((h) => h.status === 'Approved').length,
-    construction: houses.filter((h) => h.status === 'Under Construction').length,
-    completed: houses.filter((h) => h.status === 'Completed').length,
-    revisit: houses.filter((h) => h.status === 'Re-Visit' || h.reInspectionRequired).length,
-    rejected: houses.filter((h) => h.status === 'Rejected' && !h.reInspectionRequired).length,
+    completed: houses.filter((h) => !isRevisitHouse(h) && h.status === 'Completed').length,
+    construction: houses.filter((h) => !isRevisitHouse(h) && h.status === 'Under Construction').length,
+    revisit: houses.filter((h) => isRevisitHouse(h)).length,
+    approved: houses.filter((h) => !isRevisitHouse(h) && h.status === 'Approved').length,
+    pending: houses.filter(
+      (h) => !isRevisitHouse(h) && !['Completed', 'Under Construction', 'Approved', 'Rejected'].includes(h.status)
+    ).length,
+    rejected: houses.filter((h) => !isRevisitHouse(h) && h.status === 'Rejected').length,
   };
+
+  const statusBreakdown = [
+    { key: 'completed', label: isRTL ? 'مکمل شدہ' : 'Completed', count: statusCounts.completed, hex: '#0F6B3E', color: 'bg-[#0F6B3E]', tab: 'COMPLETED' },
+    { key: 'construction', label: isRTL ? 'زیر تعمیر' : 'Under Construction', count: statusCounts.construction, hex: '#2563EB', color: 'bg-[#2563EB]', tab: 'UNDER_CONSTRUCTION' },
+    { key: 'revisit', label: isRTL ? 'دوبارہ معائنہ مطلوب' : 'Re-Visit Required', count: statusCounts.revisit, hex: '#895000', color: 'bg-[#895000]', tab: 'REVISIT' },
+    { key: 'approved', label: isRTL ? 'منظور شدہ' : 'Approved', count: statusCounts.approved, hex: '#10B981', color: 'bg-[#10B981]', tab: 'APPROVED' },
+    { key: 'pending', label: isRTL ? 'زیر التواء' : 'Pending', count: statusCounts.pending, hex: '#F59E0B', color: 'bg-[#F59E0B]', tab: 'APPLICATIONS' },
+    { key: 'rejected', label: isRTL ? 'مسترد شدہ' : 'Rejected', count: statusCounts.rejected, hex: '#BA1A1A', color: 'bg-[#BA1A1A]', tab: 'REJECTED' },
+  ];
+
+  const statusChartSegments = statusBreakdown.reduce((acc, item) => {
+    const pct = totalHousesCount > 0 ? (item.count / totalHousesCount) * 100 : 0;
+    const prevOffset = acc.length > 0 ? acc[acc.length - 1].nextOffset : 0;
+    acc.push({
+      ...item,
+      pct,
+      offset: prevOffset,
+      nextOffset: prevOffset + pct,
+    });
+    return acc;
+  }, []);
 
   const getMarkerColor = (house) => {
     if (house.safetyIssuesCount > 0 || house.environmentalRisk === 'Critical') return 'bg-[#BA1A1A] ring-red-300';
@@ -683,66 +707,22 @@ export const Dashboard = () => {
             <div className="relative h-32 w-32 flex items-center justify-center">
               <svg className="h-full w-full -rotate-90" viewBox="0 0 36 36">
                 <circle cx="18" cy="18" r="14" fill="none" stroke="#FBF9F8" strokeWidth="4.2" />
-                {statusCounts.completed > 0 && (
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="14"
-                    fill="none"
-                    stroke="#0F6B3E"
-                    strokeWidth="4.2"
-                    strokeDasharray={`${(statusCounts.completed / (totalHousesCount || 1)) * 100} 100`}
-                    strokeDashoffset="0"
-                  />
-                )}
-                {statusCounts.construction > 0 && (
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="14"
-                    fill="none"
-                    stroke="#2563EB"
-                    strokeWidth="4.2"
-                    strokeDasharray={`${(statusCounts.construction / (totalHousesCount || 1)) * 100} 100`}
-                    strokeDashoffset={`-${(statusCounts.completed / (totalHousesCount || 1)) * 100}`}
-                  />
-                )}
-                {statusCounts.revisit > 0 && (
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="14"
-                    fill="none"
-                    stroke="#0F6B3E"
-                    strokeWidth="4.2"
-                    strokeDasharray={`${(statusCounts.revisit / (totalHousesCount || 1)) * 100} 100`}
-                    strokeDashoffset={`-${((statusCounts.completed + statusCounts.construction) / (totalHousesCount || 1)) * 100}`}
-                  />
-                )}
-                {statusCounts.approved > 0 && (
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="14"
-                    fill="none"
-                    stroke="#f59e0b"
-                    strokeWidth="4.2"
-                    strokeDasharray={`${(statusCounts.approved / (totalHousesCount || 1)) * 100} 100`}
-                    strokeDashoffset={`-${((statusCounts.completed + statusCounts.construction + statusCounts.revisit) / (totalHousesCount || 1)) * 100}`}
-                  />
-                )}
-                {statusCounts.rejected > 0 && (
-                  <circle
-                    cx="18"
-                    cy="18"
-                    r="14"
-                    fill="none"
-                    stroke="#BA1A1A"
-                    strokeWidth="4.2"
-                    strokeDasharray={`${(statusCounts.rejected / (totalHousesCount || 1)) * 100} 100`}
-                    strokeDashoffset={`-${((statusCounts.completed + statusCounts.construction + statusCounts.revisit + statusCounts.approved) / (totalHousesCount || 1)) * 100}`}
-                  />
-                )}
+                {statusChartSegments
+                  .filter((seg) => seg.count > 0)
+                  .map((seg) => (
+                    <circle
+                      key={seg.key}
+                      cx="18"
+                      cy="18"
+                      r="14"
+                      pathLength="100"
+                      fill="none"
+                      stroke={seg.hex}
+                      strokeWidth="4.2"
+                      strokeDasharray={`${seg.pct} 100`}
+                      strokeDashoffset={seg.offset === 0 ? '0' : `-${seg.offset}`}
+                    />
+                  ))}
               </svg>
               <div className="absolute text-center flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-lg font-bold text-slate-900 leading-none ltr-isolate">
@@ -756,13 +736,7 @@ export const Dashboard = () => {
           </div>
 
           <div className="md:col-span-8 space-y-1.5 text-xs">
-            {[
-              { key: 'completed', label: isRTL ? 'مکمل شدہ' : 'Completed', count: statusCounts.completed, color: 'bg-[#0F6B3E]', tab: 'COMPLETED' },
-              { key: 'construction', label: isRTL ? 'زیر تعمیر' : 'Under Construction', count: statusCounts.construction, color: 'bg-[#2563EB]', tab: 'UNDER_CONSTRUCTION' },
-              { key: 'revisit', label: isRTL ? 'دوبارہ معائنہ مطلوب' : 'Re-Visit Required', count: statusCounts.revisit, color: 'bg-[#895000]', tab: 'REVISIT' },
-              { key: 'approved', label: isRTL ? 'منظور شدہ' : 'Approved', count: statusCounts.approved, color: 'bg-[#0F6B3E]', tab: 'APPROVED' },
-              { key: 'rejected', label: isRTL ? 'مسترد شدہ' : 'Rejected', count: statusCounts.rejected, color: 'bg-[#BA1A1A]', tab: 'REJECTED' },
-            ].map((item) => (
+            {statusBreakdown.map((item) => (
               <button
                 key={item.key}
                 type="button"

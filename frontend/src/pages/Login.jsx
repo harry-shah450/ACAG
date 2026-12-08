@@ -151,9 +151,16 @@ export const Login = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-[8px] text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] shadow-[0_4px_8px_rgba(0,81,44,0.25)] transition disabled:opacity-50 mt-2 cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-[8px] text-sm font-semibold text-white bg-[#00512C] hover:bg-[#0F6B3E] shadow-[0_4px_8px_rgba(0,81,44,0.25)] transition disabled:opacity-75 mt-2 cursor-pointer"
               >
-                {loading ? <Spinner size="sm" /> : t('signIn')}
+                {loading ? (
+                  <>
+                    <Spinner size="sm" className="text-white" />
+                    <span>{isRTL ? 'لاگ ان ہو رہا ہے...' : 'Signing in...'}</span>
+                  </>
+                ) : (
+                  t('signIn')
+                )}
               </button>
             </form>
           </div>
