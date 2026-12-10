@@ -145,7 +145,7 @@ export const HousesManagement = () => {
     };
   }, [selectedHouse?.dbId]);
 
-  const resolvedHousePhotos = housePhotos.length > 0
+  const rawHousePhotos = housePhotos.length > 0
     ? housePhotos
     : (Array.isArray(selectedHouse?.photos)
         ? selectedHouse.photos.map((url, idx) => ({
@@ -154,6 +154,19 @@ export const HousesManagement = () => {
             milestone_no: selectedHouse?.currentMilestoneNo || 1,
           }))
         : []);
+
+  const getPhotoKey = (ph, idx = 0) => ph.id ?? ph.image_ref ?? `idx-${idx}`;
+
+  const resolvedHousePhotos = [...rawHousePhotos]
+    .sort((a, b) => {
+      const aMirror = String(a.image_ref || '').includes('/mobile-media/image/') ? 1 : 0;
+      const bMirror = String(b.image_ref || '').includes('/mobile-media/image/') ? 1 : 0;
+      return aMirror - bMirror;
+    })
+    .filter((ph, idx) => {
+      const isStandalone = String(ph.image_ref || '').includes('/mobile-media/image/');
+      return !(isStandalone && failedPhotoKeys[getPhotoKey(ph, idx)]);
+    });
 
   const photoStagesAvailable = Array.from(
     new Set(
@@ -166,6 +179,8 @@ export const HousesManagement = () => {
   const filteredHousePhotos = photoStageFilter === 'ALL'
     ? resolvedHousePhotos
     : resolvedHousePhotos.filter((ph) => String(ph.milestone_no) === String(photoStageFilter));
+
+  const heroPhoto = resolvedHousePhotos[0] || null;
 
   const formatPhotoDate = (iso) => {
     if (!iso) return '';
@@ -1141,11 +1156,14 @@ export const HousesManagement = () => {
             {/* Real Photo & GIS Telemetry */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 h-48 flex items-center justify-center group">
-                {resolvedHousePhotos.length > 0 ? (
+                {heroPhoto && !failedPhotoKeys[getPhotoKey(heroPhoto, 0)] ? (
                   <>
                     <img
-                      src={resolvedHousePhotos[0].image_ref}
+                      src={heroPhoto.image_ref}
                       alt="Site Evidence"
+                      onError={() =>
+                        setFailedPhotoKeys((prev) => ({ ...prev, [getPhotoKey(heroPhoto, 0)]: true }))
+                      }
                       onClick={() => {
                         setPhotoStageFilter('ALL');
                         setLightboxIndex(0);
@@ -1162,9 +1180,13 @@ export const HousesManagement = () => {
                     </button>
                   </>
                 ) : (
-                  <div className="text-center text-slate-400 text-xs flex flex-col items-center gap-1.5">
+                  <div className="text-center text-slate-400 text-xs flex flex-col items-center gap-1.5 px-3">
                     <Camera className="h-7 w-7 text-slate-300" />
-                    <span>{isRTL ? 'ابھی تک سائٹ کی کوئی تصویر اپ لوڈ نہیں ہوئی' : 'No site inspection photo uploaded yet'}</span>
+                    <span>
+                      {heroPhoto
+                        ? 'Preview unavailable — check backend/.env Supabase keys'
+                        : (isRTL ? 'ابھی تک سائٹ کی کوئی تصویر اپ لوڈ نہیں ہوئی' : 'No site inspection photo uploaded yet')}
+                    </span>
                   </div>
                 )}
               </div>
@@ -1290,7 +1312,7 @@ export const HousesManagement = () => {
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                   {filteredHousePhotos.map((ph, idx) => {
-                    const pKey = ph.id ?? `${idx}-${ph.image_ref}`;
+                    const pKey = getPhotoKey(ph, idx);
                     const isFailed = Boolean(failedPhotoKeys[pKey]);
                     const isStandalone = String(ph.image_ref || '').includes('/mobile-media/image/');
                     return (

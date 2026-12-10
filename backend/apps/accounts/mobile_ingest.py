@@ -773,6 +773,8 @@ def _ingest_standalone_project_images(
             continue
 
         raw_url = (img.get('image_url') or '').strip()
+        if not raw_url:
+            continue
         if raw_url.startswith('http://') or raw_url.startswith('https://'):
             image_ref = raw_url[:500]
         else:
