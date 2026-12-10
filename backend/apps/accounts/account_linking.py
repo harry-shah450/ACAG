@@ -413,6 +413,19 @@ def _find_profile_by_email(supabase_url, service_key, email):
     return _first_row(rows)
 
 
+def _find_profile_by_id(supabase_url, service_key, profile_id):
+    pid = str(profile_id or '').strip()
+    if not pid:
+        return None
+    rows = _supabase_request(
+        supabase_url,
+        service_key,
+        'GET',
+        f'/rest/v1/profiles?id=eq.{_eq_filter(pid)}&select=id,email,role&limit=1',
+    )
+    return _first_row(rows)
+
+
 def _find_auth_user_id_by_email(supabase_url, service_key, email):
     clean = normalize_email(email)
     if not clean:
@@ -444,28 +457,69 @@ def _ensure_supabase_auth_user(
     password,
     full_name='',
     mobile_role='owner',
+    previous_email='',
+    is_active=True,
 ):
-    """Create or resolve Auth user. Optionally reset password when provided."""
+    """Create or resolve Auth user. Supports email rename and password/ban updates."""
     clean_email = normalize_email(email)
+    clean_prev = normalize_email(previous_email)
     metadata = {
         'full_name': full_name or '',
         'role': mobile_role,
     }
 
+    # Handle email rename in place so existing project/visit/stage UUID links stay intact.
+    if clean_prev and clean_prev != clean_email:
+        prev_profile = _find_profile_by_email(supabase_url, service_key, clean_prev)
+        prev_uid = (prev_profile or {}).get('id') or _find_auth_user_id_by_email(
+            supabase_url, service_key, clean_prev
+        )
+        if prev_uid:
+            rename_payload = {
+                'email': clean_email,
+                'email_confirm': True,
+                'user_metadata': metadata,
+            }
+            if password:
+                rename_payload['password'] = password
+            if not is_active:
+                rename_payload['ban_duration'] = '876000h'
+            try:
+                _supabase_request(
+                    supabase_url,
+                    service_key,
+                    'PUT',
+                    f'/auth/v1/admin/users/{prev_uid}',
+                    rename_payload,
+                )
+                return prev_uid
+            except urllib.error.HTTPError as exc:
+                body = getattr(exc, 'supabase_body', '') or ''
+                logger.warning(
+                    'Supabase auth email rename (%s -> %s) failed (%s): %s',
+                    clean_prev,
+                    clean_email,
+                    exc.code,
+                    body[:300],
+                )
+
     user_id = None
     if password:
+        create_payload = {
+            'email': clean_email,
+            'password': password,
+            'email_confirm': True,
+            'user_metadata': metadata,
+        }
+        if not is_active:
+            create_payload['ban_duration'] = '876000h'
         try:
             created = _supabase_request(
                 supabase_url,
                 service_key,
                 'POST',
                 '/auth/v1/admin/users',
-                {
-                    'email': clean_email,
-                    'password': password,
-                    'email_confirm': True,
-                    'user_metadata': metadata,
-                },
+                create_payload,
             )
             user_id = (created or {}).get('id')
             if user_id:
@@ -486,23 +540,27 @@ def _ensure_supabase_auth_user(
     if not user_id:
         user_id = _find_auth_user_id_by_email(supabase_url, service_key, clean_email)
 
-    if user_id and password:
+    if user_id and (password or not is_active):
+        update_payload = {
+            'email_confirm': True,
+            'user_metadata': metadata,
+        }
+        if password:
+            update_payload['password'] = password
+        if not is_active:
+            update_payload['ban_duration'] = '876000h'
         try:
             _supabase_request(
                 supabase_url,
                 service_key,
                 'PUT',
                 f'/auth/v1/admin/users/{user_id}',
-                {
-                    'password': password,
-                    'email_confirm': True,
-                    'user_metadata': metadata,
-                },
+                update_payload,
             )
         except urllib.error.HTTPError as exc:
             body = getattr(exc, 'supabase_body', '') or ''
             logger.warning(
-                'Supabase auth password update for %s failed (%s): %s',
+                'Supabase auth update for %s failed (%s): %s',
                 clean_email,
                 exc.code,
                 body[:300],
@@ -535,7 +593,10 @@ def _upsert_profile(
         'location_text': location_text or '',
         'is_active': bool(is_active),
     }
-    existing = _find_profile_by_email(supabase_url, service_key, email)
+    existing = (
+        _find_profile_by_email(supabase_url, service_key, email)
+        or _find_profile_by_id(supabase_url, service_key, user_id)
+    )
     if existing and existing.get('id'):
         profile_id = existing['id']
         patch = {k: v for k, v in payload.items() if k != 'id'}
@@ -706,6 +767,7 @@ def sync_supabase_mobile_account(
     project_type='',
     assigned_engineer_email='',
     is_active=True,
+    previous_email='',
     owner_phone='',
     status='',
     progress_percent=None,
@@ -742,6 +804,8 @@ def sync_supabase_mobile_account(
             password=password,
             full_name=full_name,
             mobile_role=mobile_role,
+            previous_email=previous_email,
+            is_active=is_active,
         )
         if not user_id:
             logger.warning(
