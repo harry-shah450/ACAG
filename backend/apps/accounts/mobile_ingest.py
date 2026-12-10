@@ -174,12 +174,12 @@ def fetch_mobile_project_image_bytes(image_id):
             supabase_url,
             service_key,
             'GET',
-            f'/rest/v1/project_images?id=eq.{_eq_filter(image_id)}&select=id,image_base64,image_url&limit=1',
+            f'/rest/v1/project_images?id=eq.{_eq_filter(image_id)}&select=id,image_url&limit=1',
         )
         row = _first_row(rows)
         if not row:
             return None, None
-        raw = row.get('image_base64') or row.get('image_url')
+        raw = row.get('image_url')
         return decode_mobile_image_bytes(raw)
     except Exception as exc:
         logger.warning('Failed to fetch mobile project image %s: %s', image_id, exc)

@@ -47,6 +47,8 @@ import {
   FileText,
   ExternalLink,
   Layers,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 export const HousesManagement = () => {
@@ -83,30 +85,104 @@ export const HousesManagement = () => {
   const [mobileDetails, setMobileDetails] = useState(null);
   const [loadingMobileDetails, setLoadingMobileDetails] = useState(false);
   const [reviewingDocId, setReviewingDocId] = useState(null);
+  const [housePhotos, setHousePhotos] = useState([]);
+  const [loadingHousePhotos, setLoadingHousePhotos] = useState(false);
+  const [photoStageFilter, setPhotoStageFilter] = useState('ALL');
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [failedPhotoKeys, setFailedPhotoKeys] = useState({});
+  const photoGalleryRef = useRef(null);
 
   useEffect(() => {
     let active = true;
     const dbId = selectedHouse?.dbId;
     if (!dbId) {
       setMobileDetails(null);
+      setHousePhotos([]);
+      setPhotoStageFilter('ALL');
+      setLightboxIndex(null);
+      setFailedPhotoKeys({});
       return undefined;
     }
     setLoadingMobileDetails(true);
-    projectsApi
-      .getMobileDetails(dbId)
-      .then((res) => {
-        if (active) setMobileDetails(res?.data || null);
-      })
-      .catch(() => {
-        if (active) setMobileDetails(null);
+    setLoadingHousePhotos(true);
+    setPhotoStageFilter('ALL');
+    setLightboxIndex(null);
+    setFailedPhotoKeys({});
+
+    Promise.allSettled([
+      projectsApi.getMobileDetails(dbId),
+      projectsApi.getPhotos(dbId),
+    ])
+      .then(([mobRes, phoRes]) => {
+        if (!active) return;
+        setMobileDetails(
+          mobRes.status === 'fulfilled' ? (mobRes.value?.data || null) : null
+        );
+        if (phoRes.status === 'fulfilled') {
+          const payload = phoRes.value?.data;
+          const list = Array.isArray(payload) ? payload : [];
+          setHousePhotos(list);
+        } else {
+          const fallback = Array.isArray(selectedHouse?.photos)
+            ? selectedHouse.photos.map((url, idx) => ({
+                id: `fallback-${idx}`,
+                image_ref: url,
+                milestone_no: selectedHouse?.currentMilestoneNo || 1,
+              }))
+            : [];
+          setHousePhotos(fallback);
+        }
       })
       .finally(() => {
-        if (active) setLoadingMobileDetails(false);
+        if (active) {
+          setLoadingMobileDetails(false);
+          setLoadingHousePhotos(false);
+        }
       });
+
     return () => {
       active = false;
     };
   }, [selectedHouse?.dbId]);
+
+  const resolvedHousePhotos = housePhotos.length > 0
+    ? housePhotos
+    : (Array.isArray(selectedHouse?.photos)
+        ? selectedHouse.photos.map((url, idx) => ({
+            id: `summary-${idx}`,
+            image_ref: url,
+            milestone_no: selectedHouse?.currentMilestoneNo || 1,
+          }))
+        : []);
+
+  const photoStagesAvailable = Array.from(
+    new Set(
+      resolvedHousePhotos
+        .map((ph) => Number(ph.milestone_no))
+        .filter((n) => Number.isFinite(n) && n > 0)
+    )
+  ).sort((a, b) => a - b);
+
+  const filteredHousePhotos = photoStageFilter === 'ALL'
+    ? resolvedHousePhotos
+    : resolvedHousePhotos.filter((ph) => String(ph.milestone_no) === String(photoStageFilter));
+
+  const formatPhotoDate = (iso) => {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleString('en-PK', {
+        timeZone: 'Asia/Karachi',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      });
+    } catch (_) {
+      return String(iso);
+    }
+  };
 
   const handleReviewMobileDoc = async (docId, decision) => {
     if (!selectedHouse?.dbId || !docId) return;
@@ -916,6 +992,22 @@ export const HousesManagement = () => {
                           <Eye className="h-3.5 w-3.5" />
                         </button>
 
+                        <button
+                          onClick={() => {
+                            setSelectedHouse(h);
+                            setTimeout(() => {
+                              photoGalleryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }, 180);
+                          }}
+                          className="px-1.5 py-1 rounded-md bg-white border border-[#BFC9BE] text-[#3F4941] hover:text-[#00512C] hover:border-[#00512C] hover:bg-[#F0F3FF] transition cursor-pointer inline-flex items-center gap-1 text-[10.5px] font-semibold"
+                          title={`View All House Photos (${Array.isArray(h.photos) ? h.photos.length : 0})`}
+                        >
+                          <Camera className="h-3.5 w-3.5" />
+                          {Array.isArray(h.photos) && h.photos.length > 0 && (
+                            <span>{h.photos.length}</span>
+                          )}
+                        </button>
+
                         {h.status === 'Pending' && (
                           <>
                             <button
@@ -1048,9 +1140,27 @@ export const HousesManagement = () => {
 
             {/* Real Photo & GIS Telemetry */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 h-48 flex items-center justify-center">
-                {selectedHouse.photos && selectedHouse.photos.length > 0 ? (
-                  <img src={selectedHouse.photos[0]} alt="Site Evidence" className="w-full h-full object-cover" />
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 h-48 flex items-center justify-center group">
+                {resolvedHousePhotos.length > 0 ? (
+                  <>
+                    <img
+                      src={resolvedHousePhotos[0].image_ref}
+                      alt="Site Evidence"
+                      onClick={() => {
+                        setPhotoStageFilter('ALL');
+                        setLightboxIndex(0);
+                      }}
+                      className="w-full h-full object-cover cursor-pointer group-hover:scale-[1.02] transition"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => photoGalleryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                      className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-900 text-white text-[10.5px] font-bold flex items-center gap-1.5 cursor-pointer shadow"
+                    >
+                      <Camera className="h-3.5 w-3.5 text-[#95E9B0]" />
+                      <span>All Photos ({resolvedHousePhotos.length})</span>
+                    </button>
+                  </>
                 ) : (
                   <div className="text-center text-slate-400 text-xs flex flex-col items-center gap-1.5">
                     <Camera className="h-7 w-7 text-slate-300" />
@@ -1124,6 +1234,107 @@ export const HousesManagement = () => {
                   </button>
                 </div>
               </div>
+            </div>
+
+            {/* ALL HOUSE IMAGES GALLERY (STAGE + MOBILE APP PHOTOS) */}
+            <div
+              ref={photoGalleryRef}
+              className="p-4 rounded-2xl bg-[#F0F3FF] border border-[#BFC9BE] space-y-3 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="font-black text-[#00512C] flex items-center gap-1.5 uppercase tracking-wide text-[11px]">
+                  <Camera className="h-3.5 w-3.5" />
+                  <span>
+                    {isRTL
+                      ? `مکان کی تمام تصاویر (${resolvedHousePhotos.length})`
+                      : `All House Photos (${resolvedHousePhotos.length})`}
+                  </span>
+                </h4>
+                {photoStagesAvailable.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setPhotoStageFilter('ALL')}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition ${
+                        photoStageFilter === 'ALL'
+                          ? 'bg-[#00512C] text-white'
+                          : 'bg-white text-[#3F4941] border border-[#BFC9BE] hover:bg-slate-50'
+                      }`}
+                    >
+                      All ({resolvedHousePhotos.length})
+                    </button>
+                    {photoStagesAvailable.map((stageNo) => (
+                      <button
+                        key={stageNo}
+                        type="button"
+                        onClick={() => setPhotoStageFilter(String(stageNo))}
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition ${
+                          String(photoStageFilter) === String(stageNo)
+                            ? 'bg-[#00512C] text-white'
+                            : 'bg-white text-[#3F4941] border border-[#BFC9BE] hover:bg-slate-50'
+                        }`}
+                      >
+                        Stage {stageNo}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {loadingHousePhotos && resolvedHousePhotos.length === 0 ? (
+                <div className="text-[11px] text-[#3F4941] py-3">Loading house photos...</div>
+              ) : filteredHousePhotos.length === 0 ? (
+                <div className="p-4 rounded-xl bg-white border border-[#E8EEFF] text-center text-[#6F7A70] text-[11px]">
+                  {isRTL ? 'اس مکان کے لیے کوئی تصویر موجود نہیں' : 'No site photos uploaded from the mobile app yet.'}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                  {filteredHousePhotos.map((ph, idx) => {
+                    const pKey = ph.id ?? `${idx}-${ph.image_ref}`;
+                    const isFailed = Boolean(failedPhotoKeys[pKey]);
+                    const isStandalone = String(ph.image_ref || '').includes('/mobile-media/image/');
+                    return (
+                      <button
+                        key={pKey}
+                        type="button"
+                        onClick={() => setLightboxIndex(idx)}
+                        className="group text-left rounded-xl overflow-hidden bg-white border border-[#E8EEFF] hover:border-[#00512C] hover:shadow-md transition cursor-pointer flex flex-col"
+                      >
+                        <div className="relative h-28 w-full bg-slate-100 overflow-hidden flex items-center justify-center">
+                          {isFailed ? (
+                            <div className="flex flex-col items-center gap-1 text-slate-400 text-[10px] px-2 text-center">
+                              <Camera className="h-5 w-5 text-slate-300" />
+                              <span>Preview unavailable</span>
+                            </div>
+                          ) : (
+                            <img
+                              src={ph.image_ref}
+                              alt={`Stage ${ph.milestone_no || ''}`}
+                              onError={() =>
+                                setFailedPhotoKeys((prev) => ({ ...prev, [pKey]: true }))
+                              }
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+                            />
+                          )}
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9.5px] font-bold">
+                            {isStandalone ? 'App Photo' : `Stage ${ph.milestone_no || '-'}`}
+                          </span>
+                        </div>
+                        <div className="p-2 space-y-0.5">
+                          <div className="text-[10px] font-bold text-[#111C2D] truncate">
+                            {ph.uploaded_by_name || selectedHouse.engineerName || 'Field Upload'}
+                          </div>
+                          {ph.captured_at && (
+                            <div className="text-[9.5px] text-[#6F7A70] truncate">
+                              {formatPhotoDate(ph.captured_at)}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* MODULE 01-03 PLANNING & BOQ SUMMARY + MOBILE DOCUMENTS + OWNER FEEDBACK */}
@@ -2155,6 +2366,104 @@ export const HousesManagement = () => {
           </div>
         </div>
       )}
+
+      {/* FULLSCREEN PHOTO LIGHTBOX MODAL */}
+      {lightboxIndex !== null && filteredHousePhotos[lightboxIndex] && (() => {
+        const currentPhoto = filteredHousePhotos[lightboxIndex];
+        const total = filteredHousePhotos.length;
+        const canPrev = lightboxIndex > 0;
+        const canNext = lightboxIndex < total - 1;
+        return (
+          <div
+            onClick={() => setLightboxIndex(null)}
+            className="fixed inset-0 z-[130] !mt-0 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl max-w-4xl w-full overflow-hidden border border-[#BFC9BE] shadow-2xl flex flex-col max-h-[92vh]"
+            >
+              <div className="flex items-center justify-between px-4 py-3 bg-[#00512C] text-white">
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  <Camera className="h-4 w-4 text-[#95E9B0]" />
+                  <span>{selectedHouse?.id}</span>
+                  <span className="px-2 py-0.5 rounded bg-white/15 text-[10.5px]">
+                    Stage {currentPhoto.milestone_no || '-'}
+                  </span>
+                  <span className="text-[#95E9B0] font-semibold">
+                    ({lightboxIndex + 1} / {total})
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={currentPhoto.image_ref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold inline-flex items-center gap-1"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    <span>Open Original</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(null)}
+                    className="p-1 rounded text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative bg-slate-900 flex items-center justify-center h-[60vh]">
+                <img
+                  src={currentPhoto.image_ref}
+                  alt={`House Photo ${lightboxIndex + 1}`}
+                  className="max-h-full max-w-full object-contain"
+                />
+                {canPrev && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(lightboxIndex - 1)}
+                    className="absolute left-3 p-2 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-lg cursor-pointer"
+                    title="Previous Photo"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                )}
+                {canNext && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(lightboxIndex + 1)}
+                    className="absolute right-3 p-2 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-lg cursor-pointer"
+                    title="Next Photo"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="px-4 py-3 bg-[#F0F3FF] border-t border-[#BFC9BE] flex flex-wrap items-center justify-between gap-2 text-xs text-[#111C2D]">
+                <div className="flex flex-wrap items-center gap-4">
+                  <span>
+                    <strong className="text-[#00512C]">Uploaded By:</strong>{' '}
+                    {currentPhoto.uploaded_by_name || selectedHouse?.engineerName || 'Field Upload'}
+                  </span>
+                  {currentPhoto.captured_at && (
+                    <span>
+                      <strong className="text-[#00512C]">Captured:</strong>{' '}
+                      {formatPhotoDate(currentPhoto.captured_at)}
+                    </span>
+                  )}
+                </div>
+                {(currentPhoto.latitude || currentPhoto.longitude) && (
+                  <span className="font-mono text-[11px] text-[#3F4941]">
+                    GPS: {currentPhoto.latitude}, {currentPhoto.longitude}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
