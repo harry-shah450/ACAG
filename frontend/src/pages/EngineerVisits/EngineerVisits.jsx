@@ -81,11 +81,14 @@ export const EngineerVisits = () => {
     }
   }, [isScheduleModalOpen, houses, engineers]);
 
+  const getVisitBucket = (v) => {
+    if (v.reInspectionRequired || v.status === 'Re-Visit') return 'RE_INSPECTION';
+    if (v.status === 'Completed') return v.adminApproved ? 'COMPLETED' : 'PENDING_APPROVAL';
+    return 'SCHEDULED';
+  };
+
   const filteredVisits = visits.filter((v) => {
-    if (activeFilter === 'SCHEDULED' && v.status !== 'Scheduled') return false;
-    if (activeFilter === 'COMPLETED' && v.status !== 'Completed') return false;
-    if (activeFilter === 'PENDING_APPROVAL' && (v.status !== 'Completed' || v.adminApproved)) return false;
-    if (activeFilter === 'RE_INSPECTION' && !v.reInspectionRequired) return false;
+    if (activeFilter !== 'ALL' && getVisitBucket(v) !== activeFilter) return false;
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -208,10 +211,10 @@ export const EngineerVisits = () => {
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#BFC9BE]">
         {[
           { id: 'ALL', label: isRTL ? 'تمام دورے' : 'All Visits', count: visits.length },
-          { id: 'SCHEDULED', label: isRTL ? 'شیڈول شدہ دورے' : 'Upcoming Scheduled', count: visits.filter((v) => v.status === 'Scheduled').length },
-          { id: 'COMPLETED', label: isRTL ? 'مکمل شدہ دورے' : 'Completed Visits', count: visits.filter((v) => v.status === 'Completed').length },
-          { id: 'PENDING_APPROVAL', label: isRTL ? 'زیر جائزہ دورے' : 'Pending Admin Approval', count: visits.filter((v) => v.status === 'Completed' && !v.adminApproved).length },
-          { id: 'RE_INSPECTION', label: isRTL ? 'دوبارہ معائنہ مطلوب' : 'Re-Inspection Required', count: visits.filter((v) => v.reInspectionRequired).length },
+          { id: 'SCHEDULED', label: isRTL ? 'شیڈول شدہ دورے' : 'Upcoming Scheduled', count: visits.filter((v) => getVisitBucket(v) === 'SCHEDULED').length },
+          { id: 'COMPLETED', label: isRTL ? 'منظور شدہ دورے' : 'Approved Visits', count: visits.filter((v) => getVisitBucket(v) === 'COMPLETED').length },
+          { id: 'PENDING_APPROVAL', label: isRTL ? 'زیر جائزہ دورے' : 'Pending Admin Approval', count: visits.filter((v) => getVisitBucket(v) === 'PENDING_APPROVAL').length },
+          { id: 'RE_INSPECTION', label: isRTL ? 'دوبارہ معائنہ مطلوب' : 'Re-Inspection Required', count: visits.filter((v) => getVisitBucket(v) === 'RE_INSPECTION').length },
         ].map((tab) => (
           <button
             key={tab.id}

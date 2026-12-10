@@ -261,8 +261,14 @@ export const DashboardDataProvider = ({ children }) => {
         return [];
       };
 
+      const compareHouseIds = (a, b) =>
+        String(a?.id || '').localeCompare(String(b?.id || ''), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        });
+
       if (projRes.status === 'fulfilled') {
-        setHouses(extractList(projRes.value).map(formatBackendProject));
+        setHouses(extractList(projRes.value).map(formatBackendProject).sort(compareHouseIds));
       } else {
         console.warn('Projects fetch failed:', projRes.reason);
       }
