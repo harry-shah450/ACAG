@@ -174,12 +174,12 @@ def fetch_mobile_project_image_bytes(image_id):
             supabase_url,
             service_key,
             'GET',
-            f'/rest/v1/project_images?id=eq.{_eq_filter(image_id)}&select=id,image_url&limit=1',
+            f'/rest/v1/project_images?id=eq.{_eq_filter(image_id)}&select=id,image_base64,image_url&limit=1',
         )
         row = _first_row(rows)
         if not row:
             return None, None
-        raw = row.get('image_url')
+        raw = row.get('image_base64') or row.get('image_url')
         return decode_mobile_image_bytes(raw)
     except Exception as exc:
         logger.warning('Failed to fetch mobile project image %s: %s', image_id, exc)
@@ -766,15 +766,13 @@ def _ingest_standalone_project_images(
         is_stage_mirror = any(
             stage_name
             and caption.startswith(f'{stage_name} —')
-            and abs((created_dt - stage_dt).total_seconds()) <= 45
+            and abs((created_dt - stage_dt).total_seconds()) <= 180
             for stage_dt, stage_name in completed_stage_windows
         )
         if is_stage_mirror:
             continue
 
         raw_url = (img.get('image_url') or '').strip()
-        if not raw_url:
-            continue
         if raw_url.startswith('http://') or raw_url.startswith('https://'):
             image_ref = raw_url[:500]
         else:
