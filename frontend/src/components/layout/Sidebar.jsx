@@ -55,10 +55,10 @@ export const Sidebar = ({ mobileMenuOpen = false, setMobileMenuOpen }) => {
   const allNavItems = [
     { pageKey: 'dashboard', label: t('navDashboard'), path: '/', icon: LayoutDashboard, exact: true },
     { pageKey: 'houses', label: t('navHouses'), path: '/houses', icon: Home, badge: houses?.length ? `${houses.length}` : null, badgeColor: 'bg-[#A1F5BB] text-[#00512C]' },
+    { pageKey: 'engineers', label: t('navEngineers'), path: '/engineers', icon: HardHat },
     { pageKey: 'engineer-visits', label: t('navEngineerVisits'), path: '/engineer-visits', icon: ClipboardCheck },
     { pageKey: 'review-queue', label: t('navReviewQueue'), path: '/review-queue', icon: ClipboardList },
     { pageKey: 'handover', label: t('navHandover'), path: '/handover', icon: KeyRound },
-    { pageKey: 'engineers', label: t('navEngineers'), path: '/engineers', icon: HardHat },
     { pageKey: 'safety', label: t('navSafetyManagement'), path: '/safety', icon: ShieldAlert, badge: criticalSafetyCount > 0 ? `${criticalSafetyCount}` : null, badgeColor: 'bg-[#FFDAD6] text-[#BA1A1A]' },
     { pageKey: 'environmental', label: t('navEnvironmentalMonitoring'), path: '/environmental', icon: CloudSun },
     { pageKey: 'ai-hazards', label: t('navAiHazards'), path: '/ai-hazards', icon: Cpu, badge: pendingAiCount > 0 ? `${pendingAiCount}` : null, badgeColor: 'bg-[#FFDCBD] text-[#895000]' },

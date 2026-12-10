@@ -426,6 +426,17 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
             validate_strong_password_value(password)
             if confirm_password is not None and confirm_password != password:
                 raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+        else:
+            if 'email' in attrs and not normalize_email(attrs.get('email')):
+                raise serializers.ValidationError({'email': 'Email address is required.'})
+            password = attrs.get('password')
+            confirm_password = attrs.get('confirm_password')
+            if password:
+                validate_strong_password_value(password)
+                if confirm_password is not None and confirm_password != password:
+                    raise serializers.ValidationError({'confirm_password': 'Passwords do not match.'})
+            elif confirm_password:
+                raise serializers.ValidationError({'password': 'Enter a new password to confirm it.'})
         return attrs
 
     def create(self, validated_data):
@@ -474,11 +485,21 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         password = validated_data.pop('password', None)
         validated_data.pop('confirm_password', None)
+        old_name = instance.name
 
         with transaction.atomic():
             for attr, value in validated_data.items():
                 setattr(instance, attr, value)
             instance.save()
+
+            if 'name' in validated_data and instance.name != old_name:
+                from apps.projects.models import Project, Visit
+                Project.objects.filter(assigned_junior_engineer=instance).update(
+                    assigned_engineer_name=instance.name
+                )
+                Visit.objects.filter(assigned_junior_engineer=instance).update(
+                    assigned_engineer_name=instance.name
+                )
 
             linked_user = instance.user
             if linked_user:

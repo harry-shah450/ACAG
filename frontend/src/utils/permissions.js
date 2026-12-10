@@ -1,10 +1,10 @@
 export const PORTAL_PAGES = [
   { key: 'dashboard', label: 'Dashboard', labelUr: 'ڈیش بورڈ', path: '/' },
   { key: 'houses', label: 'Houses', labelUr: 'مکانات کا انتظام', path: '/houses' },
+  { key: 'engineers', label: 'Engineers', labelUr: 'فیلڈ انجینئرز', path: '/engineers' },
   { key: 'engineer-visits', label: 'Engineer Visits', labelUr: 'معائناتی دورے', path: '/engineer-visits' },
   { key: 'review-queue', label: 'HITL Review Queue', labelUr: 'معائنہ جائزہ قطار', path: '/review-queue' },
   { key: 'handover', label: 'House Handover', labelUr: 'مکان کی حوالگی', path: '/handover' },
-  { key: 'engineers', label: 'Engineers', labelUr: 'فیلڈ انجینئرز', path: '/engineers' },
   { key: 'safety', label: 'Safety Management', labelUr: 'سیفٹی و تحفظ کنٹرول', path: '/safety' },
   { key: 'environmental', label: 'Environmental Monitoring', labelUr: 'ماحولیاتی مانیٹرنگ', path: '/environmental' },
   { key: 'ai-hazards', label: 'AI Hazard Detection', labelUr: 'اے آئی خطرات کا سراغ', path: '/ai-hazards' },

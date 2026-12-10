@@ -341,23 +341,26 @@ export const HousesManagement = () => {
     new Set([...ALL_PUNJAB_DISTRICTS, ...houses.map((h) => h.district).filter(Boolean)])
   ).sort();
 
+  const isRevisitHouse = (h) => h.status === 'Re-Visit' || Boolean(h.reInspectionRequired);
+
   const tabCounts = {
     ALL: houses.length,
-    APPLICATIONS: houses.filter((h) => h.status === 'Pending').length,
-    APPROVED: houses.filter((h) => h.status === 'Approved').length,
-    UNDER_CONSTRUCTION: houses.filter((h) => h.status === 'Under Construction').length,
-    REVISIT: houses.filter((h) => h.status === 'Re-Visit' || h.reInspectionRequired).length,
-    COMPLETED: houses.filter((h) => h.status === 'Completed').length,
-    REJECTED: houses.filter((h) => h.status === 'Rejected' && !h.reInspectionRequired).length,
+    APPLICATIONS: houses.filter((h) => !isRevisitHouse(h) && !['Approved', 'Under Construction', 'Completed', 'Rejected'].includes(h.status)).length,
+    APPROVED: houses.filter((h) => !isRevisitHouse(h) && h.status === 'Approved').length,
+    UNDER_CONSTRUCTION: houses.filter((h) => !isRevisitHouse(h) && h.status === 'Under Construction').length,
+    REVISIT: houses.filter((h) => isRevisitHouse(h)).length,
+    COMPLETED: houses.filter((h) => !isRevisitHouse(h) && h.status === 'Completed').length,
+    REJECTED: houses.filter((h) => !isRevisitHouse(h) && h.status === 'Rejected').length,
   };
 
   const filteredHouses = houses.filter((h) => {
-    if (activeTab === 'APPLICATIONS' && h.status !== 'Pending') return false;
-    if (activeTab === 'APPROVED' && h.status !== 'Approved') return false;
-    if (activeTab === 'UNDER_CONSTRUCTION' && h.status !== 'Under Construction') return false;
-    if (activeTab === 'REVISIT' && !(h.status === 'Re-Visit' || h.reInspectionRequired)) return false;
-    if (activeTab === 'COMPLETED' && h.status !== 'Completed') return false;
-    if (activeTab === 'REJECTED' && (h.status !== 'Rejected' || h.reInspectionRequired)) return false;
+    const isRevisit = isRevisitHouse(h);
+    if (activeTab === 'APPLICATIONS' && (isRevisit || ['Approved', 'Under Construction', 'Completed', 'Rejected'].includes(h.status))) return false;
+    if (activeTab === 'APPROVED' && (isRevisit || h.status !== 'Approved')) return false;
+    if (activeTab === 'UNDER_CONSTRUCTION' && (isRevisit || h.status !== 'Under Construction')) return false;
+    if (activeTab === 'REVISIT' && !isRevisit) return false;
+    if (activeTab === 'COMPLETED' && (isRevisit || h.status !== 'Completed')) return false;
+    if (activeTab === 'REJECTED' && (isRevisit || h.status !== 'Rejected')) return false;
     if (districtFilter !== 'ALL' && h.district !== districtFilter) return false;
 
     if (searchQuery.trim()) {
@@ -1184,7 +1187,7 @@ export const HousesManagement = () => {
                     <Camera className="h-7 w-7 text-slate-300" />
                     <span>
                       {heroPhoto
-                        ? 'Preview unavailable — check backend/.env Supabase keys'
+                        ? (isRTL ? 'تصویر کا پیش نظارہ دستیاب نہیں ہے' : 'Preview unavailable — image could not be loaded')
                         : (isRTL ? 'ابھی تک سائٹ کی کوئی تصویر اپ لوڈ نہیں ہوئی' : 'No site inspection photo uploaded yet')}
                     </span>
                   </div>

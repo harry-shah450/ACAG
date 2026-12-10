@@ -77,8 +77,28 @@ export const DashboardDataProvider = ({ children }) => {
     },
   });
 
+  const normalizeProjectStatus = (rawStatus) => {
+    const norm = String(rawStatus || '').trim().toLowerCase().replace(/[\s_]+/g, '_');
+    if (norm === 'completed' || norm === 'complete' || norm === 'handed_over') return 'Completed';
+    if (norm === 'under_construction' || norm === 'in_progress' || norm === 'active') return 'Under Construction';
+    if (
+      norm === 're-visit' ||
+      norm === 'revisit' ||
+      norm === 're_visit' ||
+      norm === 're-inspection' ||
+      norm === 're_inspection' ||
+      norm === 'reinspection_required'
+    ) {
+      return 'Re-Visit';
+    }
+    if (norm === 'approved') return 'Approved';
+    if (norm === 'rejected') return 'Rejected';
+    return 'Pending';
+  };
+
   const formatBackendProject = useCallback((p) => {
     const progressPct = computeMilestoneProgress(p.milestones, p.overall_progress_pct);
+    const normalizedStatus = normalizeProjectStatus(p.status);
     const photos = Array.isArray(p.photos)
       ? p.photos.map((ph) => ph.image_ref).filter(Boolean)
       : [];
@@ -107,7 +127,7 @@ export const DashboardDataProvider = ({ children }) => {
       lng: lngVal,
       engineerId: p.assigned_junior_engineer || p.assigned_engineer || null,
       engineerName: p.assigned_engineer_name || 'Unassigned',
-      status: p.status || 'Pending',
+      status: normalizedStatus,
       stage: p.current_stage || 'Site Preparation',
       phase: getHousePhase({
         milestones: p.milestones,
@@ -132,7 +152,7 @@ export const DashboardDataProvider = ({ children }) => {
       siteRiskFlag: Boolean(p.site_risk_flag),
       environmentalRisk: p.site_risk_flag ? 'Critical' : 'Low',
       remarks: p.remarks || '',
-      reInspectionRequired: p.status === 'Re-Visit',
+      reInspectionRequired: normalizedStatus === 'Re-Visit',
       revisitReason: p.revisit_reason || '',
       createdAt: p.created_at ? String(p.created_at) : '',
       updatedAt: p.updated_at ? String(p.updated_at) : '',
@@ -493,6 +513,38 @@ export const DashboardDataProvider = ({ children }) => {
     }
   };
 
+  const updateEngineer = async (engineerId, engineerData) => {
+    try {
+      const payload = {
+        name: (engineerData.name || '').replace(/^Engr\.\s*/i, '').trim(),
+        cnic: engineerData.cnic,
+        email: (engineerData.email || '').trim().toLowerCase(),
+        phone: engineerData.phone || '',
+        degree_16: engineerData.degree_16 || 'Civil Engineering',
+        degree_18: engineerData.degree_18 || '',
+        division: engineerData.division || 'Lahore',
+        assigned_district: engineerData.assigned_district || engineerData.division || 'Lahore',
+        is_active: engineerData.is_active !== false,
+      };
+      if (engineerData.password) {
+        payload.password = engineerData.password;
+        payload.confirm_password = engineerData.confirmPassword;
+      }
+      const res = await engineersApi.updateEngineer(engineerId, payload);
+      await fetchBackendData();
+      showToast(`Engineer ${payload.name} details updated.`);
+      return res?.data?.data || res?.data;
+    } catch (err) {
+      const details = err?.response?.data?.details;
+      const firstErr =
+        details && typeof details === 'object'
+          ? Object.values(details).flat()[0]
+          : null;
+      showToast(firstErr || err?.response?.data?.message || 'Failed to update engineer.', 'error');
+      throw err;
+    }
+  };
+
   const toggleEngineerStatus = async (engineerId) => {
     const eng = engineers.find((e) => e.id === engineerId);
     if (!eng) return;
@@ -764,6 +816,7 @@ export const DashboardDataProvider = ({ children }) => {
         updateHouseStatus,
         scheduleHouseReVisit,
         addEngineer,
+        updateEngineer,
         toggleEngineerStatus,
         deleteEngineer,
         scheduleVisit,

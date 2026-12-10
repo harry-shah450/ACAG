@@ -243,7 +243,7 @@ export const ReportsAnalytics = () => {
           <p className="text-xs text-[#95E9B0] mt-0.5">
             {isRTL
               ? 'ڈیٹا بیس سے براہ راست روزانہ پیشرفت رپورٹ (DPR PDF) اور ضلع وار ایکسل (.xlsx) ڈاؤن لوڈ کریں'
-              : 'Generate and download Daily Progress Reports (PDF) and District-Wise Excel (.xlsx) exports directly from the Django database'}
+              : 'Generate and download Daily Progress Reports (PDF) and District-Wise Excel (.xlsx) exports from live portal records'}
           </p>
         </div>
 

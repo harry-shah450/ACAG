@@ -315,7 +315,7 @@ export const EnvironmentalMonitoring = () => {
             <p className="text-xs text-[#95E9B0] mt-0.5 max-w-2xl">
               {isRTL
                 ? 'سرکاری 10 نکاتی حفاظتی و ماحولیاتی معائنہ فارم (6 HSE + 4 ESS) — تمام جوابات ڈیٹا بیس میں محفوظ ہوتے ہیں'
-                : 'Official 10-point field compliance checklist (6 HSE + 4 ESS) persisted directly to Django database with defect tracking'}
+                : 'Official 10-point field compliance checklist (6 HSE + 4 ESS) with live defect tracking'}
             </p>
           </div>
 
@@ -736,7 +736,7 @@ export const EnvironmentalMonitoring = () => {
           <div className="p-4 border-b border-[#E8EEFF] flex justify-between items-center">
             <div>
               <h3 className="text-sm font-bold text-[#111C2D]">{isRTL ? 'محفوظ شدہ معائنہ ریکارڈز' : 'Saved ESS Inspection Records'}</h3>
-              <p className="text-xs text-[#6F7A70]">{isRTL ? 'ڈیٹا بیس میں محفوظ ماحولیاتی معائنے' : 'Persisted 10-point ESS / HSE checklists from Django database'}</p>
+              <p className="text-xs text-[#6F7A70]">{isRTL ? 'ڈیٹا بیس میں محفوظ ماحولیاتی معائنے' : 'Saved 10-point ESS / HSE compliance checklists'}</p>
             </div>
             <button
               onClick={() => setActiveTab('INSPECT')}

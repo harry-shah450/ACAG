@@ -32,12 +32,13 @@ import {
   Lock,
   ShieldCheck,
   Trash2,
+  Pencil,
 } from 'lucide-react';
 
 export const EngineerManagement = () => {
   const { isAdmin } = useAuth();
   const { isRTL } = useLanguage();
-  const { engineers, addEngineer, toggleEngineerStatus, deleteEngineer } = useDashboardData();
+  const { engineers, addEngineer, updateEngineer, toggleEngineerStatus, deleteEngineer } = useDashboardData();
 
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') || '';
@@ -61,6 +62,7 @@ export const EngineerManagement = () => {
   const [confirmDeleteEngineer, setConfirmDeleteEngineer] = useState(null);
   const [deletingEngineer, setDeletingEngineer] = useState(false);
   const [isAddEngineerModalOpen, setIsAddEngineerModalOpen] = useState(false);
+  const [editingEngineer, setEditingEngineer] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [showEngineerPassword, setShowEngineerPassword] = useState(false);
   const [showEngineerConfirmPassword, setShowEngineerConfirmPassword] = useState(false);
@@ -97,12 +99,17 @@ export const EngineerManagement = () => {
   useEffect(() => {
     if (!isAddEngineerModalOpen) return undefined;
     const rawEmail = (newEngineerForm.email || '').trim().toLowerCase();
-    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+    const editingOwnEmail = editingEngineer
+      ? (editingEngineer.email || '').trim().toLowerCase()
+      : '';
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) || (editingEngineer && rawEmail === editingOwnEmail)) {
       setEngEmailStatus({ checking: false, checked: false, available: true, message: '' });
       return undefined;
     }
 
-    const localEngMatch = engineers.some((eng) => (eng.email || '').trim().toLowerCase() === rawEmail);
+    const localEngMatch = engineers.some(
+      (eng) => eng.id !== editingEngineer?.id && (eng.email || '').trim().toLowerCase() === rawEmail
+    );
     if (localEngMatch) {
       setEngEmailStatus({ checking: false, checked: true, available: false, message: 'This email is already taken.' });
       return undefined;
@@ -136,12 +143,39 @@ export const EngineerManagement = () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [isAddEngineerModalOpen, newEngineerForm.email, engineers]);
+  }, [isAddEngineerModalOpen, editingEngineer, newEngineerForm.email, engineers]);
 
   const handleOpenAddEngineerModal = () => {
+    setEditingEngineer(null);
     setNewEngineerForm({
       ...initialEngineerForm,
       sr_no: getNextSrNo(),
+    });
+    setEngineerFormErrors({});
+    setShowEngineerPassword(false);
+    setShowEngineerConfirmPassword(false);
+    setEngEmailStatus({ checking: false, checked: false, available: true, message: '' });
+    setIsAddEngineerModalOpen(true);
+  };
+
+  const handleOpenEditEngineerModal = (eng) => {
+    const matchedDivision = PUNJAB_DIVISIONS.includes(eng.assignedDivision)
+      ? eng.assignedDivision
+      : (PUNJAB_DIVISIONS[0] || 'Lahore');
+    setEditingEngineer(eng);
+    setNewEngineerForm({
+      sr_no: eng.srNo || '',
+      name: eng.rawName || (eng.name || '').replace(/^Engr\.\s*/i, '').trim(),
+      cnic: eng.cnic || '',
+      email: eng.email || '',
+      password: '',
+      confirmPassword: '',
+      phone: formatPakPhoneInput(eng.phone || eng.contact || ''),
+      degree_16: eng.degree16 || 'Civil Engineering',
+      degree_18: eng.degree18 || '',
+      division: matchedDivision,
+      assigned_district: eng.assignedDistrict || DIVISION_DISTRICTS[matchedDivision]?.[0] || matchedDivision,
+      is_active: eng.isActive !== false,
     });
     setEngineerFormErrors({});
     setShowEngineerPassword(false);
@@ -177,11 +211,16 @@ export const EngineerManagement = () => {
       errors.email = engEmailStatus.message || 'This email is already taken.';
     }
     const pwd = newEngineerForm.password || '';
-    if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/\d/.test(pwd) || !/[^A-Za-z0-9]/.test(pwd)) {
-      errors.password = 'Password (*) must be 8+ chars with 1 uppercase, 1 digit, and 1 special character.';
-    }
-    if (newEngineerForm.confirmPassword !== pwd) {
-      errors.confirmPassword = 'Confirm Password (*) must match Password.';
+    const confirmPwd = newEngineerForm.confirmPassword || '';
+    if (!editingEngineer || pwd || confirmPwd) {
+      if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/\d/.test(pwd) || !/[^A-Za-z0-9]/.test(pwd)) {
+        errors.password = editingEngineer
+          ? 'New Password must be 8+ chars with 1 uppercase, 1 digit, and 1 special character.'
+          : 'Password (*) must be 8+ chars with 1 uppercase, 1 digit, and 1 special character.';
+      }
+      if (confirmPwd !== pwd) {
+        errors.confirmPassword = 'Confirm Password must match Password.';
+      }
     }
     if (!newEngineerForm.degree_16?.trim()) errors.degree_16 = '16-Year Degree (*) is required.';
     if (!newEngineerForm.division?.trim()) errors.division = 'Administrative Division (*) is required.';
@@ -199,21 +238,29 @@ export const EngineerManagement = () => {
 
     setSubmitting(true);
     try {
-      await addEngineer({
+      const payload = {
         sr_no: Number(newEngineerForm.sr_no) || getNextSrNo(),
         name: newEngineerForm.name.trim(),
         cnic: newEngineerForm.cnic.trim(),
         email: newEngineerForm.email.trim().toLowerCase(),
-        password: newEngineerForm.password,
-        confirmPassword: newEngineerForm.confirmPassword,
         phone: newEngineerForm.phone.trim(),
         degree_16: newEngineerForm.degree_16.trim(),
         degree_18: newEngineerForm.degree_18?.trim() || '',
         division: newEngineerForm.division,
         assigned_district: newEngineerForm.assigned_district || newEngineerForm.division,
         is_active: newEngineerForm.is_active !== false,
-      });
+      };
+      if (newEngineerForm.password) {
+        payload.password = newEngineerForm.password;
+        payload.confirmPassword = newEngineerForm.confirmPassword;
+      }
+      if (editingEngineer) {
+        await updateEngineer(editingEngineer.id, payload);
+      } else {
+        await addEngineer(payload);
+      }
       setIsAddEngineerModalOpen(false);
+      setEditingEngineer(null);
       setNewEngineerForm(initialEngineerForm);
       setShowEngineerPassword(false);
       setShowEngineerConfirmPassword(false);
@@ -221,7 +268,9 @@ export const EngineerManagement = () => {
       setEngineerFormErrors({});
     } catch (err) {
       const details = err?.response?.data?.details;
-      const msg = details ? JSON.stringify(details) : (err?.response?.data?.message || 'Failed to register engineer');
+      const msg = details
+        ? JSON.stringify(details)
+        : (err?.response?.data?.message || (editingEngineer ? 'Failed to update engineer' : 'Failed to register engineer'));
       setEngineerFormErrors({ submit: msg });
     } finally {
       setSubmitting(false);
@@ -519,6 +568,17 @@ export const EngineerManagement = () => {
                   <span>{isRTL ? 'تفصیل' : 'Details'}</span>
                 </button>
 
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditEngineerModal(eng)}
+                    className="p-2 rounded-lg border border-[#BFC9BE] text-[#00512C] hover:bg-[#F0F3FF] hover:border-[#00512C] transition cursor-pointer"
+                    title={isRTL ? 'انجینئر میں ترمیم کریں' : 'Edit Engineer'}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                )}
+
                 <button
                   onClick={() => toggleEngineerStatus(eng.id)}
                   className={`p-2 rounded-xl border transition cursor-pointer ${
@@ -612,6 +672,16 @@ export const EngineerManagement = () => {
                         >
                           {isRTL ? 'تفصیل' : 'Details'}
                         </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditEngineerModal(eng)}
+                            className="p-1.5 rounded-md border border-[#BFC9BE] text-[#00512C] hover:bg-[#F0F3FF] hover:border-[#00512C] transition cursor-pointer"
+                            title={isRTL ? 'انجینئر میں ترمیم کریں' : 'Edit Engineer'}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                         {isAdmin && (
                           <button
                             type="button"
@@ -725,7 +795,21 @@ export const EngineerManagement = () => {
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-[#E8EEFF] flex justify-end bg-[#F0F3FF]">
+            <div className="px-5 py-3 border-t border-[#E8EEFF] flex items-center justify-end gap-2 bg-[#F0F3FF]">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetEng = selectedEngineerForDetails;
+                    setSelectedEngineerForDetails(null);
+                    handleOpenEditEngineerModal(targetEng);
+                  }}
+                  className="px-4 py-1.5 rounded-md border border-[#00512C] bg-white hover:bg-[#A1F5BB]/40 text-[#00512C] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>{isRTL ? 'ترمیم کریں' : 'Edit Engineer'}</span>
+                </button>
+              )}
               <button
                 onClick={() => setSelectedEngineerForDetails(null)}
                 className="px-4 py-1.5 rounded-md bg-[#00512C] hover:bg-[#0F6B3E] text-white text-xs font-semibold cursor-pointer"
@@ -737,16 +821,22 @@ export const EngineerManagement = () => {
         </div>
       )}
 
-      {/* MODAL: ADD ENGINEER (ALL 10 DIVISIONS + 41 DISTRICTS) */}
+      {/* MODAL: ADD / EDIT ENGINEER (ALL 10 DIVISIONS + 41 DISTRICTS) */}
       {isAddEngineerModalOpen && (
         <div className="fixed inset-0 z-[100] !mt-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-[#BFC9BE] shadow-xl overflow-hidden">
             <div className="flex items-start justify-between gap-4 px-5 py-3.5 border-b border-[#0F6B3E] bg-[#00512C] text-white shrink-0">
               <BilingualTitle
-                en="Register New Field Engineer"
-                ur="نیا فیلڈ انجینئر رجسٹر کریں"
+                en={editingEngineer ? `Edit Field Engineer (${editingEngineer.pecNo})` : 'Register New Field Engineer'}
+                ur={editingEngineer ? 'فیلڈ انجینئر کی تفصیلات میں ترمیم' : 'نیا فیلڈ انجینئر رجسٹر کریں'}
               />
-              <button onClick={() => setIsAddEngineerModalOpen(false)} className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer shrink-0">
+              <button
+                onClick={() => {
+                  setIsAddEngineerModalOpen(false);
+                  setEditingEngineer(null);
+                }}
+                className="p-1 rounded-md text-[#95E9B0] hover:bg-[#0F6B3E] hover:text-white cursor-pointer shrink-0"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -829,12 +919,16 @@ export const EngineerManagement = () => {
                   )}
                 </div>
                 <div>
-                  <BilingualLabel en="Password" ur="پاس ورڈ" required />
+                  <BilingualLabel
+                    en={editingEngineer ? 'New Password (Optional)' : 'Password'}
+                    ur={editingEngineer ? 'نیا پاس ورڈ (اختیاری)' : 'پاس ورڈ'}
+                    required={!editingEngineer}
+                  />
                   <div className="relative">
                     <Lock className="h-3.5 w-3.5 text-[#6F7A70] absolute left-3 top-2.5 pointer-events-none" />
                     <input
                       type={showEngineerPassword ? 'text' : 'password'}
-                      placeholder="Enter password"
+                      placeholder={editingEngineer ? 'Leave blank to keep current password' : 'Enter password'}
                       value={newEngineerForm.password}
                       onChange={(e) => {
                         setNewEngineerForm({ ...newEngineerForm, password: e.target.value });
@@ -864,12 +958,16 @@ export const EngineerManagement = () => {
                   </div>
                 </div>
                 <div>
-                  <BilingualLabel en="Confirm Password" ur="پاس ورڈ کی تصدیق" required />
+                  <BilingualLabel
+                    en={editingEngineer ? 'Confirm New Password' : 'Confirm Password'}
+                    ur="پاس ورڈ کی تصدیق"
+                    required={!editingEngineer || Boolean(newEngineerForm.password)}
+                  />
                   <div className="relative">
                     <Lock className="h-3.5 w-3.5 text-[#6F7A70] absolute left-3 top-2.5 pointer-events-none" />
                     <input
                       type={showEngineerConfirmPassword ? 'text' : 'password'}
-                      placeholder="Confirm password"
+                      placeholder={editingEngineer ? 'Confirm new password' : 'Confirm password'}
                       value={newEngineerForm.confirmPassword}
                       onChange={(e) => {
                         setNewEngineerForm({ ...newEngineerForm, confirmPassword: e.target.value });
@@ -910,7 +1008,10 @@ export const EngineerManagement = () => {
                     }}
                     className={`w-full px-3.5 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${engineerFormErrors.degree_16 ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                   >
-                    {ENGINEER_16_YEAR_DEGREES.map((deg) => (
+                    {(newEngineerForm.degree_16 && !ENGINEER_16_YEAR_DEGREES.includes(newEngineerForm.degree_16)
+                      ? [newEngineerForm.degree_16, ...ENGINEER_16_YEAR_DEGREES]
+                      : ENGINEER_16_YEAR_DEGREES
+                    ).map((deg) => (
                       <option key={deg} value={deg}>{deg}</option>
                     ))}
                   </select>
@@ -923,7 +1024,10 @@ export const EngineerManagement = () => {
                     className="w-full px-3.5 py-2 bg-white border border-[#BFC9BE] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
                   >
                     <option value="">None (Optional)</option>
-                    {ENGINEER_18_YEAR_DEGREES.map((deg) => (
+                    {(newEngineerForm.degree_18 && !ENGINEER_18_YEAR_DEGREES.includes(newEngineerForm.degree_18)
+                      ? [newEngineerForm.degree_18, ...ENGINEER_18_YEAR_DEGREES]
+                      : ENGINEER_18_YEAR_DEGREES
+                    ).map((deg) => (
                       <option key={deg} value={deg}>{deg}</option>
                     ))}
                   </select>
@@ -959,17 +1063,36 @@ export const EngineerManagement = () => {
                     }}
                     className={`w-full px-3.5 py-2 border rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${engineerFormErrors.assigned_district ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
                   >
-                    {(DIVISION_DISTRICTS[newEngineerForm.division] || []).map((dist) => (
+                    {((DIVISION_DISTRICTS[newEngineerForm.division] || []).includes(newEngineerForm.assigned_district) || !newEngineerForm.assigned_district
+                      ? (DIVISION_DISTRICTS[newEngineerForm.division] || [])
+                      : [newEngineerForm.assigned_district, ...(DIVISION_DISTRICTS[newEngineerForm.division] || [])]
+                    ).map((dist) => (
                       <option key={dist} value={dist}>{dist}</option>
                     ))}
                   </select>
                 </div>
+                {editingEngineer && (
+                  <div className="sm:col-span-2">
+                    <BilingualLabel en="Account Status" ur="اکاؤنٹ کی حیثیت" />
+                    <select
+                      value={newEngineerForm.is_active ? 'ACTIVE' : 'INACTIVE'}
+                      onChange={(e) => setNewEngineerForm({ ...newEngineerForm, is_active: e.target.value === 'ACTIVE' })}
+                      className="w-full px-3.5 py-2 bg-white border border-[#BFC9BE] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C]"
+                    >
+                      <option value="ACTIVE">{isRTL ? 'فعال (Active)' : 'Active'}</option>
+                      <option value="INACTIVE">{isRTL ? 'غیر فعال (Inactive)' : 'Inactive'}</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8EEFF]">
                 <button
                   type="button"
-                  onClick={() => setIsAddEngineerModalOpen(false)}
+                  onClick={() => {
+                    setIsAddEngineerModalOpen(false);
+                    setEditingEngineer(null);
+                  }}
                   className="px-4 py-2 rounded-lg border border-[#BFC9BE] bg-white hover:bg-[#F0F3FF] text-[#3F4941] font-semibold cursor-pointer"
                 >
                   {isRTL ? 'منسوخ کریں' : 'Cancel'}
@@ -981,6 +1104,8 @@ export const EngineerManagement = () => {
                 >
                   {submitting
                     ? (isRTL ? 'محفوظ ہو رہا ہے...' : 'Saving...')
+                    : editingEngineer
+                    ? (isRTL ? 'تبدیلیاں محفوظ کریں' : 'Save Changes')
                     : (isRTL ? 'انجینئر رجسٹر کریں' : 'Register Engineer')}
                 </button>
               </div>
