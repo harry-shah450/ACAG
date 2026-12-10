@@ -9,6 +9,7 @@ from apps.accounts.account_linking import (
     normalize_email,
     send_mobile_credentials_email,
     sync_supabase_mobile_account,
+    sync_supabase_mobile_user_status,
     validate_pak_phone_value,
     validate_real_email_value,
     validate_strong_password_value,
@@ -191,6 +192,8 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         request = self.context.get('request')
         before = UserSerializer(instance).data
+        old_email = normalize_email(instance.email)
+        old_active = bool(instance.is_active)
         user = super().update(instance, validated_data)
         log_audit(
             user=request.user if request and request.user.is_authenticated else None,
@@ -201,6 +204,26 @@ class UserUpdateSerializer(serializers.ModelSerializer):
             after=UserSerializer(user).data,
             request=request,
         )
+        if user.role in (UserRole.FIELD_ENGINEER, UserRole.HOUSE_OWNER):
+            new_email = normalize_email(user.email)
+            if (old_email and new_email and old_email != new_email) or (
+                'first_name' in validated_data or 'last_name' in validated_data or 'phone' in validated_data
+            ):
+                sync_supabase_mobile_account(
+                    role=user.role,
+                    email=new_email or old_email,
+                    previous_email=old_email if (old_email and new_email and old_email != new_email) else '',
+                    full_name=user.get_full_name() or user.username,
+                    phone=user.phone,
+                    division=user.division,
+                    district=user.district,
+                    is_active=user.is_active,
+                )
+            if bool(user.is_active) != old_active:
+                sync_supabase_mobile_user_status(
+                    email=new_email or old_email,
+                    is_active=bool(user.is_active),
+                )
         return user
 
 
@@ -486,6 +509,8 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
         password = validated_data.pop('password', None)
         validated_data.pop('confirm_password', None)
         old_name = instance.name
+        old_email = normalize_email(instance.email)
+        old_active = bool(instance.is_active)
 
         with transaction.atomic():
             for attr, value in validated_data.items():
@@ -521,7 +546,9 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
                     linked_user.set_password(password)
                 linked_user.save()
 
-        # Upsert mobile Auth + profiles even when password is omitted (profile-only refresh).
+        # Upsert mobile Auth + profiles even when password is omitted (supports email rename).
+        new_email = normalize_email(instance.email)
+        email_changed = bool(old_email and new_email and old_email != new_email)
         sync_supabase_mobile_account(
             role=UserRole.FIELD_ENGINEER,
             email=instance.email,
@@ -532,7 +559,13 @@ class JuniorEngineerSerializer(serializers.ModelSerializer):
             division=instance.division,
             district=instance.assigned_district or instance.division,
             is_active=instance.is_active,
+            previous_email=old_email if email_changed else '',
         )
+        if bool(instance.is_active) != old_active:
+            sync_supabase_mobile_user_status(
+                email=instance.email,
+                is_active=bool(instance.is_active),
+            )
         return instance
 
     def get_assigned_houses(self, obj):

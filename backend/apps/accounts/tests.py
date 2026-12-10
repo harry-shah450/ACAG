@@ -385,3 +385,144 @@ class AdminRegistrationAPITestCase(TestCase):
         self.assertTrue(owner_login.data['data']['access_token'])
         self.assertEqual(owner_login.data['data']['role'], UserRole.HOUSE_OWNER)
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_edit_engineer_email_rename_and_active_ban_supabase_sync(self):
+        import os
+        from unittest.mock import patch
+        from apps.accounts.models import JuniorEngineer
+        from apps.projects.models import Project, Visit
+
+        self.client.force_authenticate(user=self.admin)
+        eng = JuniorEngineer.objects.create(
+            sr_no=99,
+            name='Ali Raza',
+            cnic='35202-7777777-1',
+            email='ali.old@gmail.com',
+            phone='+923007777777',
+            degree_16='Civil Engineering',
+            division='Lahore',
+            assigned_district='Lahore',
+            is_active=True,
+        )
+        linked = User.objects.create_user(
+            username='eng_ali_old',
+            email='ali.old@gmail.com',
+            password='OldPassword123!',
+            first_name='Ali',
+            last_name='Raza',
+            role=UserRole.FIELD_ENGINEER,
+        )
+        eng.user = linked
+        eng.save(update_fields=['user'])
+
+        proj = Project.objects.create(
+            case_id='ENG-EDIT-01',
+            owner_name='Test Owner',
+            division='Lahore',
+            district='Lahore',
+            assigned_engineer=linked,
+            assigned_junior_engineer=eng,
+            assigned_engineer_name='Ali Raza',
+        )
+        visit = Visit.objects.create(
+            project=proj,
+            engineer=linked,
+            assigned_junior_engineer=eng,
+            assigned_engineer_name='Ali Raza',
+            visit_no='VST-1',
+            visit_type='Inspection',
+            stage='Site Preparation',
+            visit_date=timezone.now(),
+            latitude=31.5204,
+            longitude=74.3587,
+            progress_pct_reported=0.0,
+        )
+
+        sb_calls = []
+        current_email = 'ali.old@gmail.com'
+
+        def fake_supabase(url, key, method, path, payload=None, prefer=None):
+            nonlocal current_email
+            sb_calls.append((method, path, payload))
+            if method == 'GET' and '/rest/v1/profiles?' in path:
+                if 'id=eq.sb-uid-ali' in path or current_email.replace('@', '%40') in path:
+                    return [{'id': 'sb-uid-ali', 'email': current_email, 'role': 'engineer'}]
+                return []
+            if method == 'GET' and path.startswith('/auth/v1/admin/users'):
+                return {'users': [{'id': 'sb-uid-ali', 'email': current_email}]}
+            if method == 'PUT' and '/auth/v1/admin/users/sb-uid-ali' in path:
+                if payload and payload.get('email'):
+                    current_email = payload['email']
+                return {'id': 'sb-uid-ali', 'email': current_email, **(payload or {})}
+            if method == 'PATCH' and '/rest/v1/profiles?id=eq.sb-uid-ali' in path:
+                if payload and payload.get('email'):
+                    current_email = payload['email']
+                return [{'id': 'sb-uid-ali', **(payload or {})}]
+            return []
+
+        env = {
+            'MOBILE_SUPABASE_URL': 'https://example.supabase.co',
+            'MOBILE_SUPABASE_SERVICE_ROLE_KEY': 'service-role-key',
+        }
+        with patch.dict(os.environ, env, clear=False), patch(
+            'apps.accounts.account_linking._supabase_request',
+            side_effect=fake_supabase,
+        ):
+            # 1. Edit name, rename email, and set Inactive -> renames Auth email & bans user in place
+            patch_res = self.client.patch(
+                f'/engineers/{eng.id}/',
+                {
+                    'name': 'Ali Raza Senior',
+                    'email': 'ali.new@gmail.com',
+                    'is_active': False,
+                },
+                format='json',
+            )
+            self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+
+            proj.refresh_from_db()
+            visit.refresh_from_db()
+            linked.refresh_from_db()
+            self.assertEqual(proj.assigned_engineer_name, 'Ali Raza Senior')
+            self.assertEqual(visit.assigned_engineer_name, 'Ali Raza Senior')
+            self.assertEqual(linked.email, 'ali.new@gmail.com')
+            self.assertFalse(linked.is_active)
+
+            self.assertFalse(any(c[0] == 'POST' and c[1] == '/auth/v1/admin/users' for c in sb_calls))
+            self.assertTrue(any(
+                c[0] == 'PUT'
+                and c[1] == '/auth/v1/admin/users/sb-uid-ali'
+                and (c[2] or {}).get('email') == 'ali.new@gmail.com'
+                and (c[2] or {}).get('ban_duration') == '876000h'
+                for c in sb_calls
+            ))
+            self.assertTrue(any(
+                c[0] == 'PATCH'
+                and c[1] == '/rest/v1/profiles?id=eq.sb-uid-ali'
+                and (c[2] or {}).get('email') == 'ali.new@gmail.com'
+                and (c[2] or {}).get('is_active') is False
+                for c in sb_calls
+            ))
+
+            # 2. Reactivate via Edit / toggle -> unbans Auth user & restores profiles.is_active
+            sb_calls.clear()
+            reactivate_res = self.client.patch(
+                f'/engineers/{eng.id}/',
+                {'is_active': True},
+                format='json',
+            )
+            self.assertEqual(reactivate_res.status_code, status.HTTP_200_OK)
+            linked.refresh_from_db()
+            self.assertTrue(linked.is_active)
+            self.assertTrue(any(
+                c[0] == 'PUT'
+                and c[1] == '/auth/v1/admin/users/sb-uid-ali'
+                and (c[2] or {}).get('ban_duration') == 'none'
+                for c in sb_calls
+            ))
+            self.assertTrue(any(
+                c[0] == 'PATCH'
+                and c[1] == '/rest/v1/profiles?id=eq.sb-uid-ali'
+                and (c[2] or {}).get('is_active') is True
+                for c in sb_calls
+            ))
