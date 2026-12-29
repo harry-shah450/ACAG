@@ -5,6 +5,9 @@ from rest_framework import serializers
 from apps.accounts.account_linking import (
     compute_cnic_hash,
     create_linked_mobile_user,
+    is_cnic_registered,
+    is_phone_registered,
+    normalize_cnic_value,
     normalize_email,
     send_mobile_credentials_email,
     sync_supabase_mobile_project,
@@ -462,8 +465,22 @@ class CreateProjectSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Longitude must be between -180 and 180 degrees.')
         return value
 
+    def validate_owner_cnic(self, value):
+        import re
+        formatted = normalize_cnic_value(value)
+        if not formatted:
+            return ''
+        if len(re.sub(r'\D', '', formatted)) != 13:
+            raise serializers.ValidationError('CNIC must be 13 digits (XXXXX-XXXXXXX-X).')
+        if is_cnic_registered(formatted):
+            raise serializers.ValidationError('CNIC already registered.')
+        return formatted
+
     def validate_owner_phone(self, value):
-        return validate_pak_phone_value(value)
+        clean = validate_pak_phone_value(value)
+        if clean and is_phone_registered(clean):
+            raise serializers.ValidationError('Contact phone already registered.')
+        return clean
 
     def validate_owner_email(self, value):
         clean = validate_real_email_value(value)

@@ -1,3 +1,4 @@
+import re
 import secrets
 from datetime import timedelta
 
@@ -15,7 +16,12 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import JuniorEngineer, PasswordResetOTP, User
-from apps.accounts.account_linking import sync_supabase_mobile_project, sync_supabase_mobile_user_status
+from apps.accounts.account_linking import (
+    is_cnic_registered,
+    is_phone_registered,
+    sync_supabase_mobile_project,
+    sync_supabase_mobile_user_status,
+)
 from apps.accounts.serializers import (
     ForgotPasswordRequestSerializer,
     JuniorEngineerSerializer,
@@ -29,16 +35,18 @@ from apps.accounts.serializers import (
     UserUpdateSerializer,
     VerifyPasswordOTPSerializer,
 )
-from apps.common.enums import AuditAction, UserRole
-from apps.common.models import SystemSettings
+from apps.common.enums import AuditAction, NotificationPriority, NotificationType, UserRole
+from apps.common.models import AuditLog, SystemSettings
 from apps.common.pagination import StandardResultsSetPagination
 from apps.common.permissions import CanManageUsers, IsAdmin
 from apps.common.responses import error_response, success_response
-from apps.common.utils import log_audit
+from apps.common.utils import get_client_ip, get_user_agent, log_audit
+from apps.common.views import create_portal_notification
 
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         operation_summary='User Login',
@@ -54,6 +62,9 @@ class LoginView(APIView):
     def post(self, request):
         raw_email = (request.data.get('email') or '').strip()
         raw_username = (request.data.get('username') or '').strip()
+        identifier = raw_email or raw_username
+        client_ip = get_client_ip(request)
+        user_agent = get_user_agent(request)
         candidate = None
         if raw_email and '@' in raw_email:
             candidate = User.objects.filter(email__iexact=raw_email.lower()).order_by('id').first()
@@ -64,6 +75,42 @@ class LoginView(APIView):
                 candidate = User.objects.filter(username__iexact=raw_username).order_by('id').first()
 
         now = timezone.now()
+        policy = SystemSettings.get_solo()
+        max_attempts = max(1, int(policy.max_failed_login_attempts or 5))
+        ip_burst_threshold = max(12, max_attempts * 4)
+
+        if client_ip and request.data.get('password'):
+            recent_ip_failures = AuditLog.objects.filter(
+                entity_type='failed_login',
+                ip_address=client_ip,
+                created_at__gte=now - timedelta(minutes=15),
+            ).count()
+            if recent_ip_failures >= ip_burst_threshold:
+                log_audit(
+                    user=candidate,
+                    action=AuditAction.UPDATE,
+                    entity_type='suspicious_activity',
+                    entity_id=candidate.id if candidate else None,
+                    after={
+                        'event': 'ip_burst_failed_logins',
+                        'identifier': identifier[:120],
+                        'ip_address': client_ip,
+                        'recent_failures': recent_ip_failures,
+                    },
+                    request=request,
+                )
+                create_portal_notification(
+                    notif_type=NotificationType.RECTIFICATION_ISSUED,
+                    title='Suspicious Activity: Repeated Failed Logins from IP',
+                    body=f'{recent_ip_failures} failed login attempts detected from IP {client_ip} within 15 minutes.',
+                    priority=NotificationPriority.HIGH,
+                )
+                return error_response(
+                    code='SUSPICIOUS_ACTIVITY_BLOCKED',
+                    message='Too many failed login attempts from this network. Please try again later.',
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
         if candidate and candidate.locked_until:
             if candidate.locked_until > now:
                 remaining_mins = max(1, int((candidate.locked_until - now).total_seconds() // 60) + 1)
@@ -84,9 +131,20 @@ class LoginView(APIView):
             errors = serializer.errors
             non_field = errors.get('non_field_errors', [])
             if non_field:
+                if request.data.get('password'):
+                    log_audit(
+                        user=candidate,
+                        action=AuditAction.LOGIN,
+                        entity_type='failed_login',
+                        entity_id=candidate.id if candidate else None,
+                        after={
+                            'identifier': identifier[:120],
+                            'reason': str(non_field[0])[:180],
+                            'ip_address': client_ip or '',
+                        },
+                        request=request,
+                    )
                 if candidate and candidate.is_active and request.data.get('password'):
-                    policy = SystemSettings.get_solo()
-                    max_attempts = max(1, int(policy.max_failed_login_attempts or 5))
                     candidate.failed_login_attempts = int(candidate.failed_login_attempts or 0) + 1
                     if candidate.failed_login_attempts >= max_attempts:
                         candidate.locked_until = now + timedelta(minutes=15)
@@ -100,8 +158,18 @@ class LoginView(APIView):
                                 'failed_login_attempts': candidate.failed_login_attempts,
                                 'max_failed_login_attempts': max_attempts,
                                 'locked_minutes': 15,
+                                'ip_address': client_ip or '',
                             },
                             request=request,
+                        )
+                        create_portal_notification(
+                            notif_type=NotificationType.RECTIFICATION_ISSUED,
+                            title=f'Failed Login Alert: Account Locked ({candidate.username})',
+                            body=(
+                                f'{candidate.email or candidate.username} reached {max_attempts} failed login attempts '
+                                f'from IP {client_ip or "unknown"} and was locked for 15 minutes.'
+                            ),
+                            priority=NotificationPriority.HIGH,
                         )
                         return error_response(
                             code='ACCOUNT_LOCKED',
@@ -112,6 +180,16 @@ class LoginView(APIView):
                             status_code=status.HTTP_423_LOCKED,
                         )
                     candidate.save(update_fields=['failed_login_attempts'])
+                    if candidate.failed_login_attempts >= max(2, max_attempts - 1):
+                        create_portal_notification(
+                            notif_type=NotificationType.RECTIFICATION_ISSUED,
+                            title=f'Failed Login Warning: {candidate.username}',
+                            body=(
+                                f'{candidate.failed_login_attempts} failed login attempt(s) on '
+                                f'{candidate.email or candidate.username} from IP {client_ip or "unknown"}.'
+                            ),
+                            priority=NotificationPriority.HIGH,
+                        )
                     remaining = max_attempts - candidate.failed_login_attempts
                     return error_response(
                         code='INVALID_CREDENTIALS',
@@ -133,6 +211,18 @@ class LoginView(APIView):
         user = serializer.validated_data['user']
         portal_mode = str(request.data.get('portal') or 'admin').strip().lower()
         if portal_mode != 'mobile' and not (user.role == UserRole.ADMIN or user.is_superuser):
+            log_audit(
+                user=user,
+                action=AuditAction.LOGIN,
+                entity_type='failed_login',
+                entity_id=user.id,
+                after={
+                    'identifier': identifier[:120],
+                    'reason': 'non_admin_web_portal_attempt',
+                    'ip_address': client_ip or '',
+                },
+                request=request,
+            )
             return error_response(
                 code='ADMIN_PORTAL_ONLY',
                 message=(
@@ -148,13 +238,50 @@ class LoginView(APIView):
             user.save(update_fields=['failed_login_attempts', 'locked_until'])
         refresh = RefreshToken.for_user(user)
 
+        prior_ips = list(
+            AuditLog.objects.filter(
+                user=user,
+                action=AuditAction.LOGIN,
+                entity_type='user',
+            )
+            .exclude(ip_address__isnull=True)
+            .values_list('ip_address', flat=True)[:25]
+        )
+        is_new_ip = bool(client_ip and prior_ips and client_ip not in prior_ips)
+
         log_audit(
             user=user,
             action=AuditAction.LOGIN,
             entity_type='user',
             entity_id=user.id,
+            after={
+                'portal': portal_mode,
+                'ip_address': client_ip or '',
+                'new_ip_detected': is_new_ip,
+                'device': user_agent[:120],
+            },
             request=request,
         )
+
+        if is_new_ip:
+            log_audit(
+                user=user,
+                action=AuditAction.LOGIN,
+                entity_type='suspicious_activity',
+                entity_id=user.id,
+                after={
+                    'event': 'new_ip_login',
+                    'ip_address': client_ip,
+                    'previous_ips': prior_ips[:3],
+                },
+                request=request,
+            )
+            create_portal_notification(
+                notif_type=NotificationType.RECTIFICATION_ISSUED,
+                title=f'Suspicious Activity: New IP Login ({user.username})',
+                body=f'{user.email or user.username} signed in from a new IP address ({client_ip}).',
+                priority=NotificationPriority.HIGH,
+            )
 
         payload = {
             'access_token': str(refresh.access_token),
@@ -251,21 +378,25 @@ class MeView(APIView):
 
 
 class UserAvailabilityView(APIView):
-    """Check whether email and username are unique before creating or updating a user."""
+    """Check whether email, username, CNIC, and phone are unique before creating or updating a record."""
 
     permission_classes = [CanManageUsers]
 
     def get(self, request):
         raw_email = (request.query_params.get('email') or '').strip().lower()
         raw_username = (request.query_params.get('username') or '').strip()
+        raw_cnic = (request.query_params.get('cnic') or '').strip()
+        raw_phone = (request.query_params.get('phone') or '').strip()
         exclude_id = request.query_params.get('exclude_id')
 
+        exclude_id_int = None
         base_qs = User.objects.all()
         if exclude_id:
             try:
-                base_qs = base_qs.exclude(pk=int(exclude_id))
+                exclude_id_int = int(exclude_id)
+                base_qs = base_qs.exclude(pk=exclude_id_int)
             except (TypeError, ValueError):
-                pass
+                exclude_id_int = None
 
         email_res = {'checked': False, 'available': True, 'message': ''}
         if raw_email:
@@ -285,7 +416,25 @@ class UserAvailabilityView(APIView):
                 'message': 'This username is already taken.' if taken else 'This username is available.',
             }
 
-        return success_response(data={'email': email_res, 'username': username_res})
+        cnic_res = {'checked': False, 'available': True, 'message': ''}
+        if raw_cnic and len(re.sub(r'\D', '', raw_cnic)) == 13:
+            taken = is_cnic_registered(raw_cnic, exclude_user_id=exclude_id_int)
+            cnic_res = {
+                'checked': True,
+                'available': not taken,
+                'message': 'CNIC already registered.' if taken else 'This CNIC is available.',
+            }
+
+        phone_res = {'checked': False, 'available': True, 'message': ''}
+        if raw_phone and re.fullmatch(r'\+92\d{10}', raw_phone):
+            taken = is_phone_registered(raw_phone, exclude_user_id=exclude_id_int)
+            phone_res = {
+                'checked': True,
+                'available': not taken,
+                'message': 'Contact phone already registered.' if taken else 'This contact phone is available.',
+            }
+
+        return success_response(data={'email': email_res, 'username': username_res, 'cnic': cnic_res, 'phone': phone_res})
 
 
 class RegisterUserView(APIView):
@@ -658,6 +807,7 @@ class ForgotPasswordRequestView(APIView):
     """Generate and email a 6-digit OTP for password reset."""
 
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         operation_summary='Request Password Reset OTP',
@@ -728,6 +878,7 @@ class VerifyPasswordOTPView(APIView):
     """Verify the 6-digit password reset OTP and issue a short-lived reset token."""
 
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         operation_summary='Verify Password Reset OTP',
@@ -807,6 +958,7 @@ class ResetPasswordView(APIView):
     """Save a new password using a verified reset token."""
 
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         operation_summary='Reset Password with Verified OTP Token',
@@ -886,6 +1038,7 @@ class LoginOTPRequestView(APIView):
     """Send a 6-digit login verification OTP to a registered user's email."""
 
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         operation_summary='Request Login OTP via Email',
@@ -960,6 +1113,7 @@ class LoginOTPVerifyView(APIView):
     """Verify email login OTP and immediately issue JWT tokens to open the account."""
 
     permission_classes = [AllowAny]
+    throttle_scope = 'auth'
 
     @swagger_auto_schema(
         operation_summary='Verify Login OTP & Open Account',

@@ -7,6 +7,7 @@ import ipaddress
 import json
 import socket
 import struct
+import sys
 import time
 import urllib.request
 from urllib.parse import parse_qs, unquote, urlparse
@@ -94,7 +95,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASE_URL = env('DATABASE_URL', default=None)
 DB_ENGINE = env('DB_ENGINE', default='sqlite3')
 
-if DATABASE_URL:
+USE_SQLITE_FOR_TESTS = env.bool('FORCE_SQLITE_TESTS', default=False)
+
+if DATABASE_URL and not USE_SQLITE_FOR_TESTS:
     if dj_database_url is not None:
         DATABASES = {
             'default': dj_database_url.config(
@@ -121,7 +124,7 @@ if DATABASE_URL:
                 'OPTIONS': {'sslmode': sslmode},
             }
         }
-elif DB_ENGINE in ('sqlite', 'sqlite3', 'django.db.backends.sqlite3'):
+elif USE_SQLITE_FOR_TESTS or DB_ENGINE in ('sqlite', 'sqlite3', 'django.db.backends.sqlite3'):
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -277,6 +280,16 @@ REST_FRAMEWORK = {
     ),
     'COERCE_DECIMAL_TO_STRING': False,
     'EXCEPTION_HANDLER': 'apps.common.exceptions.custom_exception_handler',
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+        'rest_framework.throttling.ScopedRateThrottle',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': env('THROTTLE_ANON_RATE', default='120/min'),
+        'user': env('THROTTLE_USER_RATE', default='600/min'),
+        'auth': env('THROTTLE_AUTH_RATE', default='60/min'),
+    },
 }
 
 SIMPLE_JWT = {
@@ -314,6 +327,38 @@ CORS_ALLOW_HEADERS = [
     'accept', 'accept-encoding', 'authorization', 'content-type',
     'dnt', 'origin', 'user-agent', 'x-csrftoken', 'x-requested-with',
 ]
+
+# System & Transport Security Hardening (HTTPS / SSL, CSRF, XSS, Headers)
+TESTING = 'test' in sys.argv
+ENABLE_HTTPS_HARDENING = env.bool('ENABLE_HTTPS_HARDENING', default=(not DEBUG and not TESTING))
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_BROWSER_XSS_FILTER = True
+X_FRAME_OPTIONS = 'DENY'
+SECURE_REFERRER_POLICY = 'same-origin'
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[
+    'https://*.vercel.app',
+    'https://*.onrender.com',
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:3000',
+])
+if FRONTEND_URL and FRONTEND_URL.startswith(('http://', 'https://')) and FRONTEND_URL not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL)
+if BACKEND_URL and BACKEND_URL.startswith(('http://', 'https://')) and BACKEND_URL not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(BACKEND_URL)
+
+if ENABLE_HTTPS_HARDENING:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=31536000)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = False
 
 SWAGGER_SETTINGS = {
     'SECURITY_DEFINITIONS': {

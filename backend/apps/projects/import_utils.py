@@ -114,15 +114,38 @@ def normalize_col_key(col_name):
     return re.sub(r'[^a-z0-9]', '', str(col_name or '').lower())
 
 
+MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+def _sanitize_import_cell(value):
+    text = '' if value is None else str(value).strip()
+    if not text:
+        return ''
+    # Neutralize dangerous spreadsheet formula injection (=, @, tab/CR) while preserving +92 phone numbers.
+    if text[0] in ('=', '@', '\t', '\r'):
+        text = text.lstrip('=@\t\r').strip()
+    elif text[0] == '+' and not re.match(r'^\+\d[\d\s-]{6,}$', text):
+        text = text.lstrip('+').strip()
+    return text
+
+
 def read_uploaded_rows(uploaded_file=None, json_rows=None):
     """Read raw row dicts from CSV, XLSX/XLS, or JSON and nullify non-template columns."""
     raw_rows = []
     source_headers = []
 
     if uploaded_file is not None:
-        file_name = uploaded_file.name.lower()
+        file_size = getattr(uploaded_file, 'size', None)
+        if file_size is not None and int(file_size) > MAX_IMPORT_FILE_BYTES:
+            raise ValueError('Uploaded file exceeds the 10 MB security limit.')
+        file_name = (uploaded_file.name or '').lower()
         if file_name.endswith('.csv'):
-            content = uploaded_file.read().decode('utf-8-sig', errors='replace')
+            raw_bytes = uploaded_file.read(MAX_IMPORT_FILE_BYTES + 1)
+            if len(raw_bytes) > MAX_IMPORT_FILE_BYTES:
+                raise ValueError('Uploaded CSV file exceeds the 10 MB security limit.')
+            if b'\x00' in raw_bytes[:4096]:
+                raise ValueError('Invalid CSV content: binary null bytes detected.')
+            content = raw_bytes.decode('utf-8-sig', errors='replace')
             uploaded_file.seek(0)
             reader = csv.DictReader(io.StringIO(content))
             source_headers = [h for h in (reader.fieldnames or []) if h is not None]
@@ -130,6 +153,12 @@ def read_uploaded_rows(uploaded_file=None, json_rows=None):
                 if any(str(v or '').strip() for v in row.values()):
                     raw_rows.append(row)
         elif file_name.endswith('.xlsx') or file_name.endswith('.xls'):
+            header_bytes = uploaded_file.read(8)
+            uploaded_file.seek(0)
+            if file_name.endswith('.xlsx') and not header_bytes.startswith(b'PK'):
+                raise ValueError('Invalid .xlsx file signature. Please upload a valid Excel workbook.')
+            if file_name.endswith('.xls') and not (header_bytes.startswith(b'\xd0\xcf\x11\xe0') or header_bytes.startswith(b'PK')):
+                raise ValueError('Invalid .xls file signature. Please upload a valid Excel workbook.')
             import openpyxl
             wb = openpyxl.load_workbook(uploaded_file, data_only=True)
             uploaded_file.seek(0)
@@ -155,7 +184,7 @@ def read_uploaded_rows(uploaded_file=None, json_rows=None):
 
     ignored_columns = [h for h in source_headers if h and normalize_col_key(h) not in ALLOWED_IMPORT_KEYS]
 
-    # Nullify any column outside the 8 allowed template headers
+    # Nullify any column outside the 8 allowed template headers and sanitize formula prefixes
     sanitized_rows = []
     for row in raw_rows:
         clean = {}
@@ -164,7 +193,7 @@ def read_uploaded_rows(uploaded_file=None, json_rows=None):
                 continue
             norm = normalize_col_key(k)
             if norm in ALLOWED_IMPORT_KEYS:
-                clean[norm] = '' if v is None else str(v).strip()
+                clean[norm] = _sanitize_import_cell(v)
             else:
                 clean[norm] = None
         sanitized_rows.append(clean)

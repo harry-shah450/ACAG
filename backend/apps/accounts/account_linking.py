@@ -10,6 +10,7 @@ import urllib.request
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import EmailMultiAlternatives
+from django.db.models import Q
 from rest_framework import serializers
 
 from apps.common.enums import UserRole
@@ -68,6 +69,75 @@ def compute_cnic_hash(cnic):
     if not clean:
         return ''
     return hashlib.sha256(clean.encode()).hexdigest()
+
+
+def normalize_cnic_value(cnic):
+    """Return CNIC formatted as XXXXX-XXXXXXX-X when 13 digits are present."""
+    clean = (cnic or '').strip()
+    if not clean:
+        return ''
+    digits = re.sub(r'\D', '', clean)
+    if len(digits) == 13:
+        return f'{digits[:5]}-{digits[5:12]}-{digits[12]}'
+    return clean
+
+
+def is_cnic_registered(cnic, exclude_user_id=None, exclude_project_id=None, exclude_engineer_id=None):
+    """Check whether a CNIC already exists across Projects, Users, or Engineers."""
+    formatted = normalize_cnic_value(cnic)
+    digits = re.sub(r'\D', '', formatted)
+    if len(digits) != 13:
+        return False
+
+    from apps.accounts.models import JuniorEngineer
+    from apps.projects.models import Project
+
+    candidates = list({formatted, digits})
+    hashes = list({h for h in (compute_cnic_hash(formatted), compute_cnic_hash(digits)) if h})
+
+    proj_qs = Project.objects.filter(Q(owner_cnic__in=candidates) | Q(owner_cnic_hash__in=hashes))
+    if exclude_project_id is not None:
+        proj_qs = proj_qs.exclude(pk=exclude_project_id)
+    if proj_qs.exists():
+        return True
+
+    user_qs = User.objects.filter(cnic_hash__in=hashes)
+    if exclude_user_id is not None:
+        user_qs = user_qs.exclude(pk=exclude_user_id)
+    if user_qs.exists():
+        return True
+
+    eng_qs = JuniorEngineer.objects.filter(cnic__in=candidates)
+    if exclude_engineer_id is not None:
+        eng_qs = eng_qs.exclude(pk=exclude_engineer_id)
+    return eng_qs.exists()
+
+
+def is_phone_registered(phone, exclude_user_id=None, exclude_project_id=None, exclude_engineer_id=None):
+    """Check whether a contact phone already exists across Projects, Users, or Engineers."""
+    clean = (phone or '').strip()
+    if not clean:
+        return False
+
+    from apps.accounts.models import JuniorEngineer
+    from apps.projects.models import Project
+
+    proj_qs = Project.objects.filter(owner_phone=clean)
+    if exclude_project_id is not None:
+        proj_qs = proj_qs.exclude(pk=exclude_project_id)
+    if proj_qs.exists():
+        return True
+
+    user_qs = User.objects.filter(phone=clean)
+    if exclude_user_id is not None:
+        user_qs = user_qs.exclude(pk=exclude_user_id)
+    if user_qs.exists():
+        return True
+
+    eng_qs = JuniorEngineer.objects.filter(phone=clean)
+    if exclude_engineer_id is not None:
+        eng_qs = eng_qs.exclude(pk=exclude_engineer_id)
+    return eng_qs.exists()
 
 
 def derive_unique_username(email, fallback_prefix='user'):

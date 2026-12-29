@@ -322,6 +322,66 @@ class ProjectsAPITestCase(TestCase):
             self.assertEqual(res.data['data']['project_type'], ProjectType.COMPLETED_HOME)
             self.assertEqual(res.data['data']['division'], 'Sargodha')
 
+    def test_duplicate_cnic_and_phone_rejected_in_availability_and_create(self):
+        self.client.force_authenticate(user=self.admin)
+        # First house registration
+        first = self.client.post('/projects/', {
+            'owner_name': 'First Owner',
+            'owner_cnic': '35202-4444441-1',
+            'owner_phone': '+923004444441',
+            'owner_email': 'first.dup@gmail.com',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+            'division': 'Lahore',
+            'district': 'Lahore',
+            'address': 'Plot 1, Lahore',
+            'project_type': 'VACANT_PLOT',
+        }, format='json')
+        self.assertEqual(first.status_code, status.HTTP_201_CREATED)
+
+        # Availability endpoint reports duplicate CNIC and phone
+        avail = self.client.get('/users/check-availability/', {
+            'cnic': '35202-4444441-1',
+            'phone': '+923004444441',
+        })
+        self.assertEqual(avail.status_code, status.HTTP_200_OK)
+        self.assertFalse(avail.data['data']['cnic']['available'])
+        self.assertEqual(avail.data['data']['cnic']['message'], 'CNIC already registered.')
+        self.assertFalse(avail.data['data']['phone']['available'])
+        self.assertEqual(avail.data['data']['phone']['message'], 'Contact phone already registered.')
+
+        # Duplicate CNIC rejected on POST /projects/
+        dup_cnic = self.client.post('/projects/', {
+            'owner_name': 'Second Owner',
+            'owner_cnic': '35202-4444441-1',
+            'owner_phone': '+923004444442',
+            'owner_email': 'second.dup@gmail.com',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+            'division': 'Lahore',
+            'district': 'Lahore',
+            'address': 'Plot 2, Lahore',
+            'project_type': 'VACANT_PLOT',
+        }, format='json')
+        self.assertEqual(dup_cnic.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('CNIC already registered.', str(dup_cnic.data))
+
+        # Duplicate Contact Phone rejected on POST /projects/
+        dup_phone = self.client.post('/projects/', {
+            'owner_name': 'Third Owner',
+            'owner_cnic': '35202-4444443-1',
+            'owner_phone': '+923004444441',
+            'owner_email': 'third.dup@gmail.com',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+            'division': 'Lahore',
+            'district': 'Lahore',
+            'address': 'Plot 3, Lahore',
+            'project_type': 'VACANT_PLOT',
+        }, format='json')
+        self.assertEqual(dup_phone.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('Contact phone already registered.', str(dup_phone.data))
+
 
 class VisitSupabaseSyncTestCase(TestCase):
     def setUp(self):

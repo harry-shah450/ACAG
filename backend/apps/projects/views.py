@@ -52,7 +52,11 @@ class ProjectViewSet(viewsets.ModelViewSet):
     filterset_class = ProjectFilter
 
     def get_permissions(self):
-        if self.action in ['list', 'retrieve', 'milestones', 'visits', 'photos', 'download_template', 'mobile_details']:
+        if self.action == 'photos':
+            if self.request.method == 'POST':
+                return [IsAuthenticated(), CanEditProject()]
+            return [IsAuthenticated(), CanViewProject()]
+        if self.action in ['list', 'retrieve', 'milestones', 'visits', 'download_template', 'mobile_details']:
             return [IsAuthenticated(), CanViewProject()]
         elif self.action in ['create', 'update', 'partial_update', 'create_visit', 'upload_photos', 'preview_import', 'bulk_import']:
             return [IsAuthenticated(), CanEditProject()]
@@ -302,8 +306,27 @@ class ProjectViewSet(viewsets.ModelViewSet):
         ],
         tags=['Photos'],
     )
-    @action(detail=True, methods=['get'])
+    @swagger_auto_schema(
+        method='post',
+        operation_summary='Upload photos',
+        operation_description='Upload photo records for a project milestone.',
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['milestone_no', 'photos'],
+            properties={
+                'milestone_no': openapi.Schema(type=openapi.TYPE_INTEGER),
+                'photos': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING)),
+                'latitude': openapi.Schema(type=openapi.TYPE_NUMBER),
+                'longitude': openapi.Schema(type=openapi.TYPE_NUMBER),
+                'gps_accuracy_m': openapi.Schema(type=openapi.TYPE_NUMBER),
+            },
+        ),
+        tags=['Photos'],
+    )
+    @action(detail=True, methods=['get', 'post'])
     def photos(self, request, pk=None):
+        if request.method == 'POST':
+            return self.upload_photos(request, pk=pk)
         project = self.get_object()
         photos_qs = project.photos.all()
         milestone_no = request.query_params.get('milestone_no')
@@ -463,24 +486,6 @@ class ProjectViewSet(viewsets.ModelViewSet):
             status_code=status.HTTP_201_CREATED,
         )
 
-    @swagger_auto_schema(
-        method='post',
-        operation_summary='Upload photos',
-        operation_description='Upload photo records for a project milestone.',
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            required=['milestone_no', 'photos'],
-            properties={
-                'milestone_no': openapi.Schema(type=openapi.TYPE_INTEGER),
-                'photos': openapi.Schema(type=openapi.TYPE_ARRAY, items=openapi.Schema(type=openapi.TYPE_STRING)),
-                'latitude': openapi.Schema(type=openapi.TYPE_NUMBER),
-                'longitude': openapi.Schema(type=openapi.TYPE_NUMBER),
-                'gps_accuracy_m': openapi.Schema(type=openapi.TYPE_NUMBER),
-            },
-        ),
-        tags=['Photos'],
-    )
-    @action(detail=True, methods=['post'], url_path='photos')
     def upload_photos(self, request, pk=None):
         project = self.get_object()
         milestone_no = request.data.get('milestone_no')
@@ -489,16 +494,76 @@ class ProjectViewSet(viewsets.ModelViewSet):
         longitude = request.data.get('longitude', project.longitude)
         gps_accuracy_m = request.data.get('gps_accuracy_m', 5.0)
 
-        if not milestone_no or not photos:
+        if not milestone_no or not photos or not isinstance(photos, list):
             return error_response(
                 code='VALIDATION_ERROR',
-                message='milestone_no and photos are required.',
+                message='milestone_no and a list of photos are required.',
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
 
+        if len(photos) > 20:
+            return error_response(
+                code='VALIDATION_ERROR',
+                message='Maximum 20 photos allowed per upload batch.',
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        import base64
+        import binascii
+        import io
+        from PIL import Image
+
+        validated_refs = []
+        for raw_ref in photos:
+            if not isinstance(raw_ref, str) or not raw_ref.strip():
+                return error_response(
+                    code='INVALID_UPLOAD',
+                    message='Each photo entry must be a valid image URL, reference, or data URI.',
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            ref = raw_ref.strip()
+            low = ref.lower()
+            if '..' in ref or 'javascript:' in low or 'vbscript:' in low or '<script' in low:
+                return error_response(
+                    code='UNSAFE_UPLOAD_REJECTED',
+                    message='Unsafe photo path or script payload rejected.',
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            if low.startswith('data:'):
+                if not low.startswith(('data:image/png;base64,', 'data:image/jpeg;base64,', 'data:image/jpg;base64,', 'data:image/webp;base64,')):
+                    return error_response(
+                        code='INVALID_IMAGE_MIME',
+                        message='Only PNG, JPEG, or WebP base64 images are allowed.',
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                    )
+                try:
+                    b64_part = ref.split(',', 1)[1]
+                    decoded = base64.b64decode(b64_part, validate=True)
+                    if len(decoded) > 5 * 1024 * 1024:
+                        return error_response(
+                            code='FILE_TOO_LARGE',
+                            message='Uploaded image exceeds 5 MB limit.',
+                            status_code=status.HTTP_400_BAD_REQUEST,
+                        )
+                    img = Image.open(io.BytesIO(decoded))
+                    img.verify()
+                except (IndexError, binascii.Error, Exception):
+                    return error_response(
+                        code='INVALID_IMAGE_DATA',
+                        message='Uploaded image data is corrupted or not a valid image file.',
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                    )
+            elif len(ref) > 2048:
+                return error_response(
+                    code='INVALID_UPLOAD',
+                    message='Photo reference URL exceeds maximum length.',
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+            validated_refs.append(ref)
+
         now = timezone.now()
         created_photos = []
-        for img_ref in photos:
+        for img_ref in validated_refs:
             photo = Photo.objects.create(
                 project=project,
                 milestone_no=milestone_no,

@@ -139,10 +139,15 @@ export const notificationsApi = {
 };
 
 export const auditLogsApi = {
-  list: () => api.get('/audit-logs/'),
+  list: (params) => api.get('/audit-logs/', { params }),
 };
 
 export const settingsApi = {
   get: () => api.get('/auth/system-settings/'),
   update: (data) => api.patch('/auth/system-settings/', data),
+};
+
+export const backupApi = {
+  exportBackup: () => api.get('/auth/backup/export/?download=1', { responseType: 'blob' }),
+  verifyOrRestore: (payload) => api.post('/auth/backup/restore/', payload),
 };

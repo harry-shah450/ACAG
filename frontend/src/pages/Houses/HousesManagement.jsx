@@ -251,12 +251,10 @@ export const HousesManagement = () => {
   const [formErrors, setFormErrors] = useState({});
   const [showOwnerPassword, setShowOwnerPassword] = useState(false);
   const [showOwnerConfirmPassword, setShowOwnerConfirmPassword] = useState(false);
-  const [ownerEmailStatus, setOwnerEmailStatus] = useState({
-    checking: false,
-    checked: false,
-    available: true,
-    message: '',
-  });
+  const EMPTY_AVAILABILITY = { checking: false, checked: false, available: true, message: '' };
+  const [ownerCnicStatus, setOwnerCnicStatus] = useState(EMPTY_AVAILABILITY);
+  const [ownerPhoneStatus, setOwnerPhoneStatus] = useState(EMPTY_AVAILABILITY);
+  const [ownerEmailStatus, setOwnerEmailStatus] = useState(EMPTY_AVAILABILITY);
 
   const initialAddHouseState = {
     ownerName: '',
@@ -278,34 +276,42 @@ export const HousesManagement = () => {
   };
   const [addHouseForm, setAddHouseForm] = useState(initialAddHouseState);
 
-  useEffect(() => {
-    if (!isAddHouseModalOpen) return undefined;
-    const rawEmail = (addHouseForm.ownerEmail || '').trim().toLowerCase();
-    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
-      setOwnerEmailStatus({ checking: false, checked: false, available: true, message: '' });
+  const runAvailabilityCheck = (isValid, queryParams, setStatus, localConflictMessage) => {
+    if (!isAddHouseModalOpen || !isValid) {
+      setStatus(EMPTY_AVAILABILITY);
       return undefined;
     }
 
     let cancelled = false;
-    setOwnerEmailStatus({ checking: true, checked: false, available: true, message: '' });
+    setStatus({ checking: true, checked: false, available: true, message: '' });
     const timer = setTimeout(async () => {
       try {
-        const res = await usersApi.checkAvailability({ email: rawEmail });
+        const res = await usersApi.checkAvailability(queryParams);
         if (cancelled) return;
-        const info = res?.data?.email;
+        const fieldKey = Object.keys(queryParams)[0];
+        const info = res?.data?.[fieldKey];
         if (info?.checked) {
-          setOwnerEmailStatus({
+          setStatus({
             checking: false,
             checked: true,
             available: info.available,
             message: info.message,
           });
         } else {
-          setOwnerEmailStatus({ checking: false, checked: false, available: true, message: '' });
+          setStatus(EMPTY_AVAILABILITY);
         }
       } catch {
         if (!cancelled) {
-          setOwnerEmailStatus({ checking: false, checked: false, available: true, message: '' });
+          if (localConflictMessage) {
+            setStatus({
+              checking: false,
+              checked: true,
+              available: false,
+              message: localConflictMessage,
+            });
+          } else {
+            setStatus(EMPTY_AVAILABILITY);
+          }
         }
       }
     }, 300);
@@ -314,7 +320,37 @@ export const HousesManagement = () => {
       cancelled = true;
       clearTimeout(timer);
     };
+  };
+
+  useEffect(() => {
+    const rawEmail = (addHouseForm.ownerEmail || '').trim().toLowerCase();
+    const isValid = Boolean(rawEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail));
+    return runAvailabilityCheck(isValid, { email: rawEmail }, setOwnerEmailStatus, '');
   }, [isAddHouseModalOpen, addHouseForm.ownerEmail]);
+
+  useEffect(() => {
+    const cnicDigits = (addHouseForm.ownerCnic || '').replace(/\D/g, '');
+    const isValid = cnicDigits.length === 13;
+    const localDup = isValid && houses.some((h) => (h.ownerCnic || '').replace(/\D/g, '') === cnicDigits);
+    return runAvailabilityCheck(
+      isValid,
+      { cnic: addHouseForm.ownerCnic },
+      setOwnerCnicStatus,
+      localDup ? 'CNIC already registered.' : ''
+    );
+  }, [isAddHouseModalOpen, addHouseForm.ownerCnic, houses]);
+
+  useEffect(() => {
+    const cleanPhone = (addHouseForm.ownerPhone || '').trim();
+    const isValid = isValidPakPhone(cleanPhone);
+    const localDup = isValid && houses.some((h) => (h.ownerPhone || '').trim() === cleanPhone);
+    return runAvailabilityCheck(
+      isValid,
+      { phone: cleanPhone },
+      setOwnerPhoneStatus,
+      localDup ? 'Contact phone already registered.' : ''
+    );
+  }, [isAddHouseModalOpen, addHouseForm.ownerPhone, houses]);
 
   // CSV / Excel Bulk Import State
   const BULK_TEMPLATE_COLUMNS = [
@@ -539,9 +575,15 @@ export const HousesManagement = () => {
     const errors = {};
     if (!addHouseForm.ownerName?.trim()) errors.ownerName = 'Owner Name (*) is required.';
     const rawCnic = (addHouseForm.ownerCnic || '').replace(/\D/g, '');
-    if (rawCnic.length !== 13) errors.ownerCnic = 'CNIC (*) must be 13 digits (XXXXX-XXXXXXX-X).';
+    if (rawCnic.length !== 13) {
+      errors.ownerCnic = 'CNIC (*) must be 13 digits (XXXXX-XXXXXXX-X).';
+    } else if (!ownerCnicStatus.available) {
+      errors.ownerCnic = ownerCnicStatus.message || 'CNIC already registered.';
+    }
     if (!isValidPakPhone(addHouseForm.ownerPhone)) {
       errors.ownerPhone = PAK_PHONE_ERROR;
+    } else if (!ownerPhoneStatus.available) {
+      errors.ownerPhone = ownerPhoneStatus.message || 'Contact phone already registered.';
     }
     const cleanEmail = (addHouseForm.ownerEmail || '').trim().toLowerCase();
     if (!cleanEmail || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanEmail)) {
@@ -660,7 +702,9 @@ export const HousesManagement = () => {
       setFormErrors({});
       setShowOwnerPassword(false);
       setShowOwnerConfirmPassword(false);
-      setOwnerEmailStatus({ checking: false, checked: false, available: true, message: '' });
+      setOwnerCnicStatus(EMPTY_AVAILABILITY);
+      setOwnerPhoneStatus(EMPTY_AVAILABILITY);
+      setOwnerEmailStatus(EMPTY_AVAILABILITY);
       setStep1Saved(false);
       setStep2Saved(false);
       setGpsNotice(null);
@@ -1696,8 +1740,22 @@ export const HousesManagement = () => {
                         onChange={(e) => handleCnicChange(e.target.value)}
                         placeholder="35202-1234567-1"
                         maxLength={15}
-                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.ownerCnic ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${
+                          formErrors.ownerCnic || (ownerCnicStatus.checked && !ownerCnicStatus.available)
+                            ? 'border-[#BA1A1A] bg-[#FFDAD6]/40'
+                            : ownerCnicStatus.checked && ownerCnicStatus.available
+                            ? 'border-[#0F6B3E] bg-white'
+                            : 'bg-white border-[#BFC9BE]'
+                        }`}
                       />
+                      {ownerCnicStatus.checking && (
+                        <p className="mt-1 text-[10.5px] text-[#6F7A70]">Checking CNIC...</p>
+                      )}
+                      {!ownerCnicStatus.checking && ownerCnicStatus.checked && (
+                        <p className={`mt-1 text-[10.5px] font-semibold ${ownerCnicStatus.available ? 'text-[#0F6B3E]' : 'text-[#BA1A1A]'}`}>
+                          {ownerCnicStatus.message}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <BilingualLabel en="Contact Phone" ur="فون نمبر" required />
@@ -1710,8 +1768,22 @@ export const HousesManagement = () => {
                         }}
                         maxLength={13}
                         placeholder="+923001234567"
-                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${formErrors.ownerPhone ? 'border-[#BA1A1A] bg-[#FFDAD6]/40' : 'bg-white border-[#BFC9BE]'}`}
+                        className={`w-full px-3 py-2 border rounded-lg font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-[#00512C] focus:border-[#00512C] ${
+                          formErrors.ownerPhone || (ownerPhoneStatus.checked && !ownerPhoneStatus.available)
+                            ? 'border-[#BA1A1A] bg-[#FFDAD6]/40'
+                            : ownerPhoneStatus.checked && ownerPhoneStatus.available
+                            ? 'border-[#0F6B3E] bg-white'
+                            : 'bg-white border-[#BFC9BE]'
+                        }`}
                       />
+                      {ownerPhoneStatus.checking && (
+                        <p className="mt-1 text-[10.5px] text-[#6F7A70]">Checking contact phone...</p>
+                      )}
+                      {!ownerPhoneStatus.checking && ownerPhoneStatus.checked && (
+                        <p className={`mt-1 text-[10.5px] font-semibold ${ownerPhoneStatus.available ? 'text-[#0F6B3E]' : 'text-[#BA1A1A]'}`}>
+                          {ownerPhoneStatus.message}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <BilingualLabel en="Email" ur="مالک کا ای میل" required />
