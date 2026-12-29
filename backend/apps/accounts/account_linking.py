@@ -13,6 +13,27 @@ from django.core.mail import EmailMultiAlternatives
 from django.db.models import Q
 from rest_framework import serializers
 
+try:
+    import requests as _requests
+    from requests.adapters import HTTPAdapter as _HTTPAdapter
+except ImportError:  # pragma: no cover - optional in minimal test images
+    _requests = None
+    _HTTPAdapter = None
+
+_SUPABASE_HTTP_SESSION = None
+
+
+def _get_supabase_session():
+    global _SUPABASE_HTTP_SESSION
+    if _SUPABASE_HTTP_SESSION is None and _requests is not None:
+        session = _requests.Session()
+        if _HTTPAdapter is not None:
+            adapter = _HTTPAdapter(pool_connections=10, pool_maxsize=10)
+            session.mount('https://', adapter)
+            session.mount('http://', adapter)
+        _SUPABASE_HTTP_SESSION = session
+    return _SUPABASE_HTTP_SESSION
+
 from apps.common.enums import UserRole
 
 logger = logging.getLogger(__name__)
@@ -407,20 +428,43 @@ def is_mobile_supabase_configured():
 
 
 def _supabase_request(url, service_key, method, path, payload=None, prefer=None):
+    full_url = f'{url.rstrip("/")}{path}'
     headers = {
         'apikey': service_key,
         'Authorization': f'Bearer {service_key}',
         'Content-Type': 'application/json',
         'Prefer': prefer or 'return=representation',
     }
+    session = _get_supabase_session()
+    if session is not None:
+        resp = session.request(
+            method=method,
+            url=full_url,
+            data=json.dumps(payload).encode('utf-8') if payload is not None else None,
+            headers=headers,
+            timeout=8,
+        )
+        if resp.status_code >= 400:
+            exc = urllib.error.HTTPError(
+                full_url,
+                resp.status_code,
+                resp.reason or 'HTTP Error',
+                resp.headers,
+                None,
+            )
+            exc.supabase_body = resp.text  # type: ignore[attr-defined]
+            raise exc
+        raw = resp.text
+        return json.loads(raw) if raw else None
+
     req = urllib.request.Request(
-        url=f'{url.rstrip("/")}{path}',
+        url=full_url,
         method=method,
         data=json.dumps(payload).encode('utf-8') if payload is not None else None,
         headers=headers,
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=8) as resp:
             raw = resp.read().decode('utf-8')
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as exc:

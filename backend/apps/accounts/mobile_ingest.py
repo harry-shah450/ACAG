@@ -10,6 +10,8 @@ from datetime import timedelta, timezone as dt_timezone
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.db import close_old_connections
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -39,6 +41,12 @@ User = get_user_model()
 
 _SYNC_LOCK = threading.Lock()
 _LAST_SYNC_MONO = 0.0
+_LAST_ERROR_MONO = 0.0
+_SYNC_IN_PROGRESS = False
+_CACHE_COOLDOWN_KEY = 'acag:mobile_ingest:cooldown'
+_CACHE_BACKOFF_KEY = 'acag:mobile_ingest:backoff'
+_DEFAULT_SYNC_COOLDOWN_SECONDS = 120
+_FAILURE_BACKOFF_SECONDS = 180
 
 _GPS_RE = re.compile(
     r'(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)(?:\s*±\s*(\d+(?:\.\d+)?)m)?'
@@ -60,10 +68,16 @@ _MACHINE_PREFIXES = (
 
 
 def reset_mobile_ingest_throttle():
-    """Reset in-process sync cooldown (primarily for deterministic tests)."""
-    global _LAST_SYNC_MONO
+    """Reset in-process and cached sync cooldown/backoff (for deterministic tests)."""
+    global _LAST_SYNC_MONO, _LAST_ERROR_MONO, _SYNC_IN_PROGRESS
     with _SYNC_LOCK:
         _LAST_SYNC_MONO = 0.0
+        _LAST_ERROR_MONO = 0.0
+        _SYNC_IN_PROGRESS = False
+    try:
+        cache.delete_many([_CACHE_COOLDOWN_KEY, _CACHE_BACKOFF_KEY])
+    except Exception:
+        pass
 
 
 def build_mobile_media_url(image_ref, request=None):
@@ -1772,6 +1786,12 @@ def sync_mobile_supabase_ingest(*, project_case_id=None):
         return stats
     except Exception as exc:
         logger.warning('Mobile Supabase ingest skipped/failed cleanly: %s', exc)
+        global _LAST_ERROR_MONO
+        _LAST_ERROR_MONO = time.monotonic()
+        try:
+            cache.set(_CACHE_BACKOFF_KEY, True, _FAILURE_BACKOFF_SECONDS)
+        except Exception:
+            pass
         return None
 
 
@@ -2057,27 +2077,93 @@ def review_mobile_project_document(project, doc_id, decision, notes=''):
     return _first_row(updated) or {**doc_row, **patch_payload}
 
 
-def maybe_sync_mobile_ingest(*, cooldown_seconds=15):
+def maybe_sync_mobile_ingest(*, cooldown_seconds=None, blocking=False):
     """
-    Run `sync_mobile_supabase_ingest` at most once per `cooldown_seconds` across
-    concurrent dashboard requests. Returns immediately when Supabase is unconfigured.
+    Trigger `sync_mobile_supabase_ingest` safely with a cross-worker cooldown
+    and failure backoff. By default (`blocking=False`), runs in a background
+    daemon thread so dashboard GET endpoints return immediately from PostgreSQL
+    without blocking on or hammering mobile Supabase.
     """
-    global _LAST_SYNC_MONO
+    global _LAST_SYNC_MONO, _SYNC_IN_PROGRESS
+
+    if getattr(settings, 'TESTING', False):
+        return None
+
     supabase_url, service_key = get_mobile_supabase_credentials()
     if not supabase_url or not service_key:
         return None
 
-    now_mono = time.monotonic()
-    if now_mono - _LAST_SYNC_MONO < cooldown_seconds:
+    if cooldown_seconds is None:
+        try:
+            cooldown_seconds = int(os.environ.get('MOBILE_SYNC_COOLDOWN_SECONDS', _DEFAULT_SYNC_COOLDOWN_SECONDS))
+        except (TypeError, ValueError):
+            cooldown_seconds = _DEFAULT_SYNC_COOLDOWN_SECONDS
+    if cooldown_seconds <= 0:
         return None
+
+    now_mono = time.monotonic()
+    if _SYNC_IN_PROGRESS or (now_mono - _LAST_SYNC_MONO < cooldown_seconds):
+        return None
+    if _LAST_ERROR_MONO and (now_mono - _LAST_ERROR_MONO < _FAILURE_BACKOFF_SECONDS):
+        return None
+
+    try:
+        if cache.get(_CACHE_BACKOFF_KEY) or cache.get(_CACHE_COOLDOWN_KEY):
+            return None
+    except Exception:
+        pass
 
     if not _SYNC_LOCK.acquire(blocking=False):
         return None
+
+    should_release_here = True
     try:
-        if time.monotonic() - _LAST_SYNC_MONO < cooldown_seconds:
+        now_mono = time.monotonic()
+        if _SYNC_IN_PROGRESS or (now_mono - _LAST_SYNC_MONO < cooldown_seconds):
             return None
-        result = sync_mobile_supabase_ingest()
-        _LAST_SYNC_MONO = time.monotonic()
-        return result
+        if _LAST_ERROR_MONO and (now_mono - _LAST_ERROR_MONO < _FAILURE_BACKOFF_SECONDS):
+            return None
+
+        _SYNC_IN_PROGRESS = True
+        _LAST_SYNC_MONO = now_mono
+        try:
+            cache.set(_CACHE_COOLDOWN_KEY, True, cooldown_seconds)
+        except Exception:
+            pass
+
+        if blocking:
+            try:
+                result = sync_mobile_supabase_ingest()
+                _LAST_SYNC_MONO = time.monotonic()
+                return result
+            finally:
+                _SYNC_IN_PROGRESS = False
+
+        def _bg_sync_worker():
+            global _LAST_SYNC_MONO, _SYNC_IN_PROGRESS
+            try:
+                close_old_connections()
+                sync_mobile_supabase_ingest()
+                _LAST_SYNC_MONO = time.monotonic()
+            except Exception as exc:
+                logger.warning('Background mobile Supabase sync error: %s', exc)
+            finally:
+                try:
+                    close_old_connections()
+                except Exception:
+                    pass
+                _SYNC_IN_PROGRESS = False
+                _SYNC_LOCK.release()
+
+        worker = threading.Thread(target=_bg_sync_worker, name='mobile-ingest-sync', daemon=True)
+        should_release_here = False
+        try:
+            worker.start()
+        except Exception:
+            should_release_here = True
+            raise
+        return None
     finally:
-        _SYNC_LOCK.release()
+        if should_release_here:
+            _SYNC_IN_PROGRESS = False
+            _SYNC_LOCK.release()
